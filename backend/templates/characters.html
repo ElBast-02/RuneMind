@@ -16,7 +16,7 @@ RuneMind | My Characters
             Create and manage your Elden Ring characters.
         </p>
 
-        <a href="{{ url_for('dashboard') }}">
+        <a href="{{ url_for('pages.dashboard') }}">
             Back to Dashboard
         </a>
     </header>
@@ -37,38 +37,19 @@ RuneMind | My Characters
                 required
             >
 
-            <label for="vigor">Vigor</label>
+            {% for attribute in attributes %}
+            <label for="{{ attribute }}">{{ attribute | capitalize }}</label>
             <input
                 class="rm-input"
                 type="number"
-                id="vigor"
-                name="vigor"
+                id="{{ attribute }}"
+                name="{{ attribute }}"
                 min="1"
                 max="99"
+                {% if attribute not in required_attributes %}value="{{ default_attribute }}"{% endif %}
                 required
             >
-
-            <label for="strength">Strength</label>
-            <input
-                class="rm-input"
-                type="number"
-                id="strength"
-                name="strength"
-                min="1"
-                max="99"
-                required
-            >
-
-            <label for="dexterity">Dexterity</label>
-            <input
-                class="rm-input"
-                type="number"
-                id="dexterity"
-                name="dexterity"
-                min="1"
-                max="99"
-                required
-            >
+            {% endfor %}
 
             <button class="rm-button" type="submit">
                 Save Character

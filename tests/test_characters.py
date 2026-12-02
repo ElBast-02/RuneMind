@@ -1,28 +1,22 @@
-
 import unittest
 
-from test_auth import app, db
+from backend.app import create_app
+from backend.extensions import db
+from backend.models import Character
 
 
 class CharacterTests(unittest.TestCase):
 
     def setUp(self):
-        app.config["TESTING"] = True
-        self.client = app.test_client()
-
-        with app.app_context():
-            db.session.remove()
-            db.drop_all()
-            db.create_all()
+        self.app = create_app({
+            "TESTING": True,
+            "SECRET_KEY": "test-only-key",
+            "SQLALCHEMY_DATABASE_URI": "sqlite://",
+        })
+        self.client = self.app.test_client()
 
     def tearDown(self):
-        with app.app_context():
-            db.session.remove()
-
-    @classmethod
-    def tearDownClass(cls):
-        with app.app_context():
-            db.session.remove()
+        with self.app.app_context():
             db.engine.dispose()
 
     def register_and_login(self):
@@ -36,6 +30,24 @@ class CharacterTests(unittest.TestCase):
             "email": "character@example.com",
             "password": "password123"
         })
+
+    def test_page_navigation_and_static_assets(self):
+        for path in ("/login", "/register"):
+            self.assertEqual(self.client.get(path).status_code, 200)
+        for path in ("/dashboard", "/characters"):
+            self.assertEqual(self.client.get(path).status_code, 401)
+
+        self.assertEqual(self.register_and_login().status_code, 200)
+        dashboard = self.client.get("/dashboard")
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertIn(b'href="/characters"', dashboard.data)
+        characters = self.client.get("/characters")
+        self.assertEqual(characters.status_code, 200)
+        self.assertIn(b'href="/dashboard"', characters.data)
+
+        for path in ("/static/css/style.css", "/static/js/characters.js"):
+            with self.client.get(path) as response:
+                self.assertEqual(response.status_code, 200)
 
     def test_create_character(self):
         login_response = self.register_and_login()
@@ -56,9 +68,7 @@ class CharacterTests(unittest.TestCase):
             "Character saved successfully"
         )
 
-        with app.app_context():
-            from models import Character
-
+        with self.app.app_context():
             character = Character.query.filter_by(
                 name="Tarnished"
             ).first()
@@ -96,6 +106,25 @@ class CharacterTests(unittest.TestCase):
         self.assertEqual(characters[0]["vigor"], 35)
         self.assertEqual(characters[0]["strength"], 20)
         self.assertEqual(characters[0]["dexterity"], 45)
+        for attribute in ("mind", "endurance", "intelligence", "faith", "arcane"):
+            self.assertEqual(characters[0][attribute], 10)
+
+    def test_all_attributes_are_available_and_saved(self):
+        self.assertEqual(self.register_and_login().status_code, 200)
+        attributes = {
+            "vigor": 20, "mind": 21, "endurance": 22, "strength": 23,
+            "dexterity": 24, "intelligence": 25, "faith": 26, "arcane": 27,
+        }
+
+        page = self.client.get("/characters")
+        self.assertEqual(page.status_code, 200)
+        for attribute in attributes:
+            self.assertIn(f'name="{attribute}"', page.get_data(as_text=True))
+
+        response = self.client.post("/api/characters", json={"name": "Mage", **attributes})
+        self.assertEqual(response.status_code, 201)
+        saved = self.client.get("/api/characters").json["characters"][0]
+        self.assertEqual({attribute: saved[attribute] for attribute in attributes}, attributes)
         
         
     def test_unauthorized_character_access(self):
@@ -115,9 +144,7 @@ class CharacterTests(unittest.TestCase):
         self.assertEqual(post_response.status_code, 401)
 
         # Verify no character was saved to the database
-        from models import Character
-
-        with app.app_context():
+        with self.app.app_context():
             self.assertEqual(Character.query.count(), 0)
 
 
@@ -168,9 +195,7 @@ class CharacterTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 400)
 
         # Confirm none of the invalid characters were saved
-        from models import Character
-
-        with app.app_context():
+        with self.app.app_context():
             self.assertEqual(Character.query.count(), 0)
 
 

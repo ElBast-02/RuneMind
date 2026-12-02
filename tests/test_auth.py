@@ -1,42 +1,22 @@
-
-import os
-import sys
-import tempfile
 import unittest
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "backend"))
-
-# Set the test database before importing app.py.
-# This prevents the application from using the normal database.
-test_db = tempfile.TemporaryDirectory()
-
-os.environ["DATABASE_URL"] = (
-    "sqlite:///" + str(Path(test_db.name) / "test.db").replace("\\", "/")
-)
-
-from app import app, db, User # noqa: E402
+from backend.app import create_app
+from backend.extensions import db
+from backend.models import User
 
 
 class AuthenticationTests(unittest.TestCase):
 
     def setUp(self):
-        app.config["TESTING"] = True
-        self.client = app.test_client()
-
-        with app.app_context():
-            db.drop_all()
-            db.create_all()
+        self.app = create_app({
+            "TESTING": True,
+            "SECRET_KEY": "test-only-key",
+            "SQLALCHEMY_DATABASE_URI": "sqlite://",
+        })
+        self.client = self.app.test_client()
 
     def tearDown(self):
-        with app.app_context():
-            db.session.remove()
-
-    @classmethod
-    def tearDownClass(cls):
-        with app.app_context():
-            db.session.remove()
+        with self.app.app_context():
             db.engine.dispose()
 
     def register_user(self):
@@ -57,7 +37,7 @@ class AuthenticationTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 201)
 
-        with app.app_context():
+        with self.app.app_context():
             user = User.query.filter_by(
                 email="test@example.com"
             ).first()

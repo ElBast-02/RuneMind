@@ -1,4 +1,5 @@
 const characterForm = document.getElementById("character-form");
+const attributeInputs = Array.from(characterForm.querySelectorAll('input[type="number"]'));
 const characterMessage = document.getElementById("character-message");
 
 // ==========================================
@@ -8,12 +9,10 @@ const characterMessage = document.getElementById("character-message");
 characterForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
-    const characterData = {
-        name: document.getElementById("name").value.trim(),
-        vigor: Number(document.getElementById("vigor").value),
-        strength: Number(document.getElementById("strength").value),
-        dexterity: Number(document.getElementById("dexterity").value)
-    };
+    const characterData = { name: characterForm.elements.namedItem("name").value.trim() };
+    for (const input of attributeInputs) {
+        characterData[input.name] = input.valueAsNumber;
+    }
 
     try {
         const response = await fetch("/api/characters", {
@@ -79,10 +78,9 @@ async function loadCharacters() {
             name.textContent = character.name;
 
             const attributes = document.createElement("p");
-            attributes.textContent =
-                `Vigor: ${character.vigor} | ` +
-                `Strength: ${character.strength} | ` +
-                `Dexterity: ${character.dexterity}`;
+            attributes.textContent = attributeInputs
+                .map(input => `${input.labels[0].textContent}: ${character[input.name]}`)
+                .join(" | ");
 
             card.appendChild(name);
             card.appendChild(attributes);
