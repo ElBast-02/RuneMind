@@ -6,7 +6,7 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import mkstemp
 
-from sqlalchemy import create_engine, insert, select
+from sqlalchemy import create_engine, insert, inspect, select
 from sqlalchemy.exc import SQLAlchemyError
 
 # Support direct script execution from a source checkout.
@@ -15,11 +15,14 @@ if __name__ == "__main__" and not __package__:
     __package__ = "backend"
 
 from .config import PROJECT_ROOT, get_database_url
-from .extensions import db
 from .models import DEFAULT_ATTRIBUTE, REQUIRED_ATTRIBUTES, Character, User
 
 SQLITE_PATH = PROJECT_ROOT / "instance" / "runemind.db"
 TABLES = (User.__table__, Character.__table__)
+LEGACY_COLUMNS = {
+    table.name: [column for column in table.columns if column.name != "verification_status"]
+    for table in TABLES
+}
 NEW_ATTRIBUTES = tuple(
     column.name for column in Character.__table__.columns
     if column.server_default is not None
@@ -46,7 +49,7 @@ def read_records(connection):
                     and (row.get(column.name) is None)
                     else row[column.name]
                 )
-                for column in table.columns
+                for column in LEGACY_COLUMNS[table.name]
             }
             for row in map(dict, rows)
         ]
@@ -112,7 +115,12 @@ def migrate(engine, records, *, verify_only):
         else:
             connection.exec_driver_sql("SET LOCAL lock_timeout = '10s'")
             connection.exec_driver_sql("SELECT pg_advisory_xact_lock(72807349217111001)")
-            db.metadata.create_all(connection)
+            inspector = inspect(connection)
+            if not inspector.has_table("users") or not any(
+                column["name"] == "verification_status"
+                for column in inspector.get_columns("users")
+            ):
+                raise MigrationError("Apply the Alembic schema before importing SQLite records.")
             connection.exec_driver_sql("LOCK TABLE users, characters IN ACCESS EXCLUSIVE MODE")
             for attribute in NEW_ATTRIBUTES:
                 connection.exec_driver_sql(
@@ -121,15 +129,20 @@ def migrate(engine, records, *, verify_only):
                 )
 
         actual = {
-            table.name: list(connection.execute(select(table)).mappings())
+            table.name: list(connection.execute(select(*LEGACY_COLUMNS[table.name])).mappings())
             for table in TABLES
         }
         if not verify_only and not any(actual.values()):
             for table in TABLES:
                 if records[table.name]:
-                    connection.execute(insert(table), records[table.name])
+                    rows = records[table.name]
+                    if table is User.__table__:
+                        rows = [dict(row, verification_status="legacy") for row in rows]
+                    connection.execute(insert(table), rows)
                 restart_sequence(connection, table)
-                actual[table.name] = list(connection.execute(select(table)).mappings())
+                actual[table.name] = list(
+                    connection.execute(select(*LEGACY_COLUMNS[table.name])).mappings()
+                )
 
         for table in TABLES:
             verify_records(

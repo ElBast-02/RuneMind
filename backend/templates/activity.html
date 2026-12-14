@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Admin Dashboard' if admin else 'My Activity' }}{% endblock %}
+{% block body_class %}realm-page character-realm{% endblock %}
+{% block content %}
+<main class="realm-layout account-layout" id="main">
+  <section class="frame content-panel">
+    <h1>{{ 'Admin Dashboard' if admin else 'My Activity' }}</h1>
+    <div class="gold-divider" aria-hidden="true"></div>
+    {% if admin %}
+    <dl class="admin-metrics"><div><dt>Registered users</dt><dd>{{ user_total }}</dd></div><div><dt>Saved characters</dt><dd>{{ character_total }}</dd></div></dl>
+    {% if equipment_available %}
+    <nav class="section-actions" aria-label="Development previews">
+      <a href="{{ url_for('equipment.landing') }}">Equipment / Builds</a>
+      <a href="{{ url_for('equipment.analysis') }}">Gameplay Analysis preview</a>
+    </nav>
+    {% endif %}
+    <h2>Recent registrations</h2>
+    {% if registrations %}
+    <ul class="activity-list">
+      {% for name, date in registrations %}<li><strong>{{ name }}</strong> <span>{{ date | utc_time }}</span></li>{% endfor %}
+    </ul>
+    {% else %}<p>No dated registrations to show.</p>{% endif %}
+    {% endif %}
+    <h2>Activity history</h2>
+    <form class="activity-filters" method="get">
+      {% if admin %}<label>Search by username<input name="q" value="{{ search }}" maxlength="50"></label>{% endif %}
+      <label>Event<select name="event"><option value="">All events</option>
+        {% for key, label in labels.items() %}<option value="{{ key }}"{% if key == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></label>
+      <label>Result<select name="status"><option value="">All results</option>
+        <option value="success"{% if status == 'success' %} selected{% endif %}>Succeeded</option>
+        <option value="failure"{% if status == 'failure' %} selected{% endif %}>Failed</option>
+      </select></label>
+      <button class="rm-button" type="submit">Filter activity</button>
+    </form>
+    {% if history.items %}
+    <ul class="activity-list">
+      {% for event in history.items %}
+      <li>
+        <strong>{{ labels.get(event.event_type, event.event_type) }}</strong>
+        <span>{{ event.created_at | utc_time }}</span>
+        {% if admin %}<span>{{ names.get(event.subject_id, 'Unknown account') }}</span>{% endif %}
+        <span class="state-tag">{{ 'Succeeded' if event.success else 'Failed' }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p>No activity matches these filters.</p>{% endif %}
+    <nav class="section-actions" aria-label="Activity pages">
+      {% if history.has_prev %}<a href="{{ url_for(request.endpoint, page=history.prev_num, event=kind, q=search, status=status) }}">Previous</a>{% endif %}
+      {% if history.pages %}<span>Page {{ history.page }} of {{ history.pages }}</span>{% endif %}
+      {% if history.has_next %}<a href="{{ url_for(request.endpoint, page=history.next_num, event=kind, q=search, status=status) }}">Next</a>{% endif %}
+    </nav>
+  </section>
+</main>
+{% endblock %}

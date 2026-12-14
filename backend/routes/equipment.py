@@ -1,0 +1,371 @@
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from ..extensions import db
+from ..models import Character
+from ..models.character import ActiveCharacter
+from ..models.equipment import (
+    BUILD_LIMIT, CATEGORIES, SLOTS, SLOT_CATEGORIES, Build, CatalogItem, CatalogSource, EquipmentAssignment,
+)
+from ..security import csrf_required
+from ..services.activity import record
+from ..services.equipment import SLOT_LABELS, analyzed_build, boss_comparison, requirements_for, upgrade_valid
+
+bp = Blueprint("equipment", __name__, url_prefix="/equipment")
+
+
+@bp.app_context_processor
+def feature_access():
+    admin = current_user.is_authenticated and current_user.role == "admin"
+    preview = admin and current_app.config.get("EQUIPMENT_PREVIEW_ENABLED", False)
+    published = current_app.config["EQUIPMENT_ENABLED"]
+    return {"equipment_available": published or preview, "equipment_is_preview": preview and not published,
+            "analysis_available": admin and (published or preview)}
+
+
+@bp.before_request
+def check_availability():
+    if not feature_access()["equipment_available"]:
+        abort(404)
+
+
+def active_character():
+    return db.session.scalar(select(Character).join(
+        ActiveCharacter, ActiveCharacter.character_id == Character.id,
+    ).where(ActiveCharacter.user_id == current_user.id, Character.user_id == current_user.id))
+
+
+def owned_build(build_id, lock=False):
+    if not 1 <= build_id <= 2147483647:
+        abort(404)
+    query = select(Build, Character).join(Character).where(Build.id == build_id, Character.user_id == current_user.id)
+    if lock:
+        query = query.with_for_update(of=Build)
+    row = db.session.execute(query).one_or_none()
+    if row is None:
+        abort(404)
+    return row
+
+
+def visible_source():
+    return CatalogSource.availability.in_(
+        ("approved", "fixture") if current_app.config.get("CATALOG_TEST_FIXTURES") else ("approved",)
+    )
+
+
+def visible_sources():
+    return {source.revision: source for source in db.session.scalars(select(CatalogSource).where(visible_source()))}
+
+
+def assigned_rows(build_ids):
+    return db.session.execute(select(EquipmentAssignment, CatalogItem).join(
+        CatalogItem, CatalogItem.id == EquipmentAssignment.item_id,
+    ).where(EquipmentAssignment.build_id.in_(build_ids))).all()
+
+
+def candidate_items(sources, assigned):
+    categories = {item.category for item in assigned.values() if item.source_revision in sources}
+    if not categories:
+        return []
+    return db.session.scalars(select(CatalogItem).where(
+        CatalogItem.category.in_(categories), CatalogItem.source_revision.in_(sources),
+    ).order_by(CatalogItem.name, CatalogItem.id)).all()
+
+
+def new_build(character, name, focus=None, original=None):
+    # Serialize allocations with other creations for this character.
+    locked = db.session.scalar(select(Character.id).where(
+        Character.id == character.id, Character.user_id == current_user.id,
+    ).with_for_update())
+    if locked is None:
+        abort(404)
+    taken = set(db.session.scalars(select(Build.position).where(Build.character_id == character.id)))
+    position = next((number for number in range(1, BUILD_LIMIT + 1) if number not in taken), None)
+    if position is None:
+        flash("This character already has five builds.", "error")
+        return None
+    if original:
+        original, _ = owned_build(original.id, lock=True)
+    build = Build(character_id=character.id, name=name, focus=focus, position=position)
+    db.session.add(build)
+    try:
+        db.session.flush()
+        if original:
+            originals = db.session.scalars(select(EquipmentAssignment).where(EquipmentAssignment.build_id == original.id))
+            db.session.add_all([
+                EquipmentAssignment(build_id=build.id, slot=item.slot, category=item.category,
+                                    item_id=item.item_id, upgrade_level=item.upgrade_level)
+                for item in originals
+            ])
+        record("build_create", actor=current_user.id, build=build.id)
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        flash("Could not save this build. Refresh and try again.", "error")
+        return None
+    return build
+
+
+@bp.get("")
+@login_required
+def landing():
+    character = active_character()
+    search = request.args.get("q", "").strip()[:80]
+    state = request.args.get("state", "")
+    builds = []
+    if character:
+        builds = db.session.execute(select(Build, CatalogItem.name, CatalogSource.availability).outerjoin(
+            EquipmentAssignment, (EquipmentAssignment.build_id == Build.id) & (EquipmentAssignment.slot == "right_1"),
+        ).outerjoin(CatalogItem, CatalogItem.id == EquipmentAssignment.item_id).outerjoin(
+            CatalogSource, CatalogSource.revision == CatalogItem.source_revision,
+        ).where(Build.character_id == character.id).order_by(Build.position)).all()
+    count = len(builds)
+    permitted = {"approved", "fixture"} if current_app.config.get("CATALOG_TEST_FIXTURES") else {"approved"}
+    builds = [(build, primary if availability in permitted else "Unavailable" if primary else None)
+              for build, primary, availability in builds
+              if search.casefold() in f"{build.name} {build.focus or ''}".casefold() and
+              (state not in {"assigned", "empty"} or (state == "assigned") == bool(primary))]
+    findings = {}
+    if builds and feature_access()["analysis_available"]:
+        grouped = {build.id: {} for build, _ in builds}
+        for assignment, item in assigned_rows(grouped):
+            grouped[assignment.build_id][assignment.slot] = item
+        sources = visible_sources()
+        findings = {identifier: analyzed_build(character, items, sources) for identifier, items in grouped.items()}
+    return render_template("equipment.html", character=character, builds=builds, count=count, limit=BUILD_LIMIT,
+                           search=search, state=state, findings=findings,
+                           fixture=current_app.config.get("CATALOG_TEST_FIXTURES", False))
+
+
+@bp.post("/builds")
+@login_required
+@csrf_required
+def create_build():
+    character = active_character()
+    name = request.form.get("name", "").strip()
+    focus = request.form.get("focus", "").strip()
+    if not character or not 1 <= len(name) <= 80 or len(focus) > 80:
+        flash("Choose an active character and enter a build name of 1 to 80 characters.", "error")
+        return redirect(url_for(".landing"), 303)
+    build = new_build(character, name, focus or None)
+    return redirect(url_for(".detail", build_id=build.id) if build else url_for(".landing"), 303)
+
+
+@bp.get("/builds/<int:build_id>")
+@login_required
+def detail(build_id):
+    build, character = owned_build(build_id)
+    siblings = db.session.scalars(select(Build).where(Build.character_id == character.id).order_by(Build.position)).all()
+    rows = assigned_rows([build.id])
+    sources = visible_sources()
+    assigned = {assignment.slot: item for assignment, item in rows}
+    visible = {slot: item for slot, item in assigned.items() if item.source_revision in sources}
+    upgrades = {assignment.slot: assignment.upgrade_level for assignment, item in rows if assignment.slot in visible}
+    requirements = {slot: requirements_for(item, character) for slot, item in visible.items()}
+    upgrade_issues = {slot for slot, item in visible.items() if not upgrade_valid(item, upgrades[slot])}
+    assessment = analyzed_build(character, assigned, sources)
+    return render_template("build.html", build=build, character=character, siblings=siblings,
+                           assigned=visible, unavailable=set(assigned) - visible.keys(), upgrades=upgrades,
+                           requirements=requirements, upgrade_issues=upgrade_issues, load=assessment["load"],
+                           fixture=any(source.availability == "fixture" for source in sources.values()),
+                           slot_groups=SLOTS, limit=BUILD_LIMIT)
+
+
+@bp.get("/analysis")
+@login_required
+def analysis():
+    if not feature_access()["analysis_available"]:
+        abort(404)
+    build_arg = request.args.get("build")
+    build_id = request.args.get("build", type=int)
+    if build_arg is not None and build_id is None:
+        abort(404)
+    if build_id is not None:
+        build, character = owned_build(build_id)
+    else:
+        character = active_character()
+        build = None
+    builds = [] if character is None else db.session.scalars(select(Build).where(
+        Build.character_id == character.id,
+    ).order_by(Build.position)).all()
+    if build is None and builds:
+        build = builds[0]
+    sources = visible_sources()
+    assigned = {} if build is None else {
+        assignment.slot: item for assignment, item in assigned_rows([build.id])
+    }
+    assessment = (None if build is None else
+                  analyzed_build(character, assigned, sources, candidate_items(sources, assigned)))
+    search = request.args.get("q", "").strip()[:80]
+    boss_id = request.args.get("boss", type=int)
+    boss_query = select(CatalogItem).join(CatalogSource).where(
+        CatalogItem.category == "boss", visible_source(),
+    )
+    boss = None
+    if "boss" in request.args:
+        if boss_id is None or not 1 <= boss_id <= 2147483647:
+            abort(404)
+        boss = db.session.scalar(boss_query.where(CatalogItem.id == boss_id))
+        if boss is None:
+            abort(404)
+    if search:
+        boss_query = boss_query.where(CatalogItem.name.icontains(search, autoescape=True))
+    page = request.args.get("page", 1, type=int)
+    if not 1 <= page <= 10000:
+        abort(404)
+    bosses = db.paginate(boss_query.order_by(CatalogItem.name, CatalogItem.id), page=page,
+                         per_page=24, error_out=False)
+    comparison = boss_comparison(character, assigned, boss, sources) if build is not None and boss else None
+    return render_template("gameplay-analysis.html", build=build, character=character, builds=builds,
+                           assessment=assessment, boss=boss, bosses=bosses, comparison=comparison,
+                           search=search, slot_labels=SLOT_LABELS,
+                           fixture=any(source.availability == "fixture" for source in sources.values()))
+
+
+@bp.post("/builds/<int:build_id>")
+@login_required
+@csrf_required
+def update_build(build_id):
+    action = request.form.get("action")
+    build, character = owned_build(build_id, lock=action != "duplicate")
+    if action == "rename":
+        name = request.form.get("name", "").strip()
+        focus = request.form.get("focus", build.focus or "").strip()
+        if not 1 <= len(name) <= 80 or len(focus) > 80:
+            flash("Enter a build name and an optional focus, each up to 80 characters.", "error")
+        else:
+            build.name, build.focus = name, focus or None
+            record("build_update", actor=current_user.id, build=build.id)
+            db.session.commit()
+            flash("Build renamed.")
+    elif action == "duplicate":
+        duplicate = new_build(character, f"{build.name[:73]} (copy)", build.focus, original=build)
+        if duplicate:
+            flash("Build duplicated.")
+            return redirect(url_for(".detail", build_id=duplicate.id), 303)
+    elif action == "delete" and request.form.get("confirm") == "yes":
+        record("build_delete", actor=current_user.id, build=build.id)
+        db.session.query(EquipmentAssignment).filter_by(build_id=build.id).delete()
+        db.session.delete(build)
+        db.session.commit()
+        flash("Build deleted.")
+        return redirect(url_for(".landing"), 303)
+    else:
+        abort(400)
+    return redirect(url_for(".detail", build_id=build_id), 303)
+
+
+def lock_character(character):
+    locked = db.session.scalar(select(Character).where(
+        Character.id == character.id, Character.user_id == current_user.id,
+    ).with_for_update().execution_options(populate_existing=True))
+    if locked is None:
+        abort(404)
+    return locked
+
+
+@bp.post("/builds/<int:build_id>/talisman-slots")
+@login_required
+@csrf_required
+def set_talisman_slots(build_id):
+    _, owner = owned_build(build_id)
+    character = lock_character(owner)
+    raw = request.form.get("slots", "")
+    if raw not in ("", "1", "2", "3", "4"):
+        abort(400)
+    slots = int(raw) if raw else None
+    conflict = slots and db.session.scalar(select(EquipmentAssignment.build_id).join(Build).where(
+        Build.character_id == character.id,
+        EquipmentAssignment.slot.in_([f"talisman_{index}" for index in range(slots + 1, 5)]),
+    ).limit(1))
+    if conflict:
+        flash("Remove talismans in higher slots before lowering the unlocked count.", "error")
+    else:
+        character.talisman_slots = slots
+        record("character_edit", actor=current_user.id, character=character.id)
+        db.session.commit()
+        flash("Talisman progression updated.")
+    return redirect(url_for(".detail", build_id=build_id), 303)
+
+
+@bp.post("/builds/<int:build_id>/slots/<slot>")
+@login_required
+@csrf_required
+def update_slot(build_id, slot):
+    _, owner = owned_build(build_id)
+    character = lock_character(owner)
+    build, _ = owned_build(build_id, lock=True)
+    if slot not in SLOT_CATEGORIES:
+        abort(404)
+    assignment = db.session.get(EquipmentAssignment, (build.id, slot))
+    if request.form.get("action") == "remove":
+        if assignment:
+            db.session.delete(assignment)
+        else:
+            return redirect(url_for(".detail", build_id=build.id, _anchor=slot), 303)
+    else:
+        if slot.startswith("talisman_") and character.talisman_slots is not None:
+            if int(slot.rsplit("_", 1)[1]) > character.talisman_slots:
+                abort(400)
+        if request.form.get("action") == "upgrade":
+            if assignment is None:
+                abort(404)
+            item_id = assignment.item_id
+        else:
+            item_id = request.form.get("item_id", type=int)
+        if not item_id or not 0 < item_id <= 2147483647:
+            abort(400)
+        item = db.session.scalar(select(CatalogItem).join(CatalogSource).where(
+            CatalogItem.id == item_id, visible_source(),
+        ))
+        if not item or item.category not in SLOT_CATEGORIES[slot]:
+            abort(400)
+        raw = request.form.get("upgrade_level", "")
+        if raw and (not raw.isascii() or not raw.isdecimal() or len(raw) > 3):
+            abort(400)
+        level = int(raw) if raw else None
+        if not upgrade_valid(item, level):
+            abort(400)
+        if assignment is None:
+            assignment = EquipmentAssignment(build_id=build.id, slot=slot)
+            db.session.add(assignment)
+        assignment.item_id = item.id
+        assignment.category = item.category
+        assignment.upgrade_level = level
+    record("build_update", actor=current_user.id, build=build.id)
+    db.session.commit()
+    flash("Equipment updated.")
+    return redirect(url_for(".detail", build_id=build.id, _anchor=slot), 303)
+
+
+@bp.get("/catalog")
+@login_required
+def catalog():
+    build_id = request.args.get("build", type=int)
+    slot = request.args.get("slot")
+    if build_id is not None or slot is not None:
+        if not build_id or slot not in SLOT_CATEGORIES:
+            abort(404)
+        build, _ = owned_build(build_id)
+    else:
+        build = None
+    allowed = SLOT_CATEGORIES[slot] if build else tuple(category for category in CATEGORIES if category != "boss")
+    category = request.args.get("category", "")
+    search = request.args.get("q", "").strip()[:80]
+    reinforcement = request.args.get("reinforcement", "")
+    query = select(CatalogItem).join(CatalogSource).where(CatalogItem.category.in_(allowed), visible_source())
+    if category in allowed:
+        query = query.where(CatalogItem.category == category)
+    if reinforcement in {"standard", "somber", "none"}:
+        query = query.where(CatalogItem.reinforcement == reinforcement)
+    if search:
+        query = query.where(CatalogItem.name.icontains(search, autoescape=True))
+    page = request.args.get("page", 1, type=int)
+    if not 1 <= page <= 10000:
+        abort(404)
+    items = db.paginate(query.order_by(CatalogItem.name, CatalogItem.id), page=page, per_page=24, error_out=False)
+    sources = db.session.scalars(select(CatalogSource).where(visible_source()).order_by(CatalogSource.revision)).all()
+    return render_template("catalog.html", build=build, slot=slot, items=items, categories=CATEGORIES,
+                           allowed=allowed, category=category, search=search, reinforcement=reinforcement, sources=sources)

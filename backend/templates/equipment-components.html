@@ -1,0 +1,46 @@
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% endmacro %}
+{% macro messages() %}
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<p class="frame equipment-notice{% if category == 'error' %} status-error{% endif %}" role="status">{{ message }}</p>
+{% endfor %}
+{% endmacro %}
+{% macro context(character) %}
+<div class="frame content-panel build-context">
+  <h2>Active character</h2>
+  {% if character %}<strong>{{ character.name }}</strong>
+    {% if character.starting_class %}<span>{{ character.starting_class }}</span>{% endif %}
+    {% if character.level is not none %}<span>Level {{ character.level }}</span>{% endif %}
+  {% else %}<p>Choose an active character to manage their builds.</p>{% endif %}
+  <a href="{{ url_for('pages.characters_page') }}">Go to Characters</a>
+</div>
+{% endmacro %}
+
+{% macro item_stats(item) %}
+<dl class="item-stats">
+  {% if item.category in ('weapon', 'shield', 'catalyst', 'head', 'chest', 'arms', 'legs', 'talisman') %}
+  <div><dt>Weight</dt><dd>{{ item.stats.weight if 'weight' in item.stats else 'Unavailable' }}</dd></div>
+  {% endif %}
+  {% if item.category in ('weapon', 'shield', 'catalyst', 'sorcery', 'incantation') %}
+  <div><dt>Requirements</dt><dd>
+    {% if 'requirements' not in item.stats %}Unavailable
+    {% else %}{% for key, val in item.stats.requirements.items() %}{{ key|title }} {{ val }}{% if not loop.last %}, {% endif %}{% else %}None{% endfor %}{% endif %}
+  </dd></div>
+  {% endif %}
+  {% for key, title, categories in [
+      ('base_damage', 'Base damage', ('weapon', 'shield', 'catalyst')),
+      ('scaling', 'Base scaling', ('weapon', 'shield', 'catalyst')),
+      ('defenses', 'Defenses', ('head', 'chest', 'arms', 'legs'))] %}
+  {% if item.category in categories %}
+  <div><dt>{{ title }}</dt><dd>
+    {% for label, value in item.stats.get(key, {}).items() %}{{ label|title }} {{ value }}{% if not loop.last %}, {% endif %}{% else %}Unavailable{% endfor %}
+  </dd></div>
+  {% endif %}
+  {% endfor %}
+  {% if item.category in ('weapon', 'shield', 'catalyst') %}
+  <div><dt>Upgrade limit</dt><dd>{{ item.stats.upgrade_max if 'upgrade_max' in item.stats else 'Unavailable' }}</dd></div>
+  {% endif %}
+  {% if item.category == 'talisman' %}
+  <div><dt>Effect</dt><dd>{{ item.stats.effect|default('Unavailable') }}</dd></div>
+  {% endif %}
+</dl>
+{% endmacro %}

@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-from flask import Flask, jsonify
+from flask import Flask, jsonify, redirect, request, session, url_for
 
 # Support direct script execution from a source checkout.
 if __name__ == "__main__" and not __package__:
@@ -10,20 +10,31 @@ if __name__ == "__main__" and not __package__:
 
 from .config import PROJECT_ROOT, configure_app
 from .extensions import db, login_manager
+from .management import register_commands
 from .models import User
-from .routes import auth, characters, pages
+from .routes import account, auth, characters, equipment, pages
+from .security import csrf_token, wants_html
+from .services import login_sessions
 
 
 @login_manager.user_loader
 def load_user(user_id):
     try:
-        return db.session.get(User, int(user_id))
+        identifier, _, version = user_id.partition(":")
+        user = db.session.get(User, int(identifier))
+        if (user and version == str(user.session_version) and user.verification_status != "pending"
+                and login_sessions.valid(user.id)):
+            return user
+        session.clear()
+        return None
     except (ValueError, TypeError):
         return None
 
 
 @login_manager.unauthorized_handler
 def unauthorized():
+    if not request.path.startswith("/api/") and wants_html():
+        return redirect(url_for("pages.login_page"))
     return jsonify({
         "error": "Authentication required. Please log in."
     }), 401
@@ -36,11 +47,28 @@ def create_app(config=None):
     db.init_app(app)
     login_manager.init_app(app)
     app.register_blueprint(auth.bp)
+    app.register_blueprint(account.bp)
+    register_commands(app)
     app.register_blueprint(characters.bp)
+    app.register_blueprint(equipment.bp)
     app.register_blueprint(pages.bp)
+    app.jinja_env.globals["csrf_token"] = csrf_token
 
-    with app.app_context():
-        db.create_all()
+    @app.after_request
+    def secure_response(response):
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; object-src 'none'; base-uri 'none'; "
+            "frame-ancestors 'none'; form-action 'self'"
+        )
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        if not request.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    if app.testing and app.config["CREATE_TEST_SCHEMA"]:
+        with app.app_context():
+            db.create_all()
 
     return app
 

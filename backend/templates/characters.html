@@ -1,82 +1,92 @@
 {% extends "base.html" %}
-
-{% block title %}
-RuneMind | My Characters
-{% endblock %}
-
+{% from "character-components.html" import card, identity, profile_fields, art, active_picker %}
+{% block title %}Characters{% endblock %}
+{% block body_class %}realm-page character-realm{% endblock %}
+{% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/character-roster.css') }}">{% endblock %}
 {% block content %}
-<main style="max-width: 900px; margin: 60px auto; padding: 20px;">
-
-    <header>
-        <h1 style="color: var(--color-gold);">
-            My Characters
-        </h1>
-
-        <p>
-            Create and manage your Elden Ring characters.
-        </p>
-
-        <a href="{{ url_for('pages.dashboard') }}">
-            Back to Dashboard
-        </a>
-    </header>
-
-    <section class="rm-panel" style="margin-top: 30px;">
-
-        <h2>Create Character</h2>
-
-        <form id="character-form">
-
-            <label for="name">Character Name</label>
-            <input
-                class="rm-input"
-                type="text"
-                id="name"
-                name="name"
-                maxlength="100"
-                required
-            >
-
-            {% for attribute in attributes %}
-            <label for="{{ attribute }}">{{ attribute | capitalize }}</label>
-            <input
-                class="rm-input"
-                type="number"
-                id="{{ attribute }}"
-                name="{{ attribute }}"
-                min="1"
-                max="99"
-                {% if attribute not in required_attributes %}value="{{ default_attribute }}"{% endif %}
-                required
-            >
-            {% endfor %}
-
-            <button class="rm-button" type="submit">
-                Save Character
-            </button>
-
+<main class="realm-layout" id="main">
+  <header class="character-heading">
+    <div class="roster-emblem" aria-hidden="true"><span class="crest">&#10023;</span></div>
+    <h1>Characters</h1>
+    <p>Manage your Tarnished and inspect their attributes.</p>
+  </header>
+  <section class="frame roster-bar" aria-label="Character roster">
+    {{ active_picker(characters, active, labels, 'roster-active') }}
+    <span class="roster-count">{{ characters|length }} / {{ limit }} characters</span>
+    {% if characters|length < limit %}
+      <a class="rm-button" href="{{ url_for('pages.create_character_page') }}"><span aria-hidden="true">+</span> Create character</a>
+    {% else %}<span>Character limit reached</span>{% endif %}
+  </section>
+  <p class="status inline-feedback" id="activation-message" role="status"></p>
+  <p class="status inline-feedback" id="save-feedback" role="status"></p>
+  <div class="roster-cards character-roster">
+    {% for character in characters %}{{ card(character, selected, active, labels) }}{% endfor %}
+    {% if characters|length < limit %}
+      <a class="frame character-card add-card" href="{{ url_for('pages.create_character_page') }}">
+        <span aria-hidden="true">+</span> Create character
+      </a>
+    {% endif %}
+  </div>
+  {% if selected %}
+  <article class="frame character-profile" id="character-detail" tabindex="-1" aria-labelledby="detail-heading">
+    <div class="profile-art {{ art(selected) }}" aria-hidden="true"></div>
+    <div class="content-panel">
+      <div class="section-heading">
+        <h2 id="detail-heading" class="profile-identity">{{ identity(selected, labels.get(selected.id)) }}</h2>
+        <span class="state-tag" data-active-badge="{{ selected.id }}"{% if selected != active %} hidden{% endif %}>Active</span>
+        <form data-activate action="{{ url_for('characters.activate_character') }}">
+          <input type="hidden" name="character_id" value="{{ selected.id }}">
+          <button class="rm-button" type="submit"{% if selected == active %} disabled{% endif %}>Set active</button>
         </form>
-
-        <p id="character-message"
-           role="status"
-           aria-live="polite">
-        </p>
-
-    </section>
-
-    <section class="rm-panel" style="margin-top: 30px;">
-
-        <h2>Saved Characters</h2>
-
-        <div id="character-list">
-            <p>Your saved characters will appear here.</p>
-        </div>
-
-    </section>
-
+      </div>
+      <h3 class="character-attribute-heading">Attributes</h3>
+      <dl class="character-attributes">
+        {% for attribute in attributes %}
+        <div><dt>{{ attribute | capitalize }}</dt><dd>{{ selected|attr(attribute) }}</dd></div>
+        {% endfor %}
+      </dl>
+      {% if budget_warning %}<p class="status status-error">Saved attributes need review. {{ budget_warning }}</p>{% endif %}
+      {% if selected.starting_class is none or selected.level is none %}
+      <details class="legacy-profile">
+        <summary>Complete class and level</summary>
+        <p>Your saved attributes will be retained.</p>
+        <form id="character-form" data-method="PATCH" method="post"
+              action="{{ url_for('characters.complete_character_profile', character_id=selected.id) }}">
+          {{ profile_fields(classes, max_level, selected) }}
+          <p class="status" id="character-message" role="status"></p>
+          <button class="rm-button" type="submit">Save details</button>
+        </form>
+      </details>
+      {% endif %}
+      <div class="section-actions character-actions">
+        <a class="rm-button secondary-button" href="{{ url_for('pages.edit_character_page', character_id=selected.id) }}">Edit Character</a>
+        <button type="button" class="rm-button danger-button" id="open-delete">Delete Character</button>
+      </div>
+      <dialog id="delete-character" class="frame content-panel" aria-labelledby="delete-heading">
+        <h2 id="delete-heading">Delete {{ selected.name }}{% if labels.get(selected.id) %} ({{ labels[selected.id] }}){% endif %}?</h2>
+        <p>This permanently deletes the character, its builds and their equipment assignments. Shared catalog items stay available. If this is your active character, your selection will be cleared.</p>
+        <form data-delete method="post" action="{{ url_for('characters.delete_character', character_id=selected.id) }}">
+          <p class="status" role="status"></p>
+          <div class="section-actions">
+            <button type="button" class="rm-button secondary-button" id="cancel-delete" autofocus>Cancel</button>
+            <button type="submit" class="rm-button danger-button">Delete permanently</button>
+          </div>
+        </form>
+      </dialog>
+      {% if equipment_available %}
+      <p class="planned-detail" data-character-builds="{{ selected.id }}">
+        <a href="{{ url_for('equipment.landing') }}"{% if selected != active %} hidden{% endif %}>Manage character builds</a>
+        <span data-builds-hint{% if selected == active %} hidden{% endif %}>Set this character active to manage its builds.</span>
+        {% if equipment_is_preview %}<small class="state-tag state-planned">Preview</small>{% endif %}
+      </p>
+      {% else %}
+      <p class="planned-detail">Character builds <span class="state-tag state-planned">Coming Soon</span></p>
+      {% endif %}
+    </div>
+  </article>
+  {% else %}
+  <p class="frame content-panel empty-state">Create your first character to view their attributes here.</p>
+  {% endif %}
 </main>
 {% endblock %}
-
-{% block scripts %}
-<script src="{{ url_for('static', filename='js/characters.js') }}"></script>
-{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/characters.js') }}"></script>{% endblock %}

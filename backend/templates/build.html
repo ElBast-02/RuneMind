@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "equipment-components.html" import csrf, messages, item_stats %}
+{% block title %}{{ build.name }}{% endblock %}
+{% block body_class %}realm-page character-realm equipment-realm{% endblock %}
+{% block content %}
+<main class="realm-layout equipment-layout" id="main">
+  <aside class="equipment-rail">
+    <a href="{{ url_for('equipment.landing') }}">&larr; Back to Builds</a>
+    <section class="frame content-panel build-context"><h2>{{ character.name }}</h2>
+      <span>{{ character.starting_class or 'Class unknown' }}{% if character.level is not none %} &middot; Level {{ character.level }}{% endif %}</span>
+      <p>{{ siblings | length }} / {{ limit }} builds</p>
+      <nav class="rail-nav" aria-label="Character builds">{% for sibling in siblings %}
+        <a href="{{ url_for('equipment.detail', build_id=sibling.id) }}"{% if sibling.id == build.id %} aria-current="page"{% endif %}>{{ sibling.name }}</a>
+      {% endfor %}</nav>
+    </section>
+  </aside>
+  <div class="equipment-main">
+    <header class="equipment-heading"><h1>{{ build.name }}</h1><p>{{ character.name }}&rsquo;s equipment{% if build.focus %} &middot; {{ build.focus }}{% endif %}</p></header>
+    {{ messages() }}
+    {% if fixture %}<p class="equipment-notice frame">Synthetic test catalog. These items and numbers are not Elden Ring data.</p>{% endif %}
+    <div class="equipment-workbench">
+      <div class="build-portrait{% if character.starting_class == 'Samurai' %} samurai{% endif %}" aria-hidden="true"></div>
+      <div class="equipment-slot-groups">
+      {% for heading, group in slot_groups.items() %}
+      <section class="frame content-panel slot-section"><h2>{{ heading }}</h2><div class="gold-divider" aria-hidden="true"></div>
+        <div class="slot-grid slot-grid-{{ heading|lower }}">{% for slot, (label, categories) in group.items() %}
+          {% set item = assigned.get(slot) %}
+          <div id="{{ slot }}" class="equipment-slot">
+            <h3>{{ label }}</h3>
+            {% set legacy = slot in unavailable %}
+            {% set locked = slot.startswith('talisman_') and character.talisman_slots and slot[-1]|int > character.talisman_slots %}
+            {% if locked %}
+            <span class="slot-pick">Locked by recorded progression</span>
+            {% else %}
+            <a class="slot-pick" href="{{ url_for('equipment.catalog', build=build.id, slot=slot) }}">
+              <span aria-hidden="true">{% if item or legacy %}&#9670;{% else %}+{% endif %}</span>{{ item.name if item else 'Item unavailable' if legacy else 'Choose item' }}
+              {% if item or legacy %}<small>Replace item{% if upgrades.get(slot) is not none %} &middot; +{{ upgrades[slot] }}{% endif %}</small>{% endif %}
+            </a>
+            {% endif %}
+            {% if item %}
+            <details class="slot-stat-details"><summary>Item details</summary>
+              {{ item_stats(item) }}
+              {% if slot in upgrade_issues %}<p class="status-error">Saved upgrade needs review against this catalog.</p>{% endif %}
+              {% if requirements[slot] is none %}<p>Requirement check unavailable.</p>
+              {% elif requirements[slot] %}
+              <ul>{% for stat, actual, minimum in requirements[slot] %}<li>{{ stat }} {{ actual }} / {{ minimum }} required</li>{% endfor %}</ul>
+              {% else %}<p>Base attributes meet the recorded requirements.</p>{% endif %}
+              {% if 'upgrade_max' in item.stats and not locked %}
+              <form method="post" action="{{ url_for('equipment.update_slot', build_id=build.id, slot=slot) }}">
+                {{ csrf() }}<label>Upgrade level <input name="upgrade_level" type="number" min="0" max="{{ item.stats.upgrade_max }}" value="{{ upgrades[slot] if upgrades[slot] is not none else '' }}"></label>
+                <button class="rm-button secondary-button" name="action" value="upgrade">Save upgrade</button>
+              </form>
+              {% endif %}
+            </details>
+            {% endif %}
+            {% if item or legacy %}<form method="post" action="{{ url_for('equipment.update_slot', build_id=build.id, slot=slot) }}">
+              {{ csrf() }}<button class="text-button" type="submit" name="action" value="remove" aria-label="Remove {{ item.name if item else 'unavailable item' }} from {{ label }}">Remove</button>
+            </form>{% endif %}
+          </div>
+        {% endfor %}</div>
+      </section>
+      {% endfor %}
+      </div>
+      <aside class="frame content-panel build-analysis"><h2>Equipment load</h2>
+      {% if load.band is defined %}
+      <p class="load-band">{{ load.band }}</p><p>{{ load.weight }} / {{ load.capacity }} &middot; {{ load.ratio }}%</p>
+      {% else %}
+      <p>Unavailable</p><p>{{ load.reason }}</p>
+      {% if load.weight is defined %}<p>Recorded equipment weight {{ load.weight }}</p>{% endif %}
+      {% endif %}
+      <p>Requirement checks use saved base attributes, without buffs or two-handing.</p>
+      {% if analysis_available %}
+      <p><a href="{{ url_for('equipment.analysis', build=build.id) }}">Analyze this build</a></p>
+      {% else %}
+      <p>Build strengths and matchups are coming soon.</p>
+      {% endif %}
+      <a href="{{ url_for('equipment.catalog') }}">Browse Item Database</a></aside>
+    </div>
+    <div class="build-actions frame content-panel">
+      <form method="post" action="{{ url_for('equipment.set_talisman_slots', build_id=build.id) }}">
+        {{ csrf() }}<label for="talisman-slots">Unlocked talisman slots</label>
+        <select id="talisman-slots" name="slots">
+          <option value="">Unknown (planning)</option>
+          {% for n in range(1, 5) %}<option value="{{ n }}"{% if character.talisman_slots == n %} selected{% endif %}>{{ n }}</option>{% endfor %}
+        </select>
+        <button class="rm-button secondary-button">Save progression</button>
+      </form>
+      <form method="post" action="{{ url_for('equipment.update_build', build_id=build.id) }}">
+        {{ csrf() }}<label for="rename-build">Build name</label><input id="rename-build" name="name" value="{{ build.name }}" maxlength="80" required>
+        <label for="edit-focus">Build focus (optional)</label><input id="edit-focus" name="focus" value="{{ build.focus or '' }}" maxlength="80">
+        <button class="rm-button secondary-button" name="action" value="rename">Save build details</button>
+      </form>
+      {% if siblings|length < limit %}
+      <form method="post" action="{{ url_for('equipment.update_build', build_id=build.id) }}">
+        {{ csrf() }}<button class="rm-button secondary-button" name="action" value="duplicate">Duplicate build</button>
+      </form>{% endif %}
+      <details><summary class="rm-button danger-button">Delete build</summary>
+        <form method="post" action="{{ url_for('equipment.update_build', build_id=build.id) }}">
+          {{ csrf() }}<label class="check-label"><input type="checkbox" name="confirm" value="yes" required> Permanently delete {{ build.name }}</label>
+          <button class="rm-button danger-button" name="action" value="delete">Delete permanently</button>
+        </form>
+      </details>
+    </div>
+  </div>
+</main>
+{% endblock %}

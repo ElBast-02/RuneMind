@@ -1,49 +1,65 @@
-
 {% extends "base.html" %}
-
-{% block title %}
-RuneMind | Dashboard
-{% endblock %}
-
+{% from "character-components.html" import card, active_picker %}
+{% block title %}Home{% endblock %}
+{% block body_class %}realm-page dashboard-realm{% endblock %}
 {% block content %}
-<main style="max-width: 1100px; margin: 60px auto; padding: 20px;">
-
-    <header>
-        <h1 style="color: var(--color-gold);">
-            RuneMind
-        </h1>
-        <p>The Elden Companion</p>
-    </header>
-
-    <section class="rm-panel">
-        <h2>Welcome, {{ username }}</h2>
-
-        <p>
-            Plan your build, analyze your gear,
-            and forge a stronger path through
-            the Lands Between.
-        </p>
-
-<a href="{{ url_for('pages.characters_page') }}" class="rm-button">
-    My Characters
-</a>
-
-<button class="rm-button" type="button" disabled>
-    Build Planner — Coming Soon
-</button>
-    </section>
-
-    <div style="margin-top: 24px;">
-        <button id="logout-button" class="rm-button" type="button">
-            Logout
-        </button>
-
-        <p id="logout-message" role="status" aria-live="polite"></p>
+<main class="realm-layout" id="main">
+  <header class="realm-hero">
+    <div class="hero-copy">
+      <h1>Welcome, {{ current_user.username }}</h1>
+      <p>Manage your Tarnished and their attributes in the Lands Between.</p>
     </div>
-
+  </header>
+  <div class="dashboard-grid">
+    <section class="frame content-panel active-panel">
+      <h2>Active character</h2>
+      <div data-active-preview aria-live="polite">
+        {% if active %}{{ card(active, none, active, {}) }}
+        {% else %}<p>{{ 'Choose a character to make it active.' if characters else 'Create your first character to start your roster.' }}</p>{% endif %}
+      </div>
+      {% for character in characters %}
+        <template id="active-preview-{{ character.id }}">{{ card(character, none, character, {}) }}</template>
+      {% endfor %}
+      {{ active_picker(characters, active, labels, 'dashboard-character') }}
+      <p class="status inline-feedback" id="activation-message" role="status"></p>
+    </section>
+    <section class="frame content-panel">
+      <div class="section-heading">
+        <h2>Character overview</h2>
+        <span>{{ characters|length }} / {{ limit }} saved</span>
+      </div>
+      {% if characters %}
+        <div class="roster-cards dashboard-cards">
+          {% for character in characters[:3] %}{{ card(character, none, active, {}) }}{% endfor %}
+        </div>
+      {% else %}<p>Saved characters will appear here.</p>{% endif %}
+      <div class="section-actions">
+        <a href="{{ url_for('pages.characters_page') }}">Manage characters</a>
+        {% if characters|length < limit %}
+        <a class="rm-button" href="{{ url_for('pages.create_character_page') }}">Create character</a>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+  <section class="frame content-panel quick-panel">
+    <h2>Quick actions</h2>
+    <div class="quick-actions">
+      <a class="quick-tile" href="{{ url_for('pages.characters_page') }}">
+        <span class="tile-icon" aria-hidden="true">&#9670;</span><strong>My Characters</strong><span>View your roster and attributes</span>
+      </a>
+      {% if equipment_available %}
+      <a class="quick-tile" href="{{ url_for('equipment.landing') }}"><span class="tile-icon" aria-hidden="true">&#9876;</span><strong>Equipment / Builds</strong><span>{{ 'Development preview' if equipment_is_preview else 'Manage saved builds' }}</span></a>
+      {% else %}
+      <div class="quick-tile planned"><span class="tile-icon" aria-hidden="true">&#9876;</span><strong>Equipment / Builds</strong><span>Coming soon</span></div>
+      {% endif %}
+      {% if analysis_available %}
+      <a class="quick-tile" href="{{ url_for('equipment.analysis') }}"><span class="tile-icon" aria-hidden="true">&#10023;</span><strong>Gameplay Analysis</strong><span>Development preview</span></a>
+      {% else %}
+      <div class="quick-tile planned"><span class="tile-icon" aria-hidden="true">&#10023;</span><strong>Gameplay Analysis</strong><span>Coming soon</span></div>
+      {% endif %}
+    </div>
+  </section>
+  <p class="dashboard-about"><a href="{{ url_for('pages.about') }}">About RuneMind</a></p>
 </main>
 {% endblock %}
-
-{% block scripts %}
-<script src="{{ url_for('static', filename='js/logout.js') }}"></script>
-{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/characters.js') }}"></script>{% endblock %}

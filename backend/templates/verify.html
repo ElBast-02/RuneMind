@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Verify email{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block content %}
+<main class="auth-layout" id="main">
+  <section class="frame auth-panel" aria-labelledby="verify-heading">
+    <div class="auth-heading">
+      <span class="crest" aria-hidden="true">✧</span>
+      <h1 id="verify-heading">Verify your email</h1>
+      <p>Enter the six-digit code sent to your email address. It expires after five minutes.</p>
+    </div>
+    <form id="verify-form" method="post" action="{{ url_for('auth.verify_email') }}">
+      <label for="code">Verification code</label>
+      <input class="code-input" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+      <p class="status" id="message" role="status"></p>
+      <button class="rm-button" type="submit">Verify email</button>
+    </form>
+    <div class="verification-actions">
+      <button type="button" class="text-button" id="resend-button" data-cooldown="{{ cooldown }}"{% if cooldown %} disabled{% endif %}>Resend code</button>
+      <a href="{{ url_for('pages.login_page') }}">Back to sign in</a>
+    </div>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/verify.js') }}"></script>{% endblock %}

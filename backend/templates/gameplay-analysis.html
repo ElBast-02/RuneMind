@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Gameplay Analysis{% endblock %}
+{% block body_class %}realm-page character-realm equipment-realm{% endblock %}
+{% block content %}
+<main class="realm-layout equipment-layout" id="main">
+  <aside class="equipment-rail">
+    <a href="{{ url_for('equipment.landing') }}">Back to Builds</a>
+    {% if character %}
+    <section class="frame content-panel build-context">
+      <h2>{{ character.name }}</h2>
+      <nav class="rail-nav" aria-label="Builds to analyze">
+        {% for option in builds %}
+        <a href="{{ url_for('equipment.analysis', build=option.id) }}"{% if build and build.id == option.id %} aria-current="page"{% endif %}>{{ option.name }}</a>
+        {% endfor %}
+      </nav>
+    </section>
+    {% endif %}
+  </aside>
+  <div class="equipment-main">
+    <header class="equipment-heading"><h1>Gameplay Analysis</h1><p>Administrator preview</p></header>
+    {% if fixture %}<p class="frame equipment-notice">Synthetic test catalog. These items and numbers are not Elden Ring data.</p>{% endif %}
+    {% if not build %}
+    <p class="frame content-panel">{{ 'Create a build to review its saved equipment.' if character else 'Choose an active character to see its builds.' }}</p>
+    {% else %}
+    <section class="frame content-panel analysis-section">
+      <h2>{{ build.name }}</h2>
+      <p>Based on saved base attributes and recorded equipment. Upgrades, buffs, and two-handing can affect in-game outcomes.</p>
+      <div class="analysis-findings">
+        <section><h3>Strengths</h3>
+          {% if assessment.strengths %}<ul>{% for finding in assessment.strengths %}<li>{{ finding }}</li>{% endfor %}</ul>
+          {% else %}<p>Available data does not establish a strength.</p>{% endif %}
+        </section>
+        <section><h3>Limitations</h3>
+          {% if assessment.limitations %}<ul>{% for finding in assessment.limitations %}<li>{{ finding }}</li>{% endfor %}</ul>
+          {% else %}<p>Available data does not establish a limitation.</p>{% endif %}
+        </section>
+      </div>
+      {% if assessment.tips %}
+      <h3>Review equipment options</h3>
+      <ul>
+        {% for tip in assessment.tips %}
+        <li>
+          <strong>{{ slot_labels[tip.slot] }} | {{ tip.item }}</strong>
+          {% for reason in tip.reasons %}<p>{{ reason }}</p>{% endfor %}
+          {% if tip.options %}<p>Catalog options to review:
+            {% for option in tip.options %}<a href="{{ url_for('equipment.catalog', build=build.id, slot=tip.slot, q=option) }}">{{ option }}</a>{{ ', ' if not loop.last else '.' }}{% endfor %}
+          </p>{% endif %}
+          <a href="{{ url_for('equipment.catalog', build=build.id, slot=tip.slot) }}">Review compatible items</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if assessment.missing %}
+      <details><summary>Unavailable build data</summary><ul>{% for reason in assessment.missing %}<li>{{ reason }}</li>{% endfor %}</ul></details>
+      {% endif %}
+    </section>
+    <section class="frame content-panel analysis-section">
+      <h2>Boss comparison</h2>
+      <form class="equipment-filter" method="get">
+        <input type="hidden" name="build" value="{{ build.id }}">
+        <label>Search bosses <input name="q" value="{{ search }}" maxlength="80"></label>
+        <button class="rm-button secondary-button" type="submit">Search</button>
+      </form>
+      {% if bosses.items %}
+      <form class="equipment-filter" method="get">
+        <input type="hidden" name="build" value="{{ build.id }}">
+        <input type="hidden" name="q" value="{{ search }}">
+        <input type="hidden" name="page" value="{{ bosses.page }}">
+        <div class="boss-choice"><label for="analysis-boss">Boss</label><select id="analysis-boss" name="boss" size="{{ [bosses.items|length, 6]|min if bosses.items|length > 1 else 2 }}" required>
+          {% for option in bosses.items %}
+          <option value="{{ option.id }}"{% if boss and option.id == boss.id %} selected{% endif %}>{{ option.name }}</option>
+          {% endfor %}
+        </select></div>
+        <button class="rm-button" type="submit">Compare build</button>
+      </form>
+      {% if bosses.has_prev or bosses.has_next %}
+      <nav class="section-actions" aria-label="Boss result pages">
+        {% if bosses.has_prev %}<a href="{{ url_for('equipment.analysis', build=build.id, q=search, page=bosses.prev_num) }}">Previous</a>{% endif %}
+        {% if bosses.has_next %}<a href="{{ url_for('equipment.analysis', build=build.id, q=search, page=bosses.next_num) }}">Next</a>{% endif %}
+      </nav>
+      {% endif %}
+      {% elif search %}
+      <p>No reviewed boss profiles match this search.</p>
+      {% else %}
+      <p>Boss comparisons need a reviewed base-game boss profile. None are available for this catalog.</p>
+      {% endif %}
+      {% if comparison %}
+      <h3>{{ boss.name }}</h3>
+      <p>This compares recorded damage types and status responses. It does not estimate exact damage or predict a win.</p>
+      {% if boss.stats.stat_evidence %}<p><a href="{{ boss.stats.stat_evidence }}">Boss data evidence</a></p>{% endif %}
+      <div class="analysis-findings">
+        <section><h4>Favorable observations</h4>
+          {% if comparison.advantages %}<ul>{% for finding in comparison.advantages %}<li>{{ finding }}</li>{% endfor %}</ul>
+          {% else %}<p>None established by the available data.</p>{% endif %}
+        </section>
+        <section><h4>Unfavorable observations</h4>
+          {% if comparison.risks %}<ul>{% for finding in comparison.risks %}<li>{{ finding }}</li>{% endfor %}</ul>
+          {% else %}<p>None established by the available data.</p>{% endif %}
+        </section>
+      </div>
+      {% if comparison.missing %}<details><summary>Unavailable matchup data</summary><ul>{% for reason in comparison.missing %}<li>{{ reason }}</li>{% endfor %}</ul></details>{% endif %}
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

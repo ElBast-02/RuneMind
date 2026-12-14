@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "equipment-components.html" import csrf, messages, context %}
+{% block title %}Equipment{% endblock %}
+{% block body_class %}realm-page character-realm equipment-realm{% endblock %}
+{% block content %}
+<main class="realm-layout equipment-layout" id="main">
+  <aside class="equipment-rail">
+    {{ context(character) }}
+    <nav class="frame rail-nav" aria-label="Equipment navigation">
+      <a aria-current="page" href="{{ url_for('equipment.landing') }}">Builds</a>
+      <a href="{{ url_for('equipment.catalog') }}">Item Database</a>
+      {% if analysis_available %}<a href="{{ url_for('equipment.analysis') }}">Analysis preview</a>{% endif %}
+    </nav>
+  </aside>
+  <div class="equipment-main">
+    <header class="equipment-heading"><h1>Equipment</h1><p>Manage builds and equipment for your active character.</p></header>
+    {{ messages() }}
+    {% if fixture %}<p class="frame equipment-notice">Synthetic test catalog. These items and numbers are not Elden Ring data.</p>{% endif %}
+    {% if character %}
+    <div class="equipment-toolbar">
+      <form class="equipment-filter" method="get">
+        <label>Search builds <input name="q" maxlength="80" value="{{ search }}"></label>
+        <label>Primary hand <select name="state"><option value="">All builds</option><option value="assigned"{% if state == 'assigned' %} selected{% endif %}>Assigned</option><option value="empty"{% if state == 'empty' %} selected{% endif %}>Empty</option></select></label>
+        <button class="rm-button secondary-button" type="submit">Filter</button>
+      </form>
+      {% if count < limit %}
+      <details class="build-create"><summary id="create-build" class="rm-button">Create Build</summary>
+        <form class="frame content-panel" method="post" action="{{ url_for('equipment.create_build') }}">
+          {{ csrf() }}<label for="build-name">Build name</label>
+          <input id="build-name" name="name" maxlength="80" required>
+          <label for="build-focus">Build focus (optional)</label><input id="build-focus" name="focus" maxlength="80">
+          <button class="rm-button" type="submit">Create build</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+    <div class="build-list">
+      {% for build, primary in builds %}
+      <article class="frame build-card">
+        <div class="build-card-art{% if character.starting_class == 'Samurai' %} samurai{% endif %}" aria-hidden="true"></div>
+        <div><h2><a href="{{ url_for('equipment.detail', build_id=build.id) }}">{{ build.name }}</a></h2><p>{{ build.focus or character.starting_class or 'Focus unspecified' }}{% if character.level is not none %} &middot; Level {{ character.level }}{% endif %}</p></div>
+        <div class="build-card-meta">
+          <strong>Primary hand</strong><span>{{ primary or 'Empty' }}</span>
+          {% if build.id in findings %}
+          {% set notes = findings[build.id] %}
+          <small>{{ notes.strengths|first if notes.strengths else 'No verified strength to report.' }}</small>
+          <small>{{ notes.limitations|first if notes.limitations else 'No limitation established by available data.' }}</small>
+          {% endif %}
+        </div>
+        <a class="rm-button secondary-button" href="{{ url_for('equipment.detail', build_id=build.id) }}">Manage build</a>
+      </article>
+      {% else %}
+      <p class="frame content-panel">{{ 'No builds match these filters.' if count else 'Create a build to start assigning equipment.' }}</p>
+      {% endfor %}
+      {% if count < limit %}
+      <a class="frame build-card add-build-card" href="#create-build" data-open-build><span aria-hidden="true">+</span> Create a build</a>
+      {% endif %}
+    </div>
+    <p class="equipment-count">{{ count }} / {{ limit }} builds{% if count == limit %} &middot; Limit reached{% endif %}</p>
+    {% endif %}
+    {% if not analysis_available %}<p class="equipment-note">Build analysis is coming soon.</p>{% endif %}
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/equipment.js') }}"></script>{% endblock %}

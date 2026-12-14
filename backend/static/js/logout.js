@@ -1,27 +1,20 @@
+import { api, showStatus } from "./api.js";
 
-const logoutButton = document.getElementById("logout-button");
-const logoutMessage = document.getElementById("logout-message");
+const button = document.getElementById("logout-button");
+const message = document.getElementById("logout-message");
 
-logoutButton.addEventListener("click", async function () {
-    logoutButton.disabled = true;
-    logoutMessage.textContent = "Logging out...";
-
+button.addEventListener("click", async () => {
+    button.disabled = true;
     try {
-        const response = await fetch("/api/logout", {
-            method: "POST",
-            credentials: "same-origin"
-        });
-
-        if (response.ok) {
-            window.location.href = "/login";
-        } else {
-            logoutMessage.textContent = "Logout failed. Please try again.";
-            logoutButton.disabled = false;
+        const { ok, body } = await api("/api/logout");
+        if (ok) {
+            window.location.assign("/login");
+            return;
         }
-
-    } catch (error) {
-        logoutMessage.textContent = "Unable to connect to the server.";
-        logoutButton.disabled = false;
-        console.error("Logout error:", error);
+        showStatus(message, body.error || "Could not sign out.", true);
+    } catch {
+        showStatus(message, "Unable to reach RuneMind. Try again.", true);
+    } finally {
+        button.disabled = false;
     }
 });

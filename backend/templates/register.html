@@ -1,66 +1,51 @@
-
 {% extends "base.html" %}
-
-{% block title %}Register - RuneMind{% endblock %}
-
+{% block title %}Register{% endblock %}
+{% block body_class %}auth-page register-page{% endblock %}
 {% block content %}
-
-<main class="auth-container">
-    <section class="rm-panel auth-panel">
-
-        <h1>RuneMind</h1>
-        <h2>Create an Account</h2>
-
-        <form id="register-form">
-
-            <label for="username">Username</label>
-            <input
-                type="text"
-                id="username"
-                name="username"
-                class="rm-input"
-                maxlength="50"
-                required
-            >
-
-            <label for="email">Email</label>
-            <input
-                type="email"
-                id="email"
-                name="email"
-                class="rm-input"
-                maxlength="120"
-                required
-            >
-
-            <label for="password">Password</label>
-            <input
-                type="password"
-                id="password"
-                name="password"
-                class="rm-input"
-                minlength="8"
-                required
-            >
-
-            <p id="message" role="status" aria-live="polite"></p>
-
-            <button type="submit" class="rm-button">
-                Register
-            </button>
-
-        </form>
-
-        <p>
-            Already have an account?
-            <a href="/login">Login here</a>
-        </p>
-
-    </section>
+<main class="auth-layout" id="main">
+  <section class="frame auth-panel" aria-labelledby="register-heading">
+    <div class="auth-heading">
+      <span class="crest" aria-hidden="true">✧</span>
+      <p class="wordmark">RuneMind</p>
+      <h1 id="register-heading">Create an account</h1>
+      <p>Save and manage your characters in RuneMind.</p>
+    </div>
+    <form id="register-form" novalidate method="post" action="{{ url_for('auth.register') }}">
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" maxlength="50" required aria-describedby="username-error">
+      <p class="field-error" id="username-error" aria-live="polite"></p>
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" autocomplete="email" maxlength="120" required aria-describedby="email-error">
+      <p class="field-error" id="email-error" aria-live="polite"></p>
+      <label for="password">Password</label>
+      <div class="password-control">
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="password-rules password-error" required>
+        <button type="button" class="password-toggle" aria-controls="password" aria-label="Show password">
+          <span aria-hidden="true"></span>
+        </button>
+      </div>
+      <p class="field-error" id="password-error" aria-live="polite"></p>
+      <ul id="password-rules" class="password-rules">
+        <li data-rule="length">8–128 characters</li>
+        <li data-rule="upper">Uppercase letter</li>
+        <li data-rule="lower">Lowercase letter</li>
+        <li data-rule="digit">Number</li>
+        <li data-rule="special">Special character</li>
+      </ul>
+      <label for="confirm-password">Confirm password</label>
+      <div class="password-control">
+        <input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="confirm_password-error">
+        <button type="button" class="password-toggle" aria-controls="confirm-password" aria-label="Show confirm password">
+          <span aria-hidden="true"></span>
+        </button>
+      </div>
+      <p class="field-error" id="confirm_password-error" aria-live="polite"></p>
+      <p class="status" id="message" role="status"></p>
+      <button class="rm-button" type="submit">Register</button>
+    </form>
+    <p class="account-link">Already have an account? <a href="{{ url_for('pages.login_page') }}">Sign in</a></p>
+  </section>
 </main>
-
 {% endblock %}
-
-{% block scripts %}
-<script src="{{ url_for('static', filename='js/register.js') }}"></script>
-{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/register.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/password-visibility.js') }}"></script>{% endblock %}

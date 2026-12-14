@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "character-components.html" import profile_fields %}
+{% block title %}{{ 'Edit character' if editing else 'Create character' }}{% endblock %}
+{% block body_class %}realm-page character-realm{% endblock %}
+{% block content %}
+<main class="realm-layout creation-layout" id="main">
+  <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('pages.characters_page') }}">Characters</a> <span aria-hidden="true">/</span> <span aria-current="page">{{ 'Edit character' if editing else 'Create character' }}</span></nav>
+  <header class="character-heading">
+    <span class="crest" aria-hidden="true">&#10023;</span>
+    <h1>{{ 'Edit character' if editing else 'Create character' }}</h1>
+    <p>Enter your base attributes before equipment or temporary bonuses.</p>
+  </header>
+  {% if not editing and characters|length >= limit %}
+  <p class="frame content-panel">You have reached the ten-character limit.</p>
+  {% else %}
+  <form id="character-form" class="creation-workspace" method="post"
+        {% if editing %}data-method="PUT" action="{{ url_for('characters.edit_character', character_id=editing.id) }}"
+        {% else %}action="{{ url_for('characters.create_character') }}"{% endif %}>
+    <section class="frame content-panel" aria-labelledby="basic-heading">
+      <h2 id="basic-heading">Basic information</h2>
+      <div class="form-stack">
+        <label for="name">Character name</label>
+        <input id="name" name="name" maxlength="100"{% if editing %} value="{{ editing.name }}"{% endif %} required>
+        {{ profile_fields(classes, max_level, editing, editing and (editing.starting_class is none or editing.level is none)) }}
+        {% if editing and (editing.starting_class is none or editing.level is none) %}
+        <p>Legacy record. You can keep the existing profile incomplete or complete it with a valid stat allocation.</p>
+        {% endif %}
+        <button class="rm-button secondary-button" id="use-starting-stats" type="button" disabled>Use starting stats</button>
+      </div>
+    </section>
+    <section class="frame content-panel" aria-labelledby="attributes-heading">
+      <h2 id="attributes-heading">Attributes</h2>
+      <fieldset class="attribute-fields">
+        <legend>Class minimum to 99</legend>
+        {% for attribute in attributes %}
+        <label for="{{ attribute }}">{{ attribute | capitalize }}
+          <input type="number" id="{{ attribute }}" name="{{ attribute }}" min="1" max="99" step="1"{% if editing %} value="{{ editing|attr(attribute) }}"{% endif %} required>
+        </label>
+        {% endfor %}
+      </fieldset>
+    </section>
+    <section class="frame content-panel creation-summary" aria-labelledby="summary-heading">
+      <h2 id="summary-heading">Character summary</h2>
+      <div class="summary-crest art-neutral" id="summary-art" aria-hidden="true"></div>
+      <dl class="character-attributes">
+        <div><dt>Name</dt><dd id="summary-name">?</dd></div>
+        <div><dt>Class</dt><dd id="summary-class">?</dd></div>
+        <div><dt>Level</dt><dd id="summary-level">?</dd></div>
+        <div><dt>Attribute points</dt><dd id="summary-points">?</dd></div>
+      </dl>
+      <p class="status" id="summary-budget" aria-live="polite"></p>
+    </section>
+    <div class="section-actions creation-actions">
+      <p id="character-message" class="status" role="status"></p>
+      <a class="rm-button secondary-button" href="{{ url_for('pages.characters_page', selected=editing.id) if editing else url_for('pages.characters_page') }}">Cancel</a>
+      <button class="rm-button" type="submit">{{ 'Save changes' if editing else 'Create character' }}</button>
+    </div>
+  </form>
+  {% endif %}
+</main>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/characters.js') }}"></script>{% endblock %}

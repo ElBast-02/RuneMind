@@ -1,38 +1,25 @@
+import { api, showStatus } from "./api.js";
 
-const loginForm = document.getElementById("login-form");
+const form = document.getElementById("login-form");
 const message = document.getElementById("message");
 
-loginForm.addEventListener("submit", async function (event) {
+form.addEventListener("submit", async event => {
     event.preventDefault();
-
-    const email = document.getElementById("email").value;
-    const password = document.getElementById("password").value;
-
-    message.textContent = "Logging in...";
-
+    const button = event.submitter;
+    button.disabled = true;
+    showStatus(message, "Signing in…");
     try {
-        const response = await fetch("/api/login", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            credentials: "same-origin",
-            body: JSON.stringify({
-                email: email,
-                password: password
-            })
-        });
-
-        const data = await response.json();
-
-        if (response.ok) {
-            window.location.href = "/dashboard";
-        } else {
-            message.textContent = data.error || "Login failed.";
+        const data = Object.fromEntries(new FormData(form));
+        data.remember = form.elements.namedItem("remember").checked;
+        const { ok, body } = await api("/api/login", data);
+        if (ok || body.verification_required) {
+            window.location.assign(ok ? "/dashboard" : "/verify-email");
+            return;
         }
-
-    } catch (error) {
-        message.textContent = "Unable to connect to the server.";
-        console.error("Login error:", error);
+        showStatus(message, body.error || "Could not sign in.", true);
+    } catch {
+        showStatus(message, "Unable to reach RuneMind. Try again.", true);
+    } finally {
+        button.disabled = false;
     }
 });

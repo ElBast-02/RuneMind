@@ -1,24 +1,56 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>
-        {% block title %}RuneMind{% endblock %}
-    </title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-
-    {% block extra_css %}{% endblock %}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}RuneMind{% endblock %} · The Elden Companion</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block theme_styles %}{% endblock %}
 </head>
-
-<body>
-    {% block content %}{% endblock %}
-
-    {% block scripts %}{% endblock %}
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('pages.dashboard' if current_user.is_authenticated else 'pages.login_page') }}">
+      <span class="sigil" aria-hidden="true">✧</span>
+      <span>RuneMind<small>The Elden Companion</small></span>
+    </a>
+    <button class="menu-toggle" type="button" aria-controls="site-navigation" aria-expanded="false" hidden>Menu</button>
+    <nav id="site-navigation" aria-label="Main navigation">
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('pages.dashboard') }}"{% if request.endpoint == 'pages.dashboard' %} aria-current="page"{% endif %}>Home</a>
+        <a href="{{ url_for('pages.characters_page') }}"{% if request.endpoint in ('pages.characters_page', 'pages.create_character_page', 'pages.edit_character_page') %} aria-current="page"{% endif %}>Characters</a>
+        {% if equipment_available %}
+        <a href="{{ url_for('equipment.landing') }}"{% if request.blueprint == 'equipment' and request.endpoint not in ('equipment.catalog', 'equipment.analysis') %} aria-current="page"{% endif %}>Equipment{% if equipment_is_preview %} <small>Preview</small>{% endif %}</a>
+        <a href="{{ url_for('equipment.catalog') }}"{% if request.endpoint == 'equipment.catalog' %} aria-current="page"{% endif %}>Item Database</a>
+        {% else %}<span class="nav-planned">Equipment / Builds <small>Coming Soon</small></span>{% endif %}
+        {% if analysis_available %}
+        <a href="{{ url_for('equipment.analysis') }}"{% if request.endpoint == 'equipment.analysis' %} aria-current="page"{% endif %}>Gameplay Analysis <small>Preview</small></a>
+        {% else %}<span class="nav-planned">Gameplay Analysis <small>Coming Soon</small></span>{% endif %}
+        <a href="{{ url_for('pages.about') }}"{% if request.endpoint == 'pages.about' %} aria-current="page"{% endif %}>About RuneMind</a>
+        <details class="account-menu">
+          <summary>{{ current_user.username }}</summary>
+          <div class="account-menu-items">
+            <a href="{{ url_for('account.profile_page') }}">My Profile</a>
+            <a href="{{ url_for('account.settings_page') }}">Account Settings</a>
+            <a href="{{ url_for('account.my_activity') }}">My Activity</a>
+            {% if current_user.role == 'admin' %}<a href="{{ url_for('account.admin_dashboard') }}">Admin Dashboard</a>{% endif %}
+            <button type="button" class="nav-button" id="logout-button">Sign Out</button>
+          </div>
+        </details>
+      {% else %}
+        <a href="{{ url_for('pages.about') }}"{% if request.endpoint == 'pages.about' %} aria-current="page"{% endif %}>About RuneMind</a>
+        <a href="{{ url_for('pages.login_page') }}"{% if request.endpoint == 'pages.login_page' %} aria-current="page"{% endif %}>Sign in</a>
+        <a href="{{ url_for('pages.register_page') }}"{% if request.endpoint == 'pages.register_page' %} aria-current="page"{% endif %}>Register</a>
+      {% endif %}
+    </nav>
+  </header>
+  {% if current_user.is_authenticated %}
+    <output class="header-status" id="logout-message" aria-live="polite"></output>
+    <script type="module" src="{{ url_for('static', filename='js/logout.js') }}"></script>
+  {% endif %}
+  <script type="module" src="{{ url_for('static', filename='js/navigation.js') }}"></script>
+  {% block content %}{% endblock %}
+  {% block scripts %}{% endblock %}
 </body>
 </html>

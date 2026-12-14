@@ -1,0 +1,51 @@
+{% macro profile_fields(classes, max_level, character=none, optional=false) %}
+<label for="starting-class">Starting class</label>
+<select id="starting-class" name="starting_class"{% if not optional %} required{% endif %}>
+  <option value="">Choose a class</option>
+  {% for name, preset in classes.items() %}
+  <option value="{{ name }}" data-preset='{{ preset|tojson }}'{% if character and character.starting_class == name %} selected{% endif %}>{{ name }}</option>
+  {% endfor %}
+</select>
+<label for="level">Current level</label>
+<input type="number" id="level" name="level" min="1" max="{{ max_level }}" step="1"
+  {% if character and character.level is not none %}value="{{ character.level }}"{% endif %}{% if not optional %} required{% endif %}>
+{% endmacro %}
+
+{% macro art(character) -%}
+{{ 'art-samurai' if character.starting_class == 'Samurai' else 'art-neutral' }}
+{%- endmacro %}
+
+{% macro identity(character, label=none) %}
+<strong>{{ character.name }}</strong>
+<span>{{ character.starting_class or 'Class unknown' }}</span>
+<span>{{ 'Level ' ~ character.level if character.level is not none else 'Level unknown' }}</span>
+{% if label %}<small>{{ label }}</small>{% endif %}
+{% endmacro %}
+
+{% macro card(character, selected, active, labels) %}
+<a class="frame character-card {{ art(character) }}" href="{{ url_for('pages.characters_page', selected=character.id) }}#character-detail"
+   data-character="{{ character.id }}" {% if character == selected %}aria-current="true"{% endif %}>
+  <span class="card-indicators">
+    <span class="state-tag" data-active-badge="{{ character.id }}"{% if character != active %} hidden{% endif %}>Active</span>
+    {% if character == selected %}<span class="state-tag state-selected">Selected</span>{% endif %}
+  </span>
+  <span class="card-copy">{{ identity(character, labels.get(character.id)) }}</span>
+</a>
+{% endmacro %}
+
+{% macro active_picker(characters, active, labels, picker_id) %}
+{% if characters %}
+<form class="active-picker" data-activate action="{{ url_for('characters.activate_character') }}">
+  <label for="{{ picker_id }}">Active character</label>
+  <select id="{{ picker_id }}" name="character_id" required>
+    <option value=""{% if not active %} selected{% endif %} disabled>Choose a character</option>
+    {% for character in characters %}
+    <option value="{{ character.id }}"{% if character == active %} selected{% endif %}>
+      {{ character.name }}{% if labels.get(character.id) %} ({{ labels[character.id] }}){% endif %}
+    </option>
+    {% endfor %}
+  </select>
+  <button class="rm-button" type="submit">Set active</button>
+</form>
+{% endif %}
+{% endmacro %}
