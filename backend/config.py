@@ -32,11 +32,31 @@ def configure_app(app, overrides=None):
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         SQLALCHEMY_ENGINE_OPTIONS={"hide_parameters": True},
         SESSION_COOKIE_HTTPONLY=True,
+        PERMANENT_SESSION_LIFETIME=30 * 24 * 60 * 60,
+        SESSION_REFRESH_EACH_REQUEST=False,
         SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE", "0") == "1",
+        MAX_CONTENT_LENGTH=16 * 1024,
+        MAIL_MODE=os.environ.get("MAIL_MODE", "disabled"),
+        SMTP_HOST=os.environ.get("SMTP_HOST"),
+        SMTP_PORT=int(os.environ.get("SMTP_PORT", "587")),
+        SMTP_SECURITY=os.environ.get("SMTP_SECURITY", "starttls"),
+        SMTP_FROM=os.environ.get("SMTP_FROM"),
+        SMTP_USERNAME=os.environ.get("SMTP_USERNAME"),
+        SMTP_PASSWORD=os.environ.get("SMTP_PASSWORD"),
+        RESET_TOKEN_SECONDS=int(os.environ.get("RESET_TOKEN_SECONDS", "1800")),
+        PUBLIC_BASE_URL=os.environ.get("PUBLIC_BASE_URL"),
+        EQUIPMENT_ENABLED=os.environ.get("EQUIPMENT_ENABLED", "0") == "1",
+        EQUIPMENT_PREVIEW_ENABLED=os.environ.get("EQUIPMENT_PREVIEW_ENABLED", "0") == "1",
+        CREATE_TEST_SCHEMA=True,
     )
     if overrides is not None:
         app.config.update(overrides)
     if not app.config["SECRET_KEY"]:
         raise RuntimeError("Set SECRET_KEY before starting RuneMind.")
+    if app.config["MAIL_MODE"] == "mock" and not app.testing:
+        raise RuntimeError("Mock delivery requires a test application.")
+    if not 1 <= app.config["RESET_TOKEN_SECONDS"] <= 86400:
+        raise RuntimeError("RESET_TOKEN_SECONDS must be between 1 and 86400.")
     if app.config.get("SQLALCHEMY_DATABASE_URI") is None:
         app.config["SQLALCHEMY_DATABASE_URI"] = get_database_url()
