@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "source": {
+    "revision": "task6-fixtures-v1",
+    "url": "https://example.invalid/test-only",
+    "license": "RuneMind synthetic test fixture",
+    "scope": "fixture",
+    "endurance_capacity": {
+      "13": 50
+    },
+    "capacity_evidence": "https://example.invalid/test-only"
+  },
+  "items": [
+    {
+      "id": 2100000001,
+      "category": "weapon",
+      "name": "Test weapon 1",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {
+        "weight": 12,
+        "requirements": {
+          "strength": 14,
+          "dexterity": 8
+        },
+        "base_damage": {
+          "physical": 40
+        },
+        "scaling": {
+          "strength": "C"
+        },
+        "upgrade_max": 5
+      },
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000002,
+      "category": "weapon",
+      "name": "Test weapon 2",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {
+        "weight": 8,
+        "requirements": {},
+        "upgrade_max": 2
+      },
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000003,
+      "category": "shield",
+      "name": "Test shield 3",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {},
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000004,
+      "category": "catalyst",
+      "name": "Test catalyst 4",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {},
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000005,
+      "category": "head",
+      "name": "Test head 5",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {
+        "weight": 3,
+        "defenses": {
+          "physical": 4.5
+        }
+      },
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000006,
+      "category": "chest",
+      "name": "Test chest 6",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {},
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000007,
+      "category": "arms",
+      "name": "Test arms 7",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {},
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000008,
+      "category": "legs",
+      "name": "Test legs 8",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {},
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000009,
+      "category": "talisman",
+      "name": "Test talisman 9",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {
+        "weight": 1,
+        "load_neutral": true,
+        "effect": "Synthetic test effect."
+      },
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000010,
+      "category": "ammo",
+      "name": "Test ammo 10",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {},
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000011,
+      "category": "ash_of_war",
+      "name": "Test ash of war 11",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {},
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000012,
+      "category": "sorcery",
+      "name": "Test sorcery 12",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {
+        "requirements": {
+          "intelligence": 13
+        }
+      },
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000013,
+      "category": "incantation",
+      "name": "Test incantation 13",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {},
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000014,
+      "category": "spirit_ash",
+      "name": "Test spirit ash 14",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {},
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000015,
+      "category": "consumable",
+      "name": "Test consumable 15",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {},
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000016,
+      "category": "flask",
+      "name": "Test flask 16",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {},
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000017,
+      "category": "crystal_tear",
+      "name": "Test crystal tear 17",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {},
+      "stat_evidence": "https://example.invalid/test-only"
+    },
+    {
+      "id": 2100000018,
+      "category": "reference",
+      "name": "Test reference 18",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/test-only",
+      "stats": {},
+      "stat_evidence": "https://example.invalid/test-only"
+    }
+  ]
+}

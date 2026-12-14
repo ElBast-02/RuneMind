@@ -1,0 +1,203 @@
+import unittest
+
+from auth_fixture import AuthFixture
+
+from backend.extensions import db
+from backend.models import Character, User
+from backend.models.account import Activity
+from backend.models.character import ActiveCharacter
+from backend.models.equipment import (
+    CATEGORIES, SLOT_CATEGORIES, Build, CatalogItem, CatalogSource, EquipmentAssignment, ItemCategory, SlotCategory,
+)
+
+
+class EquipmentTests(AuthFixture, unittest.TestCase):
+    def setUp(self):
+        super().setUp()
+        self.app.config["EQUIPMENT_ENABLED"] = True
+        self.app.config["CATALOG_TEST_FIXTURES"] = True
+        with self.app.app_context():
+            user = User(username="Smith", email="smith@example.invalid", verification_status="legacy")
+            user.set_password("Fixture123!")
+            db.session.add(user)
+            db.session.flush()
+            character = Character(user_id=user.id, name="Smith", vigor=10, strength=10, dexterity=10)
+            db.session.add(character)
+            db.session.flush()
+            db.session.add(ActiveCharacter(user_id=user.id, character_id=character.id))
+            db.session.add_all(ItemCategory(code=code, name=name) for code, name in CATEGORIES.items())
+            db.session.add(CatalogSource(revision="test", url="https://example.invalid", digest="a" * 64, availability="fixture"))
+            db.session.flush()
+            db.session.add_all(SlotCategory(slot=slot, category=category)
+                               for slot, categories in SLOT_CATEGORIES.items() for category in categories)
+            sword = CatalogItem(category="weapon", name="Sword Fixture", game_id=10, source_revision="test",
+                                stats={"weight": 12, "upgrade_max": 5, "requirements": {"strength": 14}})
+            helm = CatalogItem(category="head", name="Helm Fixture", game_id=11, source_revision="test")
+            talisman = CatalogItem(category="talisman", name="Talisman Fixture", game_id=12, source_revision="test")
+            db.session.add_all([sword, helm, talisman])
+            db.session.flush()
+            self.sword, self.helm, self.talisman = sword.id, helm.id, talisman.id
+            db.session.commit()
+
+    def login(self, client=None):
+        response = (client or self.client).post("/api/login", json={"username": "Smith", "password": "Fixture123!"})
+        self.assertEqual(response.status_code, 200)
+
+    def form(self, url, **data):
+        data["_csrf"] = self.client.get("/api/csrf").json["csrf_token"]
+        return self.client.post(url, data=data)
+
+    def test_protection_and_release_flag(self):
+        self.assertEqual(self.client.get("/equipment").status_code, 401)
+        self.login()
+        self.assertEqual(self.client.get("/equipment").status_code, 200)
+        self.app.config["EQUIPMENT_ENABLED"] = False
+        self.assertEqual(self.client.get("/equipment").status_code, 404)
+        self.assertEqual(self.client.get("/equipment/catalog").status_code, 404)
+
+    def test_build_limits_edit_duplicate_and_delete(self):
+        self.login()
+        self.assertEqual(self.client.post("/equipment/builds", data={"name": "No CSRF"}, headers={}).status_code, 400)
+        self.assertEqual(self.form("/equipment/builds", name="First").location, "/equipment/builds/1")
+        self.assertEqual(self.form("/equipment/builds/1/slots/right_1", item_id=self.sword).status_code, 303)
+        self.assertEqual(self.form("/equipment/builds/1", action="duplicate").location, "/equipment/builds/2")
+        self.assertIn(b"Sword Fixture", self.client.get("/equipment/builds/2").data)
+        self.form("/equipment/builds/2", action="rename", name="Renamed", focus="Strength")
+        self.assertIn(b"Renamed", self.client.get("/equipment?q=Strength").data)
+        for index in range(3):
+            self.form("/equipment/builds", name=f"Extra {index}")
+        self.form("/equipment/builds", name="Over limit")
+        with self.app.app_context():
+            self.assertEqual(Build.query.count(), 5)
+        self.assertEqual(self.form("/equipment/builds/2", action="delete").status_code, 400)
+        self.assertEqual(self.form("/equipment/builds/2", action="delete", confirm="yes").status_code, 303)
+        with self.app.app_context():
+            self.assertEqual(Build.query.count(), 4)
+            self.assertIsNone(db.session.get(EquipmentAssignment, (2, "right_1")))
+        self.form("/equipment/builds", name="Reused slot")
+        with self.app.app_context():
+            self.assertEqual(Build.query.count(), 5)
+
+    def test_catalog_and_owned_slot_assignment(self):
+        self.login()
+        self.form("/equipment/builds", name="First")
+        page = self.client.get("/equipment/catalog?build=1&slot=right_1")
+        self.assertIn(b"Sword Fixture", page.data)
+        self.assertNotIn(b"Helm Fixture", page.data)
+        self.assertEqual(self.form("/equipment/builds/1/slots/right_1", item_id=self.helm).status_code, 400)
+        self.assertEqual(self.form("/equipment/builds/1/slots/right_1", item_id=self.sword).status_code, 303)
+        detail = self.client.get("/equipment/builds/1").data
+        self.assertIn(b"Sword Fixture", detail)
+        self.assertIn(b"Strength 10 / 14 required", detail)
+        self.assertEqual(self.form("/equipment/builds/1/slots/right_1", action="upgrade", upgrade_level=6).status_code, 400)
+        self.assertEqual(self.form("/equipment/builds/1/slots/right_1", action="upgrade", upgrade_level=5).status_code, 303)
+        self.assertIn(b"+5", self.client.get("/equipment/builds/1").data)
+        self.app.config["CATALOG_TEST_FIXTURES"] = False
+        self.assertNotIn(b"Sword Fixture", self.client.get("/equipment/catalog").data)
+        self.assertNotIn(b"Sword Fixture", self.client.get("/equipment/builds/1").data)
+        self.assertEqual(self.form("/equipment/builds/1/slots/right_1", item_id=self.sword).status_code, 400)
+        self.app.config["CATALOG_TEST_FIXTURES"] = True
+        self.assertEqual(self.form("/equipment/builds/1/slots/right_1", action="remove").status_code, 303)
+        self.assertNotIn(b"Sword Fixture", self.client.get("/equipment/builds/1").data)
+        with self.app.app_context():
+            other = User(username="Other", email="other@example.invalid", verification_status="legacy")
+            other.set_password("Fixture123!")
+            db.session.add(other)
+            db.session.commit()
+        self.client.post("/api/login", json={"username": "Other", "password": "Fixture123!"})
+        self.assertEqual(self.client.get("/equipment/builds/1").status_code, 404)
+        self.assertEqual(self.client.get("/equipment/catalog?build=1&slot=right_1").status_code, 404)
+        self.assertEqual(self.form("/equipment/builds/1/slots/right_1", item_id=self.sword).status_code, 404)
+        self.assertEqual(self.form("/equipment/builds/1", action="delete", confirm="yes").status_code, 404)
+
+    def test_talisman_progression_applies_across_builds(self):
+        self.login()
+        self.form("/equipment/builds", name="First")
+        self.form("/equipment/builds", name="Second")
+        self.assertEqual(self.form("/equipment/builds/1/talisman-slots", slots=1).status_code, 303)
+        second = "/equipment/builds/2/slots/talisman_2"
+        self.assertEqual(self.form(second, item_id=self.talisman).status_code, 400)
+        self.form("/equipment/builds/1/talisman-slots", slots=3)
+        self.assertEqual(self.form(second, item_id=self.talisman).status_code, 303)
+        self.form("/equipment/builds/1/talisman-slots", slots=1)
+        self.assertIn(b"Remove talismans in higher slots", self.client.get("/equipment/builds/1").data)
+        self.form(second, action="remove")
+        self.form("/equipment/builds/1/talisman-slots", slots=1)
+        self.assertEqual(self.form(second, item_id=self.talisman).status_code, 400)
+
+    def test_admin_preview_keeps_unreleased_routes_private_and_enforces_ownership(self):
+        self.app.config.update(EQUIPMENT_ENABLED=False, EQUIPMENT_PREVIEW_ENABLED=True)
+        self.login()
+        for route in ("/equipment", "/equipment/catalog", "/equipment/analysis"):
+            self.assertEqual(self.client.get(route).status_code, 404)
+        dashboard = self.client.get("/dashboard").data
+        self.assertIn(b"Coming soon", dashboard)
+        self.assertNotIn(b'href="/equipment/analysis"', dashboard)
+        with self.app.app_context():
+            db.session.query(User).filter_by(username="Smith").one().role = "admin"
+            other = User(username="Other", email="other@example.invalid", verification_status="legacy")
+            other.set_password("Fixture123!")
+            db.session.add(other)
+            db.session.flush()
+            character = Character(user_id=other.id, name="Other", vigor=10, strength=10, dexterity=10)
+            db.session.add(character)
+            db.session.flush()
+            private_build = Build(character_id=character.id, position=1, name="Other's private build")
+            db.session.add(private_build)
+            db.session.flush()
+            foreign_id = private_build.id
+            db.session.commit()
+        self.assertEqual(self.client.get("/equipment").status_code, 200)
+        self.assertEqual(self.client.get("/equipment/catalog").status_code, 200)
+        self.assertIn(b"Administrator preview", self.client.get("/equipment/analysis").data)
+        self.assertEqual(self.client.get(f"/equipment/analysis?build={foreign_id}").status_code, 404)
+        self.assertEqual(self.client.get(f"/equipment/builds/{foreign_id}").status_code, 404)
+        self.assertEqual(self.form(f"/equipment/builds/{foreign_id}", action="delete", confirm="yes").status_code, 404)
+
+    def test_analysis_recomputes_and_boss_filters_respect_source_visibility(self):
+        with self.app.app_context():
+            db.session.query(User).filter_by(username="Smith").one().role = "admin"
+            sword = db.session.get(CatalogItem, self.sword)
+            sword.stats = sword.stats | {"base_damage": {"fire": 30}, "status_buildup": {"blood_loss": 40}}
+            db.session.add_all([
+                CatalogItem(category="weapon", name="Compatible Fixture", game_id=15, source_revision="test",
+                            stats={"weight": 5, "requirements": {"strength": 9}}),
+                CatalogItem(category="boss", name="Boss Fixture", game_id=16, source_revision="test",
+                            stats={"damage_negation": {"fire": -10}, "status_response": {"blood_loss": "immune"}}),
+            ])
+            db.session.flush()
+            boss_id = db.session.query(CatalogItem).filter_by(name="Boss Fixture").one().id
+            db.session.commit()
+        self.login()
+        self.form("/equipment/builds", name="First")
+        self.form("/equipment/builds/1/slots/right_1", item_id=self.sword)
+        self.assertIn(b"unmet base requirements", self.client.get("/equipment").data)
+        self.assertNotIn(b"Boss Fixture", self.client.get("/equipment/catalog").data)
+        self.assertNotIn(b"Boss Fixture", self.client.get("/equipment/analysis?q=unmatched").data)
+        analysis = self.client.get(f"/equipment/analysis?build=1&boss={boss_id}").data
+        self.assertIn(b"Compatible Fixture", analysis)
+        self.assertIn(b"immune to blood loss", analysis)
+        self.assertIn(b"-10% recorded fire damage negation", analysis)
+        with self.app.app_context():
+            assignment = db.session.get(EquipmentAssignment, (1, "right_1"))
+            self.assertEqual(assignment.item_id, self.sword)
+            db.session.query(Character).filter_by(name="Smith").one().strength = 14
+            db.session.commit()
+        refreshed = self.client.get("/equipment/analysis?build=1").data
+        self.assertIn(b"saved base attributes meet recorded requirements", refreshed)
+        self.assertNotIn(b"unmet base requirements", refreshed)
+        self.app.config["CATALOG_TEST_FIXTURES"] = False
+        disabled = self.client.get("/equipment/analysis?build=1").data
+        self.assertIn(b"None are available for this catalog", disabled)
+        self.assertNotIn(b"Sword Fixture", disabled)
+        self.assertEqual(self.client.get(f"/equipment/analysis?build=1&boss={boss_id}").status_code, 404)
+
+    def test_build_changes_are_audited_in_the_owners_account(self):
+        self.login()
+        self.form("/equipment/builds", name="First")
+        self.form("/equipment/builds/1", action="rename", name="Changed")
+        self.form("/equipment/builds/1", action="delete", confirm="yes")
+        with self.app.app_context():
+            events = db.session.query(Activity).filter_by(resource_type="build").order_by(Activity.id).all()
+            self.assertEqual([event.event_type for event in events], ["build_create", "build_update", "build_delete"])
+            self.assertTrue(all(event.subject_id == event.actor_id == 1 and event.resource_id == 1 for event in events))
