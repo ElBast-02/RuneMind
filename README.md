@@ -7,8 +7,8 @@ The goal is to help players manage their characters, plan builds, and improve th
 ## Features
 
 ### User Authentication (Implemented)
-- Register a new account.
-- Log in and log out.
+- Register a new account with password confirmation and verify its email with a six-digit code.
+- Sign in with a username or email and sign out.
 - Secure password hashing using Werkzeug.
 - User sessions using Flask-Login.
 - Protected dashboard for authenticated users.
@@ -23,7 +23,7 @@ The goal is to help players manage their characters, plan builds, and improve th
 - Restrict character management to authenticated users.
 - Ensure users can retrieve only their own characters.
 
-### Build Advisor (Planned)
+### Build Advisor (planned beyond the local preview)
 - Character attribute and leveling recommendations.
 - Weapon and equipment recommendations.
 - Boss preparation assistance.
@@ -74,14 +74,17 @@ backend/
   extensions.py                    Shared SQLAlchemy and Flask-Login objects
   models/                          User and Character database models
   routes/                          Auth, character API, and page Blueprints
+  services/                        Verification and email delivery
   templates/                       Jinja pages
   static/css/                      Shared styles
   static/js/                       Browser scripts for the existing APIs
+  static/images/                   Scenic artwork cropped from approved mockups
   migrate_character_attributes.py  Explicit SQLite-to-PostgreSQL import utility
 docs/
   architecture.md                  Request flow and database lifecycle
   screens/                         Screen designs
-instance/                          Ignored local SQLite database and backups
+migrations/                        Alembic schema revisions
+instance/                          Ignored local databases and backups
 tests/                             Authentication and character integration tests
 .github/workflows/                 CI checks
 ```
@@ -90,9 +93,10 @@ See [Architecture](docs/architecture.md) for module dependencies and database be
 
 ## Migrate from SQLite
 
-Run the import only when intentionally migrating from SQLite. Stop any running RuneMind instance before migration so writes stay on the same side of the cutover. From the project root, with PostgreSQL running and credentials configured, run:
+This one-time import is separate from Alembic. For a database still on SQLite, stop the app, back up the target database, and run these commands from the project root. Skip the import for a database that already contains the migrated records.
 
 ```cmd
+python -m alembic upgrade head
 python backend\migrate_character_attributes.py
 python backend\migrate_character_attributes.py --verify
 ```
@@ -104,6 +108,7 @@ The default source is `instance/runemind.db`. Use `--sqlite-path PATH` for a dif
 From the RuneMind project folder:
 
 ```cmd
+python -m alembic upgrade head
 python backend/app.py
 ```
 
@@ -119,22 +124,52 @@ The dashboard and character management page require authentication.
 
 ## Authentication
 
-Users can register using a username, email address, and password.
+New accounts require a username, email, a matching password confirmation, and email verification. Passwords use 8–128 characters with uppercase, lowercase, a digit, and a special character. Sign in with your username or email after verification. Existing accounts can sign in with their current password and carry a separate legacy status because their email ownership was never verified.
 
-Passwords are stored as secure hashes rather than plaintext.
+The six-digit code expires after five minutes. You can request a new code after 60 seconds. Five incorrect attempts lock a code until it is replaced.
 
-After registration, users can log in to access their dashboard and manage their characters. Logging out ends the authenticated session.
+### Email delivery
+
+Set `MAIL_MODE=smtp`, `SMTP_HOST`, `SMTP_PORT`, and `SMTP_FROM` in `.env`. Set `SMTP_SECURITY=starttls` for STARTTLS or `tls` for implicit TLS. Add `SMTP_USERNAME` and `SMTP_PASSWORD` if the provider requires authentication. For a loopback SMTP sink used in development, set `SMTP_SECURITY=local` and leave both credentials blank. Tests use an in-memory outbox. With `MAIL_MODE=disabled`, registration returns a delivery error without creating an account. Set `SESSION_COOKIE_SECURE=1` for HTTPS deployments.
+
+JSON clients obtain a session token from `GET /api/csrf`, retain the session cookie, and send the token in the `X-CSRF-Token` header on mutation requests. Fetch a fresh token after sign-in or sign-out. Registration accepts `confirm_password`. Code verification and resend use `POST /api/verify-email` and `POST /api/resend-verification`.
 
 ## Character Management
 
-Authenticated users can create characters with values from 1 through 99 and view their saved characters. Clients that submit only Vigor, Strength, and Dexterity receive a default of 10 for each omitted new attribute.
+Players can create, inspect, select, edit and delete up to ten characters. Class minima and the level budget constrain the eight attributes.
 
 ## Automated Tests
 
 ```cmd
 python -m unittest discover -s tests -v
-python -m ruff check backend tests --select E4,E7,E9,F
-python -m compileall -q backend tests
+python -m ruff check backend migrations tests --select E4,E7,E9,F
+python -m compileall -q backend migrations tests
 ```
 
-Each test uses its own in-memory SQLite database through the application factory. Install Ruff with `python -m pip install ruff` to run the lint check locally.
+Tests use isolated SQLite databases and mock email. The migration test uses a temporary database file. Install Ruff with `python -m pip install ruff` to run the lint check locally. See the [milestone review](docs/integrated-milestone.md).
+
+
+## Integrated development and review
+
+For local verification and password recovery, start Mailpit with both ports bound to loopback:
+
+```powershell
+docker run --rm --name runemind-mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1.27.0
+```
+
+An installed Mailpit binary is equivalent when started with `mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025`. Open the local inbox at `http://127.0.0.1:8025`. In another terminal:
+
+```powershell
+$env:RUNEMIND_DEV_DATABASE = 'runemind_dev_owner'
+$env:EQUIPMENT_ENABLED = '0'
+$env:EQUIPMENT_PREVIEW_ENABLED = '1'
+python -m backend.dev_mail
+```
+
+The development launcher creates or upgrades only the named local `runemind_dev_*` PostgreSQL database and serves `http://127.0.0.1:5001`. Mailpit's local sender and SMTP port can be overridden with `RUNEMIND_DEV_SMTP_FROM` and `RUNEMIND_DEV_SMTP_PORT`. The normal app uses the provider-oriented `MAIL_MODE`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_FROM`, optional credentials and `PUBLIC_BASE_URL` settings. Use encrypted SMTP and secure cookies for a live HTTPS deployment.
+
+## Release status
+
+The development administrator is separate from any canonical account. Check for conflicts and obtain explicit approval before provisioning a canonical administrator. Role changes revoke existing sessions.
+
+Equipment and build analysis are local previews using synthetic fixtures. Keep public Equipment disabled. See the [review](docs/integrated-milestone.md) and [database diagrams](docs/database-er.md). Use a fresh development database for setup. Upgrading an existing canonical database requires separate approval.
