@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1093" role="img" aria-labelledby="title">
+<title id="title">RuneMind PostgreSQL physical rehearsal schema</title>
+<style>text{font:14px monospace;fill:#ece7df}.head{font:bold 18px sans-serif;fill:#ffd69a}.title{font:bold 26px sans-serif}</style>
+<rect width="100%" height="100%" fill="#171e28"/>
+<text class="title" x="28" y="42">RuneMind physical schema - PostgreSQL rehearsal at 0009</text>
+<rect x="22" y="80" width="494" height="158" rx="7" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="34" y="104">active_characters</text>
+<text x="34" y="127">PK: user_id</text>
+<text x="34" y="146">user_id  INTEGER</text>
+<text x="34" y="165">character_id  INTEGER</text>
+<text x="34" y="184">FK (character_id) ? characters(id)</text>
+<text x="34" y="203">FK (user_id) ? users(id)</text>
+<text x="34" y="222">FK (character_id, user_id) ? characters(id, user_id)</text>
+<rect x="534" y="80" width="494" height="253" rx="7" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="546" y="104">activity_events</text>
+<text x="546" y="127">PK: id</text>
+<text x="546" y="146">id  INTEGER</text>
+<text x="546" y="165">created_at  TIMESTAMP WITH TIME ZONE</text>
+<text x="546" y="184">actor_id  INTEGER</text>
+<text x="546" y="203">subject_id  INTEGER</text>
+<text x="546" y="222">event_type  VARCHAR(40)</text>
+<text x="546" y="241">resource_type  VARCHAR(20)</text>
+<text x="546" y="260">resource_id  INTEGER</text>
+<text x="546" y="279">success  BOOLEAN</text>
+<text x="546" y="298">FK (actor_id) ? users(id)</text>
+<text x="546" y="317">FK (subject_id) ? users(id)</text>
+<rect x="1046" y="80" width="494" height="82" rx="7" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="1058" y="104">alembic_version</text>
+<text x="1058" y="127">PK: version_num</text>
+<text x="1058" y="146">version_num  VARCHAR(32)</text>
+<rect x="1046" y="178" width="494" height="120" rx="7" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="1058" y="202">auth_rate_limits</text>
+<text x="1058" y="225">PK: key</text>
+<text x="1058" y="244">key  VARCHAR(64)</text>
+<text x="1058" y="263">expires_at  BIGINT</text>
+<text x="1058" y="282">count  INTEGER</text>
+<rect x="22" y="254" width="494" height="177" rx="7" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="34" y="278">builds</text>
+<text x="34" y="301">PK: id</text>
+<text x="34" y="320">id  INTEGER</text>
+<text x="34" y="339">character_id  INTEGER</text>
+<text x="34" y="358">position  INTEGER</text>
+<text x="34" y="377">name  VARCHAR(80)</text>
+<text x="34" y="396">focus  VARCHAR(80)</text>
+<text x="34" y="415">FK (character_id) ? characters(id)</text>
+<rect x="1046" y="314" width="494" height="253" rx="7" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="1058" y="338">catalog_items</text>
+<text x="1058" y="361">PK: id</text>
+<text x="1058" y="380">id  INTEGER</text>
+<text x="1058" y="399">category  VARCHAR(24)</text>
+<text x="1058" y="418">game_id  INTEGER</text>
+<text x="1058" y="437">name  VARCHAR(180)</text>
+<text x="1058" y="456">item_type  VARCHAR(60)</text>
+<text x="1058" y="475">reinforcement  VARCHAR(12)</text>
+<text x="1058" y="494">source_revision  VARCHAR(40)</text>
+<text x="1058" y="513">stats  JSON</text>
+<text x="1058" y="532">FK (category) ? item_categories(code)</text>
+<text x="1058" y="551">FK (source_revision) ? catalog_sources(revision)</text>
+<rect x="534" y="349" width="494" height="158" rx="7" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="546" y="373">catalog_sources</text>
+<text x="546" y="396">PK: revision</text>
+<text x="546" y="415">revision  VARCHAR(40)</text>
+<text x="546" y="434">url  VARCHAR(300)</text>
+<text x="546" y="453">digest  VARCHAR(64)</text>
+<text x="546" y="472">availability  VARCHAR(12)</text>
+<text x="546" y="491">provenance  JSON</text>
+<rect x="22" y="447" width="494" height="348" rx="7" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="34" y="471">characters</text>
+<text x="34" y="494">PK: id</text>
+<text x="34" y="513">id  INTEGER</text>
+<text x="34" y="532">user_id  INTEGER</text>
+<text x="34" y="551">name  VARCHAR(100)</text>
+<text x="34" y="570">vigor  INTEGER</text>
+<text x="34" y="589">mind  INTEGER</text>
+<text x="34" y="608">endurance  INTEGER</text>
+<text x="34" y="627">strength  INTEGER</text>
+<text x="34" y="646">dexterity  INTEGER</text>
+<text x="34" y="665">intelligence  INTEGER</text>
+<text x="34" y="684">faith  INTEGER</text>
+<text x="34" y="703">arcane  INTEGER</text>
+<text x="34" y="722">starting_class  VARCHAR(20)</text>
+<text x="34" y="741">level  INTEGER</text>
+<text x="34" y="760">talisman_slots  SMALLINT</text>
+<text x="34" y="779">FK (user_id) ? users(id)</text>
+<rect x="534" y="523" width="494" height="215" rx="7" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="546" y="547">equipment_assignments</text>
+<text x="546" y="570">PK: build_id, slot</text>
+<text x="546" y="589">build_id  INTEGER</text>
+<text x="546" y="608">slot  VARCHAR(24)</text>
+<text x="546" y="627">item_id  INTEGER</text>
+<text x="546" y="646">category  VARCHAR(24)</text>
+<text x="546" y="665">upgrade_level  SMALLINT</text>
+<text x="546" y="684">FK (build_id) ? builds(id)</text>
+<text x="546" y="703">FK (item_id, category) ? catalog_items(id, category)</text>
+<text x="546" y="722">FK (slot, category) ? equipment_slot_categories(slot, category)</text>
+<rect x="1046" y="583" width="494" height="120" rx="7" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="1058" y="607">equipment_slot_categories</text>
+<text x="1058" y="630">PK: slot, category</text>
+<text x="1058" y="649">slot  VARCHAR(24)</text>
+<text x="1058" y="668">category  VARCHAR(24)</text>
+<text x="1058" y="687">FK (category) ? item_categories(code)</text>
+<rect x="1046" y="719" width="494" height="101" rx="7" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="1058" y="743">item_categories</text>
+<text x="1058" y="766">PK: code</text>
+<text x="1058" y="785">code  VARCHAR(24)</text>
+<text x="1058" y="804">name  VARCHAR(40)</text>
+<rect x="534" y="754" width="494" height="139" rx="7" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="546" y="778">login_sessions</text>
+<text x="546" y="801">PK: digest</text>
+<text x="546" y="820">digest  VARCHAR(64)</text>
+<text x="546" y="839">user_id  INTEGER</text>
+<text x="546" y="858">expires_at  BIGINT</text>
+<text x="546" y="877">FK (user_id) ? users(id)</text>
+<rect x="22" y="811" width="494" height="139" rx="7" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="34" y="835">password_resets</text>
+<text x="34" y="858">PK: user_id</text>
+<text x="34" y="877">user_id  INTEGER</text>
+<text x="34" y="896">digest  VARCHAR(64)</text>
+<text x="34" y="915">expires_at  BIGINT</text>
+<text x="34" y="934">FK (user_id) ? users(id)</text>
+<rect x="1046" y="836" width="494" height="215" rx="7" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="1058" y="860">users</text>
+<text x="1058" y="883">PK: id</text>
+<text x="1058" y="902">id  INTEGER</text>
+<text x="1058" y="921">username  VARCHAR(50)</text>
+<text x="1058" y="940">email  VARCHAR(120)</text>
+<text x="1058" y="959">password_hash  VARCHAR(255)</text>
+<text x="1058" y="978">verification_status  VARCHAR(8)</text>
+<text x="1058" y="997">role  VARCHAR(8)</text>
+<text x="1058" y="1016">session_version  INTEGER</text>
+<text x="1058" y="1035">created_at  TIMESTAMP WITH TIME ZONE</text>
+<rect x="534" y="909" width="494" height="158" rx="7" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="546" y="933">verification_challenges</text>
+<text x="546" y="956">PK: user_id</text>
+<text x="546" y="975">user_id  INTEGER</text>
+<text x="546" y="994">digest  VARCHAR(64)</text>
+<text x="546" y="1013">issued_at  BIGINT</text>
+<text x="546" y="1032">attempts  INTEGER</text>
+<text x="546" y="1051">FK (user_id) ? users(id)</text>
+</svg>
