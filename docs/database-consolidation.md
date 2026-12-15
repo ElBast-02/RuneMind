@@ -1,10 +1,55 @@
-# Schema upgrade review
+# Canonical schema consolidation
 
-The recorded canonical revision was `0005_accounts_activity`. A restored copy reached `0009_login_sessions`. The rehearsal compared pre-existing rows and ownership. No canonical upgrade is claimed here.
+On 15 December 2026, the authorized schema-only upgrade moved canonical
+`runemind` from `0005_accounts_activity` to `0009_login_sessions`. Port 5000
+was reopened with both Equipment flags disabled. The catalog remained empty.
 
-1. Obtain approval and stop writers. Confirm the target and revision.
-2. Verify a fresh protected backup by restoring it separately. Compare every existing column and row and check active selection ownership.
-3. Apply the approved schema revision, repeat the comparison and verify constraints and clean startup before reopening.
-4. If verification fails, keep writers stopped. Preserve evidence and obtain separate recovery approval before restoring or rolling back.
+The maintenance preflight paused the canonical Flask writer and found an idle
+pgAdmin client. The retry verified that client was idle, obtained a fresh
+full custom-format backup, restored it transactionally into a restricted
+scratch database, and rehearsed the pinned migration. The live upgrade used
+transaction-scoped advisory and table locks, a bounded lock timeout, and the
+same row, sequence, and schema comparisons before commit and after reopening
+a read-only database connection.
 
-Regenerate the [physical diagrams](database-er.md) after live verification. Keep administrator provisioning, catalog import and public release separate.
+All 33 existing application records and 41 original column definitions used in
+the preservation comparison were checked by primary key and value. The original
+three owned sequence states matched; two new sequences support catalog items
+and builds. Active-character owner mismatches were zero. The physical schema
+and constraints matched Task 1A. The dedicated integration test suite exercises
+destructive cases only on synthetic fixtures.
+
+## Integrity and normalization
+
+Accounts own characters. There is at most one optional active selection per
+account. The composite FK from `active_characters(character_id,user_id)` to
+`characters(id,user_id)` enforces ownership at the database layer. Characters
+own builds, builds own slot assignments, and catalog items can be referenced
+by many assignments. Cascading deletes remove dependent active selections,
+builds, and assignments. Audit actor and subject references use SET NULL.
+Catalog links restrict removal of referenced identities.
+
+The operational character, account, build, and assignment facts use scalar
+columns. For 2NF, facts in each bridge depend on its full key. For example,
+the item assignment depends on both build and slot. For 3NF, category names
+and source metadata live in their own relations. Assignment category is an
+intentional duplicate of the item's category, constrained by the composite
+FKs that enforce slot compatibility. Statistics and provenance use validated
+JSON for variable optional fields. They are intentional exceptions to a fully
+flattened relational representation. Audit resource types and IDs are generic
+historical references. Recommended future indexes should follow measured query
+plans. The current app uses a row lock for the ten-character rule and a
+constrained build position for the five-build concurrency backstop.
+
+## Recovery decisions
+
+If a future migration fails before commit, keep canonical writers paused
+and verify the revision and all preserved rows. A failed transaction should
+roll back its DDL and revision update. If a committed change needs recovery,
+restore the protected archive to a separate restricted database first and
+compare it. Keep canonical writes paused while planning treatment of any
+post-upgrade writes. Obtain approval before canonical recovery or downgrade.
+
+The [live ER evidence](database-er.md) is separate from historical rehearsal
+artifacts. Existing session cookies may require a fresh sign-in. Administrator
+provisioning, catalog imports, and public release have separate approval gates.

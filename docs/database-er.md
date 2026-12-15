@@ -1,15 +1,21 @@
 # RuneMind database relationships
 
-The canonical `runemind` database is still at `0005_accounts_activity`. The second
-diagram describes a restored-copy rehearsal at `0009_login_sessions`. Its physical
-definitions were independently inspected in PostgreSQL during consolidation.
+Canonical `runemind` was verified at `0009_login_sessions` on 15 December 2026.
+The first diagram records the historical pre-upgrade schema. The second is the
+editable physical ER diagram for the current schema. Its structures matched the
+rehearsal and were independently checked on the live PostgreSQL database.
+
+- [Canonical data dictionary](database-schema-live.md)
+- [Canonical schema-only DDL](database-schema-live.sql)
+- [Canonical physical diagram SVG](database-schema-live.svg)
+- [Canonical physical diagram PNG](database-schema-live.png)
 
 - [Physical schema and data dictionary](database-schema-rehearsal.md)
 - [Schema-only PostgreSQL DDL](database-schema-rehearsal.sql)
 - [Downloadable physical schema diagram](database-schema-rehearsal.svg)
 - [Consolidation evidence and rollout procedure](database-consolidation.md)
 
-## Physical schema currently deployed
+## Historical physical schema before consolidation
 
 The diagram reflects read-only inspection of the configured PostgreSQL database at `0005_accounts_activity`. Links show source foreign-key columns and delete behavior. The Alembic marker is included because it exists physically.
 
@@ -82,9 +88,10 @@ erDiagram
     USERS o|--o{ ACTIVITY_EVENTS : "subject_id / SET NULL"
 ```
 
-## Physical schema in isolated rehearsal
+## Verified canonical physical schema
 
-The following schema was inspected after applying the migration chain through `0009_login_sessions` in a new PostgreSQL database. Equipment tables and the account-to-character ownership constraint are unreleased on the configured main database.
+The canonical schema matches the rehearsal at `0009_login_sessions`. Equipment
+storage exists and the public Equipment feature remains disabled.
 
 ```mermaid
 erDiagram
