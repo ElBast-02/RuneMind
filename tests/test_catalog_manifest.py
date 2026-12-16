@@ -26,7 +26,7 @@ class CatalogTests(unittest.TestCase):
             read_catalog(FIXTURE, "0" * 64, fixture=True)
 
     def test_duplicate_ids_cut_scope_and_bad_stats(self):
-        for key in ("duplicate", "scope", "stats"):
+        for key in ("duplicate", "scope", "stats", "unreinforceable"):
             with self.subTest(key=key), TemporaryDirectory() as folder:
                 data = json.loads(FIXTURE.read_text())
                 first, second = data["items"][:2]
@@ -34,6 +34,8 @@ class CatalogTests(unittest.TestCase):
                     second.update(id=first["id"], category="shield")
                 elif key == "scope":
                     first["scope"] = "dlc"
+                elif key == "unreinforceable":
+                    first["reinforcement"] = "none"
                 else:
                     first["stats"]["weight"] = -1
                 path = Path(folder) / "bad.json"
