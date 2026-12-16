@@ -233,6 +233,7 @@ class BrowserMilestoneTests(unittest.TestCase):
             page.locator("#right_1").get_by_role("link").click()
             page.get_by_role("button", name="Equip Test weapon 1", exact=True).click()
             expect(page.locator("#right_1")).to_contain_text("Test weapon 1")
+            page.locator("#right_1 summary").get_by_text("Item details", exact=True).click()
             upgrade = page.locator("#right_1 input[name=upgrade_level]")
             upgrade.fill("5")
             page.locator("#right_1").get_by_role("button", name="Save upgrade").click()
