@@ -70,6 +70,8 @@ class PostgresMilestoneTests(unittest.TestCase):
         self.assertEqual((preserved["users"][0], preserved["characters"][0], count), (1, 1, 18))
         with engine.connect() as connection:
             self.assertEqual(connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one(), TARGET)
+        migrate("head")
+        with engine.connect() as connection:
             self.assertEqual(compare_metadata(MigrationContext.configure(connection), db.metadata), [])
             schema = inspect(connection)
             for table in db.metadata.sorted_tables:
@@ -85,6 +87,23 @@ class PostgresMilestoneTests(unittest.TestCase):
                     {constraint["name"] for constraint in schema.get_check_constraints(table.name)},
                     table.name,
                 )
+        for field in ("vigor", "mind", "endurance", "strength", "dexterity", "intelligence", "faith", "arcane"):
+            with engine.connect() as c:
+                for boundary in (1, 99):
+                    c.exec_driver_sql(f"UPDATE characters SET {field}={boundary} WHERE id=1")
+                c.rollback()
+            for value in (0, 100):
+                with self.assertRaises(IntegrityError), engine.begin() as c:
+                    c.exec_driver_sql(f"UPDATE characters SET {field}={value} WHERE id=1")
+        migrate(TARGET, downgrade=True)
+        with engine.begin() as c:
+            c.exec_driver_sql("UPDATE characters SET vigor=100 WHERE id=1")
+        with self.assertRaisesRegex(RuntimeError, "outside 1..99"):
+            migrate("head")
+        with engine.begin() as c:
+            self.assertEqual(c.exec_driver_sql("SELECT version_num FROM alembic_version").scalar(), TARGET)
+            self.assertEqual(c.exec_driver_sql("SELECT vigor FROM characters WHERE id=1").scalar(), 100)
+            c.exec_driver_sql("UPDATE characters SET vigor=10 WHERE id=1")
         migrate(PREVIOUS, downgrade=True)
         with engine.connect() as connection:
             self.assertEqual(connection.exec_driver_sql(
@@ -93,6 +112,7 @@ class PostgresMilestoneTests(unittest.TestCase):
             self.assertEqual(connection.exec_driver_sql("SELECT * FROM active_characters").one(), (1, 1))
         release(engine, catalog, fixture=True)
 
+        migrate("head")
         app = create_app({
             "TESTING": True, "CREATE_TEST_SCHEMA": False, "SECRET_KEY": "postgres-fixture-test-key",
             "SQLALCHEMY_DATABASE_URI": url, "SESSION_COOKIE_SECURE": False, "MAIL_MODE": "mock",

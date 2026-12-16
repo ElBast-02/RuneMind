@@ -59,6 +59,9 @@ class BrowserMilestoneTests(unittest.TestCase):
         manifest = ROOT / "tests" / "fixtures" / "equipment-catalog.json"
         release(engine, read_catalog(manifest, hashlib.sha256(manifest.read_bytes()).hexdigest(), fixture=True),
                 fixture=True)
+        with engine.begin() as connection:
+            cfg.attributes["connection"] = connection
+            command.upgrade(cfg, "head")
         app = create_app({
             "SECRET_KEY": "synthetic-browser-fixture-key", "SQLALCHEMY_DATABASE_URI": url,
             "CREATE_TEST_SCHEMA": False, "SESSION_COOKIE_SECURE": False,
@@ -175,6 +178,10 @@ class BrowserMilestoneTests(unittest.TestCase):
             page.goto(root + "/dashboard")
             capture(page, "dashboard")
             character = page.request.get(root + "/api/characters").json()["characters"][0]
+            self.assertEqual(page.request.put(root + f"/api/characters/{character['id']}", headers=csrf(page), data={
+                "name": "Edited fixture", "starting_class": "Samurai",
+                **(STARTING_CLASSES["Samurai"] | {"vigor": 100}),
+            }).status, 400)
 
             steward = browser.new_page()
             register(steward, admin_name, f"{admin_name.lower()}@example.invalid")
@@ -226,8 +233,15 @@ class BrowserMilestoneTests(unittest.TestCase):
             page.locator("#right_1").get_by_role("link").click()
             page.get_by_role("button", name="Equip Test weapon 1", exact=True).click()
             expect(page.locator("#right_1")).to_contain_text("Test weapon 1")
+            upgrade = page.locator("#right_1 input[name=upgrade_level]")
+            upgrade.fill("5")
+            page.locator("#right_1").get_by_role("button", name="Save upgrade").click()
+            expect(upgrade).to_have_value("5")
+            self.assertEqual(page.request.post(build + "/slots/right_1", headers=csrf(page),
+                                               form={"action": "upgrade", "upgrade_level": "6"}).status, 400)
             page.reload()
             expect(page.locator("#right_1")).to_contain_text("Test weapon 1")
+            expect(upgrade).to_have_value("5")
             self.assertEqual(steward.request.get(build).status, 404)
             capture(page, "equipment")
             for width in (1440, 1024, 768, 390, 320):
