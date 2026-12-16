@@ -50,6 +50,21 @@ Never infer zero from missing values. Unknown, conflicting and inapplicable fiel
 
 ## Historical inspection
 
+### Offline normalized parameter checks
+
+`python -m backend.parameter_review <private-input.json> --app <observed-app>
+--regulation <observed-regulation> --sha256 <reviewed-digest>` validates a
+private normalized projection. Use one line in CMD. Use the review test's
+synthetic example for the input shape. The projection needs explicit
+reinforcement path and level mappings. Raw IDs are insufficient evidence for
+the progression rule. Declare a non-upgradeable item with an explicit null
+path only after review.
+
+The output contains aggregate counts and validation categories. Exit 1 means
+the input, provenance, digest or patch check failed. Exit 2 means validation
+found row issues. Exit 0 indicates the implemented checks passed. Independent
+source and reuse approval is required in every case.
+
 The sanitized inventory reports 1,114 rows under one historical source and zero canonical items at the Task 1B snapshot. No row-level historical dataset was provided. Run quarantine-review.sql with psql -X -v ON_ERROR_STOP=1 only against the independently confirmed historical database. Group totals with null category show cross-category namespace counts. If records exceed distinct IDs, investigate before mapping. Empty statistics and source state do not establish DLC status. No writes, replacements or retirement are part of Task 2.
 
 ## Manual research lab
