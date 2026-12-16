@@ -42,7 +42,11 @@ def stat_budget_error(starting_class, level, attributes):
 
 class Character(db.Model):
     __tablename__ = "characters"
-    __table_args__ = (db.Index("uq_characters_id_user_id", "id", "user_id", unique=True),)
+    __table_args__ = (
+        db.Index("uq_characters_id_user_id", "id", "user_id", unique=True),
+        *(db.CheckConstraint(f"{field} BETWEEN 1 AND 99", name=f"ck_character_{field}_range")
+          for field in CHARACTER_ATTRIBUTES),
+    )
 
     id = db.Column(db.Integer, primary_key=True)
 

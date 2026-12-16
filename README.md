@@ -96,7 +96,7 @@ See [Architecture](docs/architecture.md) for module dependencies and database be
 This one-time import is separate from Alembic. For a database still on SQLite, stop the app, back up the target database, and run these commands from the project root. Skip the import for a database that already contains the migrated records.
 
 ```cmd
-python -m alembic upgrade head
+python -m alembic upgrade 0009_login_sessions
 python backend\migrate_character_attributes.py
 python backend\migrate_character_attributes.py --verify
 ```
@@ -105,10 +105,13 @@ The default source is `instance/runemind.db`. Use `--sqlite-path PATH` for a dif
 
 ## Run the Application
 
-From the RuneMind project folder:
+From the RuneMind project folder, start the configured application. For an empty
+local database, initialize it explicitly to `0009_login_sessions` before startup.
+Revision `0010_character_attributes` is under isolated review. The development
+launcher can upgrade its named database to head, so use it only with a
+disposable target when testing 0010.
 
 ```cmd
-python -m alembic upgrade head
 python backend/app.py
 ```
 
@@ -160,7 +163,7 @@ docker run --rm --name runemind-mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025
 An installed Mailpit binary is equivalent when started with `mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025`. Open the local inbox at `http://127.0.0.1:8025`. In another terminal:
 
 ```powershell
-$env:RUNEMIND_DEV_DATABASE = 'runemind_dev_owner'
+$env:RUNEMIND_DEV_DATABASE = 'runemind_dev_disposable'
 $env:EQUIPMENT_ENABLED = '0'
 $env:EQUIPMENT_PREVIEW_ENABLED = '1'
 python -m backend.dev_mail
