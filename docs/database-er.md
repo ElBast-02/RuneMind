@@ -90,8 +90,11 @@ erDiagram
 
 ## Verified canonical physical schema
 
-The canonical schema matches the rehearsal at `0009_login_sessions`. Equipment
-storage exists and the public Equipment feature remains disabled.
+The canonical schema matches the rehearsal at `0009_login_sessions`. The two character references jointly allow at most one active row for a given character. Its owner is fixed, and that owner has only one selection row. The historical schema above had no composite ownership check.
+
+[Connected overview](database-relationships.svg) · [Presentation PNG](database-relationships.png) · [Graphviz source](database-relationships.dot)
+
+Equipment storage exists and the public Equipment feature remains disabled.
 
 ```mermaid
 erDiagram
@@ -199,9 +202,9 @@ erDiagram
         bigint expires_at
     }
     USERS ||--o| VERIFICATION_CHALLENGES : "user_id / CASCADE"
-    CHARACTERS ||--o{ ACTIVE_CHARACTERS : "character_id / CASCADE"
+    CHARACTERS ||--o| ACTIVE_CHARACTERS : "character_id / CASCADE"
     USERS ||--o| ACTIVE_CHARACTERS : "user_id / CASCADE"
-    CHARACTERS ||--o{ ACTIVE_CHARACTERS : "character_id+user_id / CASCADE"
+    CHARACTERS ||--o| ACTIVE_CHARACTERS : "character_id+user_id / CASCADE"
     USERS ||--o| PASSWORD_RESETS : "user_id / CASCADE"
     USERS o|--o{ ACTIVITY_EVENTS : "actor_id / SET NULL"
     USERS o|--o{ ACTIVITY_EVENTS : "subject_id / SET NULL"
@@ -229,7 +232,9 @@ erDiagram
     CATALOG_SOURCE ||--o{ CATALOG_ITEM : documents
     ITEM_CATEGORY ||--o{ CATALOG_ITEM : classifies
     ITEM_CATEGORY ||--o{ SLOT_CATEGORY : permits
-    PLAYER_ACCOUNT o|--o{ ACTIVITY_EVENT : actor_or_subject
+    PLAYER_ACCOUNT o|--o{ ACTIVITY_EVENT : actor
+    PLAYER_ACCOUNT o|--o{ ACTIVITY_EVENT : subject
+    SLOT_CATEGORY ||--o{ EQUIPMENT_ASSIGNMENT : permits
     PLAYER_ACCOUNT ||--o| VERIFICATION_CHALLENGE : receives
     PLAYER_ACCOUNT ||--o| PASSWORD_RESET : requests
     PLAYER_ACCOUNT ||--o{ LOGIN_SESSION : authenticates
