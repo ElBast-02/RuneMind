@@ -141,6 +141,8 @@ def read_catalog(path, expected_digest, approval=None, fixture=False):
                 or (reinforcement is not None and category not in HAND | {"ammo"})
                 or (item_type is not None and not label(item_type, 60))):
             raise ValueError(f"Invalid reinforcement or item type at item {index}.")
+        if reinforcement == "none" and "upgrade_max" in stats:
+            raise ValueError(f"Non-reinforceable item {index} declares an upgrade maximum.")
         rows.append(dict(category=category, game_id=game_id, name=item["name"].strip(),
                          item_type=item_type, reinforcement=reinforcement, source_revision=revision,
                          stats=stats | {"evidence": item["evidence"], "stat_evidence": item.get("stat_evidence")}))

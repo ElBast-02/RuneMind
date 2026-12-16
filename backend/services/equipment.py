@@ -21,7 +21,10 @@ def upgrade_valid(item, level):
     if level is None:
         return True
     maximum = item.stats.get("upgrade_max")
-    return type(level) is int and maximum is not None and 0 <= level <= maximum
+    return (item.category in {"weapon", "shield", "catalyst"}
+            and getattr(item, "reinforcement", None) != "none"
+            and type(maximum) is int and 0 <= maximum <= 255
+            and type(level) is int and 0 <= level <= maximum)
 
 
 def equipment_load(character, assigned, visible_sources):
