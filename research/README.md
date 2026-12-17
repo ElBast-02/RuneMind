@@ -17,6 +17,14 @@ Repository code licensing does not establish the permitted uses of each underlyi
 
 ## Pilot procedure
 
+Task 2C adds `python -m research.reconcile` for private, offline comparison.
+It checks the source ledger, upstream weapon lineage, local regulation digest,
+and Binder metadata. It uses the stable local ID and localization namespace,
+then checks a comparison candidate's contextual identity using name, type,
+reinforcement path and requirements. It keeps unknown scope and absent
+properties explicit. Output belongs outside the checkout. The candidate
+review manifest is for evidence review and contains no authorization.
+
 The worksheet contains proposed labels only. Four weapons, two shields, two catalysts, four armor pieces and two talismans make 14 equippable candidates. The two remaining records are boss references. Confirm spellings, game IDs and edition separately. Never use position in the list as the game ID.
 
 Copy research/pilot.json to an ignored private review folder before editing. Leave the tracked worksheet as the regression fixture. Run from the repository root using CMD.
