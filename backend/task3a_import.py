@@ -1,0 +1,90 @@
+"""Validate and populate a disposable Task 3A PostgreSQL database with fictional records."""
+
+import argparse
+import json
+import re
+from pathlib import Path
+
+from sqlalchemy import create_engine
+
+from .config import get_database_url
+from .import_equipment import read_catalog, write_catalog
+
+SCHEMA_REVISION = "0010_character_attributes"
+LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+
+
+def read_pilot(path, digest):
+    source, rows, checksum = read_catalog(path, digest, fixture=True)
+    if (source["url"] != "https://example.invalid/runemind-task3a"
+            or source.get("patch") != "fictional-1"
+            or source["license"] != "RuneMind synthetic test fixture"
+            or not source["revision"].startswith("task3a-fictional-")):
+        raise ValueError("Expected the fictional Task 3A source and regulation metadata.")
+    if len(rows) != 16 or sum(row["category"] == "boss" for row in rows) != 2:
+        raise ValueError("Expected 14 fictional equipment records and two fictional encounters.")
+    for row in rows:
+        stats = row["stats"]
+        if (not 2147000000 <= row["game_id"] <= 2147483647
+                or not row["name"].startswith("Fictional ")
+                or stats["evidence"] != source["url"] or stats["stat_evidence"] != source["url"]):
+            raise ValueError("Each pilot record must identify its fictional source and statistics.")
+    return source, rows, checksum
+
+
+def check_address(url, target):
+    if (not re.fullmatch(r"runemind_test_task3a_[a-z0-9_]+", target or "")
+            or len(target) > 63 or url.database != target
+            or url.get_backend_name() != "postgresql" or url.host not in LOOPBACK):
+        raise ValueError("Expected the exact loopback PostgreSQL Task 3A database.")
+
+
+def verify_target(connection, target):
+    check_address(connection.engine.url, target)
+    if connection.exec_driver_sql("SELECT current_database()").scalar_one() != target:
+        raise ValueError("Connected database differs from the requested Task 3A target.")
+    if connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one() != SCHEMA_REVISION:
+        raise ValueError("The Task 3A database must be migrated through 0010.")
+
+
+def populate(engine, target, path, digest):
+    check_address(engine.url, target)
+    snapshot = read_pilot(path, digest)
+    with engine.begin() as connection:
+        verify_target(connection, target)
+        count = write_catalog(connection, snapshot, fixture=True)
+    return summary(snapshot) | {"database": target, "records_written": count, "status": "committed"}
+
+
+def summary(snapshot):
+    source, rows, digest = snapshot
+    return {
+        "source_revision": source["revision"], "regulation": source["patch"], "sha256": digest,
+        "equipment": sum(row["category"] != "boss" for row in rows),
+        "boss_encounters": sum(row["category"] == "boss" for row in rows),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    parser.add_argument("--sha256", required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--dry-run", action="store_true")
+    mode.add_argument("--database")
+    args = parser.parse_args()
+    if args.dry_run:
+        report = summary(read_pilot(args.manifest, args.sha256)) | {"status": "validated", "records_written": 0}
+    else:
+        url = get_database_url().set(database=args.database)
+        check_address(url, args.database)
+        engine = create_engine(url, hide_parameters=True)
+        try:
+            report = populate(engine, args.database, args.manifest, args.sha256)
+        finally:
+            engine.dispose()
+    print(json.dumps(report, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

@@ -78,3 +78,14 @@ The sanitized inventory reports 1,114 rows under one historical source and zero 
 ## Manual research lab
 
 Choose Longsword, Knight Helm and Margit. For each, trace the ID, version, scope and one relevant field to an exact location. Record conflicting values and attribution. Run the checker on the private copy. Explain why a successful HTTP response is insufficient. Name the missing evidence before each record can be accepted. Confirm public Equipment remains off. No catalog publication is authorized.
+# Task 3A fictional PostgreSQL pilot
+
+Use `python -m backend.task3a_import tests/fixtures/task3a-pilot.json --sha256 <reviewed-digest> --dry-run`
+to verify the manifest offline. For an import, replace `--dry-run` with
+`--database <existing-runemind_test_task3a_database>`. The target must be loopback PostgreSQL
+at revision `0010_character_attributes`. Use a dedicated disposable database.
+
+The fixture contains 14 fictional equipment records and two fictional boss encounters.
+The importer checks the database name on the same connection as the write and reuses the
+catalog transaction and constraints. Reapplying the same manifest preserves row IDs and
+values. The reported write count counts processed records, including matching records on a replay.
