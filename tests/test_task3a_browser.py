@@ -29,14 +29,19 @@ INBOX = os.environ.get("RUNEMIND_BROWSER_MAILPIT")
 PASSWORD = "PilotBrowserFixture123!"
 
 
-@unittest.skipUnless(DATABASE_URL and INBOX, "set the isolated Task 3A browser database and Mailpit inbox")
 class Task3ABrowserTests(unittest.TestCase):
+    task = "3a"
+    database_url = DATABASE_URL
+    populate = staticmethod(populate)
+
     def test_imported_pilot_journey(self):
         from playwright.sync_api import expect, sync_playwright
 
-        url = make_url(DATABASE_URL)
+        if not self.database_url or not INBOX:
+            self.skipTest("set the isolated pilot browser database and Mailpit inbox")
+        url = make_url(self.database_url)
         target = url.database
-        check_address(url, target)
+        check_address(url, target, task=self.task)
         inbox_url = urlsplit(INBOX)
         self.assertEqual(inbox_url.scheme, "http")
         self.assertIn(inbox_url.hostname, ("127.0.0.1", "localhost", "::1"))
@@ -49,8 +54,8 @@ class Task3ABrowserTests(unittest.TestCase):
             config.attributes["connection"] = connection
             command.upgrade(config, SCHEMA_REVISION)
 
-        pilot = ROOT / "tests/fixtures/task3a-pilot.json"
-        report = populate(engine, target, pilot, hashlib.sha256(pilot.read_bytes()).hexdigest())
+        pilot = ROOT / f"tests/fixtures/task{self.task}-pilot.json"
+        report = self.populate(engine, target, pilot, hashlib.sha256(pilot.read_bytes()).hexdigest())
         self.assertEqual((report["equipment"], report["boss_encounters"], report["records_written"]), (14, 2, 16))
         logger = logging.getLogger("werkzeug")
         self.addCleanup(logger.setLevel, logger.level)
@@ -139,11 +144,19 @@ class Task3ABrowserTests(unittest.TestCase):
             build = owner.url
 
             owner.locator("#right_1").get_by_role("link").click()
+            if self.task == "3b":
+                glass = owner.locator(".catalog-item").filter(has_text="Fictional Glass Blade")
+                expect(glass.get_by_text("Acquisition", exact=True)).to_be_visible()
+                expect(glass.locator("dl > div").filter(has_text="Acquisition")).to_contain_text("Unavailable")
             owner.get_by_role("searchbox", name="Search items").fill("Copper")
             owner.get_by_label("Category").select_option("weapon")
             owner.get_by_label("Reinforcement").select_option("standard")
             owner.get_by_role("button", name="Search", exact=True).click()
             expect(owner.locator(".catalog-item")).to_have_count(1)
+            if self.task == "3b":
+                expect(owner.locator(".catalog-item")).to_contain_text("Fictional Workshop")
+                expect(owner.locator(".catalog-item")).to_contain_text("Synthetic test reward")
+                expect(owner.locator(".catalog-item")).to_contain_text("Dexterity 0")
             item_id = owner.locator(".catalog-item input[name=item_id]").input_value()
             owner.get_by_role("button", name="Equip Fictional Copper Blade", exact=True).click()
             slot = owner.locator("#right_1")
@@ -195,7 +208,8 @@ class Task3ABrowserTests(unittest.TestCase):
                             destination = Path(screenshots)
                             destination.mkdir(parents=True, exist_ok=True)
                             state = "expanded" if expanded else "collapsed"
-                            heading.locator("..").screenshot(path=destination / f"load-{width}-{state}.png")
+                            prefix = "" if self.task == "3a" else f"task{self.task}-"
+                            heading.locator("..").screenshot(path=destination / f"{prefix}load-{width}-{state}.png")
             owner.set_viewport_size({"width": 1440, "height": 900})
             upgrade = slot.locator("input[name=upgrade_level]")
             upgrade.fill("25")
@@ -229,8 +243,24 @@ class Task3ABrowserTests(unittest.TestCase):
             expect(owner.locator("#right_1")).to_contain_text("Fictional Copper Blade")
             expect(owner.locator("#right_1 input[name=upgrade_level]")).to_have_value("25")
             expect(owner.locator("#head")).to_contain_text("Fictional Felt Hood")
+            if self.task == "3b":
+                # Promote only the disposable browser fixture, via the existing
+                # audited command, to exercise the private analysis view.
+                owner_id = owner.request.get(root + "/api/profile").json()["user_id"]
+                result = app.test_cli_runner().invoke(args=["promote-admin", username, "--expect-id", str(owner_id)])
+                self.assertEqual(result.exit_code, 0)
+                login(owner, username)
+                owner.goto(root + "/equipment/analysis?build=" + build.rsplit("/", 1)[-1])
+                owner.locator("#analysis-boss").select_option(label="Fictional Quarry Sentinel (Quarry Gate, New Game)")
+                owner.get_by_role("button", name="Compare build").click()
+                expect(owner.get_by_text("Fictional Quarry Gate", exact=True)).to_be_visible()
+                expect(owner.get_by_text("Health", exact=True)).to_be_visible()
+                expect(owner.get_by_text("1000", exact=True)).to_be_visible()
+                self.assertEqual(other.request.get(root + "/equipment/analysis").status, 404)
+                result = app.test_cli_runner().invoke(args=["revoke-admin", username, "--expect-id", str(owner_id)])
+                self.assertEqual(result.exit_code, 0)
             if screenshots := os.environ.get("RUNEMIND_BROWSER_SCREENSHOTS"):
                 destination = Path(screenshots)
                 destination.mkdir(parents=True, exist_ok=True)
-                owner.screenshot(path=destination / "task3a-imported-pilot.png", full_page=True)
+                owner.screenshot(path=destination / f"task{self.task}-imported-pilot.png", full_page=True)
             browser.close()
