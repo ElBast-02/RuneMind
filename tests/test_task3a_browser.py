@@ -152,6 +152,51 @@ class Task3ABrowserTests(unittest.TestCase):
             expect(owner.locator(".load-band")).to_have_text("Light")
             expect(owner.locator(".build-analysis")).to_contain_text("12 / 50")
             expect(owner.locator(".build-analysis")).to_contain_text(re.compile(r"24(?:\.0+)?%"))
+            for width in (360, 768, 1080, 1366, 1920):
+                owner.set_viewport_size({"width": width, "height": 900})
+                details = slot.locator("details")
+                for expanded in (False, True):
+                    with self.subTest(width=width, expanded=expanded):
+                        if (details.get_attribute("open") is not None) != expanded:
+                            details.locator("summary").click()
+                        heading = owner.locator(".build-analysis h2")
+                        expect(heading).to_have_text("Equipment load")
+                        expect(heading).to_have_css("overflow-wrap", "normal")
+                        expect(owner.locator(".load-band")).to_be_visible()
+                        # Measure the rendered word itself. CSS declarations alone
+                        # cannot establish whether glyphs wrap or overflow.
+                        self.assertTrue(heading.evaluate("""element => {
+                            const range = document.createRange();
+                            const panel = element.closest('.build-analysis').getBoundingClientRect();
+                            const text = element.firstChild;
+                            range.setStart(text, 0);
+                            range.setEnd(text, 'Equipment'.length);
+                            const boxes = [...range.getClientRects()];
+                            return boxes.length === 1 && boxes[0].left >= panel.left
+                                && boxes[0].right <= panel.right;
+                        }"""), "Equipment must occupy one line and fit in its panel")
+                        self.assertTrue(owner.evaluate("""() => {
+                            const panel = document.querySelector('.build-analysis');
+                            const bounds = panel.getBoundingClientRect();
+                            const contents = [...panel.querySelectorAll('h2, p, a')];
+                            // The decorative frame has intentional 2px corner
+                            // overhangs. Check actual text and viewport instead.
+                            return document.documentElement.scrollWidth <= innerWidth &&
+                                contents.every(element => {
+                                    const range = document.createRange();
+                                    range.selectNodeContents(element);
+                                    return [...range.getClientRects()].every(box =>
+                                        box.left >= bounds.left && box.right <= bounds.right);
+                                });
+                        }"""), "Build and load panel must fit horizontally")
+                        expect(owner.locator(".build-analysis")).to_contain_text("12 / 50")
+                        expect(owner.locator(".build-analysis")).to_contain_text(re.compile(r"24(?:\.0+)?%"))
+                        if screenshots := os.environ.get("RUNEMIND_BROWSER_SCREENSHOTS"):
+                            destination = Path(screenshots)
+                            destination.mkdir(parents=True, exist_ok=True)
+                            state = "expanded" if expanded else "collapsed"
+                            heading.locator("..").screenshot(path=destination / f"load-{width}-{state}.png")
+            owner.set_viewport_size({"width": 1440, "height": 900})
             upgrade = slot.locator("input[name=upgrade_level]")
             upgrade.fill("25")
             slot.get_by_role("button", name="Save upgrade").click()
