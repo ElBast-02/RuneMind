@@ -21,7 +21,8 @@ DEFENSE = (*DAMAGE_TYPES, "strike", "slash", "pierce", "immunity", "robustness",
 HAND = {"weapon", "shield", "catalyst"}
 ARMOR = {"head", "chest", "arms", "legs"}
 STAT_FIELDS = {"requirements", "weight", "base_damage", "scaling", "defenses", "effect",
-               "upgrade_max", "load_neutral", "status_buildup", "damage_negation", "status_response"}
+               "upgrade_max", "load_neutral", "status_buildup", "damage_negation", "status_response",
+               "acquisition", "encounter", "health", "flat_defense", "scaling_coefficients", "guard"}
 
 
 def unique_object(pairs):
@@ -73,6 +74,16 @@ def validate_stats(value, category):
         "effect": lambda v: category == "talisman" and label(v, 500),
         "upgrade_max": lambda v: category in HAND and type(v) is int and 0 <= v <= 255,
         "load_neutral": lambda v: category == "talisman" and type(v) is bool,
+        "acquisition": lambda v: category != "boss" and isinstance(v, dict)
+        and set(v) == {"location", "condition"} and all(label(text, 500) for text in v.values()),
+        "encounter": lambda v: category == "boss" and isinstance(v, dict)
+        and {"location", "cycle"} <= set(v) <= {"location", "cycle", "phase"}
+        and label(v["location"]) and type(v["cycle"]) is int and 1 <= v["cycle"] <= 8
+        and ("phase" not in v or label(v["phase"])),
+        "health": lambda v: category == "boss" and type(v) is int and 1 <= v <= 10000000,
+        "flat_defense": lambda v: category == "boss" and numeric_map(v, DAMAGE_TYPES, 0, 10000, True),
+        "scaling_coefficients": lambda v: category in HAND and numeric_map(v, STAT_KEYS, 0, 100),
+        "guard": lambda v: category in HAND and numeric_map(v, (*DAMAGE_TYPES, "boost"), 0, 1000),
     }
     return all(checks[key](item) for key, item in value.items())
 

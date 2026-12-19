@@ -29,6 +29,9 @@
   {% for key, title, categories in [
       ('base_damage', 'Base damage', ('weapon', 'shield', 'catalyst')),
       ('scaling', 'Base scaling', ('weapon', 'shield', 'catalyst')),
+      ('scaling_coefficients', 'Base scaling coefficients', ('weapon', 'shield', 'catalyst')),
+      ('guard', 'Guard properties', ('shield',)),
+      ('status_buildup', 'Status buildup', ('weapon', 'shield', 'catalyst')),
       ('defenses', 'Defenses', ('head', 'chest', 'arms', 'legs'))] %}
   {% if item.category in categories %}
   <div><dt>{{ title }}</dt><dd>
@@ -37,10 +40,22 @@
   {% endif %}
   {% endfor %}
   {% if item.category in ('weapon', 'shield', 'catalyst') %}
-  <div><dt>Upgrade limit</dt><dd>{{ item.stats.upgrade_max if 'upgrade_max' in item.stats else 'Unavailable' }}</dd></div>
+  <div><dt>Reinforcement</dt><dd>{{ item.reinforcement|title if item.reinforcement else 'Unavailable' }}</dd></div>
+  <div><dt>Upgrade limit</dt><dd>{{ item.stats.upgrade_max if 'upgrade_max' in item.stats else 'Not reinforceable' if item.reinforcement == 'none' else 'Unavailable' }}</dd></div>
   {% endif %}
   {% if item.category == 'talisman' %}
   <div><dt>Effect</dt><dd>{{ item.stats.effect|default('Unavailable') }}</dd></div>
+  {% endif %}
+  {% if item.category != 'boss' %}
+  <div><dt>Acquisition</dt><dd>{% if item.stats.acquisition %}{{ item.stats.acquisition.location }} — {{ item.stats.acquisition.condition }}{% else %}Unavailable{% endif %}</dd></div>
+  {% else %}
+  <div><dt>Encounter location</dt><dd>{{ item.stats.encounter.location if item.stats.encounter else 'Unavailable' }}</dd></div>
+  <div><dt>Journey</dt><dd>{{ item.stats.encounter.cycle if item.stats.encounter else 'Unavailable' }}</dd></div>
+  <div><dt>Phase</dt><dd>{{ item.stats.encounter.phase|default('Unavailable') if item.stats.encounter else 'Unavailable' }}</dd></div>
+  <div><dt>Health</dt><dd>{{ item.stats.health|default('Unavailable') }}</dd></div>
+  {% for key, title in [('flat_defense', 'Flat defense'), ('damage_negation', 'Damage negation (%)'), ('status_response', 'Status response')] %}
+  <div><dt>{{ title }}</dt><dd>{% for label, value in item.stats.get(key, {}).items() %}{{ label|replace('_', ' ')|title }} {{ value }}{% if not loop.last %}, {% endif %}{% else %}Unavailable{% endfor %}</dd></div>
+  {% endfor %}
   {% endif %}
 </dl>
 {% endmacro %}
