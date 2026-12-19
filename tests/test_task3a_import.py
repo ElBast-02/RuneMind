@@ -15,6 +15,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 
 from backend.import_equipment import read_catalog, write_catalog
+from backend.task3a_dev import verify_catalog
 from backend.task3a_import import (
     SCHEMA_REVISION,
     check_address,
@@ -170,7 +171,10 @@ class Task3ATransactionTests(unittest.TestCase):
                 }
 
         before = state()
+        with self.assertRaisesRegex(ValueError, "pinned fictional pilot source"):
+            verify_catalog(url, target)
         self.assertEqual(populate(engine, target, PILOT, DIGEST)["records_written"], 16)
+        verify_catalog(url, target)
         imported = state()
         self.assertEqual(imported["builds"], before["builds"])
         self.assertEqual(len(imported["catalog_items"]), 16)
