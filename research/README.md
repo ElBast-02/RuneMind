@@ -89,3 +89,18 @@ The fixture contains 14 fictional equipment records and two fictional boss encou
 The importer checks the database name on the same connection as the write and reuses the
 catalog transaction and constraints. Reapplying the same manifest preserves row IDs and
 values. The reported write count counts processed records, including matching records on a replay.
+
+## Task 3B evidence and staging
+
+The version 2 candidate worksheet targets Steam application 1.17.2, regulation 1.17.3
+and binder 11730034. Run `python -m backend.pilot_review <private-worksheet> --sha256 <reviewed-digest>`
+for a checksum-pinned offline review. Each candidate must establish identity, base-game scope,
+acquisition or encounter evidence, category-specific minimum statistics and reuse evidence.
+Provisional observations remain pending. The worksheet report always requires independent approval.
+
+The Task 3B importer accepts fictional fixtures only. It reuses the catalog transaction,
+validates an existing `runemind_test_task3b_*` target and revision 0010, and rejects Task 3A
+and canonical databases. Run `python -m backend.task3b_import tests/fixtures/task3b-pilot.json --sha256 <reviewed-digest> --dry-run`.
+An isolated synthetic catalog can be populated with `--database <existing-task3b-target>` in place
+of `--dry-run`. The existing local launcher can serve that pinned fictional catalog.
+Real population requires separate review of eligibility, the exact manifest and its isolated target.

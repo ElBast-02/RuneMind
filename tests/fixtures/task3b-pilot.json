@@ -1,0 +1,366 @@
+{
+  "schema": 1,
+  "source": {
+    "revision": "task3b-fictional-v1",
+    "url": "https://example.invalid/runemind-task3b",
+    "license": "RuneMind synthetic test fixture",
+    "patch": "fictional-2",
+    "scope": "fixture",
+    "endurance_capacity": {
+      "10": 40,
+      "13": 50,
+      "20": 65
+    },
+    "capacity_evidence": "https://example.invalid/runemind-task3b"
+  },
+  "items": [
+    {
+      "id": 2147000001,
+      "category": "weapon",
+      "name": "Fictional Copper Blade",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/runemind-task3b",
+      "stat_evidence": "https://example.invalid/runemind-task3b",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 12,
+        "requirements": {
+          "strength": 18
+        },
+        "base_damage": {
+          "physical": 40
+        },
+        "scaling": {
+          "strength": "C"
+        },
+        "upgrade_max": 25,
+        "status_buildup": {
+          "blood_loss": 20
+        },
+        "acquisition": {
+          "location": "Fictional Workshop",
+          "condition": "Synthetic test reward"
+        },
+        "scaling_coefficients": {
+          "strength": 0.5,
+          "dexterity": 0
+        }
+      }
+    },
+    {
+      "id": 2147000002,
+      "category": "weapon",
+      "name": "Fictional Glass Blade",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/runemind-task3b",
+      "stat_evidence": "https://example.invalid/runemind-task3b",
+      "reinforcement": "somber",
+      "stats": {
+        "weight": 6,
+        "requirements": {
+          "dexterity": 16
+        },
+        "base_damage": {
+          "magic": 34
+        },
+        "scaling": {
+          "dexterity": "B"
+        },
+        "upgrade_max": 10
+      }
+    },
+    {
+      "id": 2147000003,
+      "category": "weapon",
+      "name": "Fictional Reed Bow",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/runemind-task3b",
+      "stat_evidence": "https://example.invalid/runemind-task3b",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 4,
+        "requirements": {
+          "dexterity": 12
+        },
+        "base_damage": {
+          "physical": 24
+        },
+        "upgrade_max": 25,
+        "acquisition": {
+          "location": "Fictional Workshop",
+          "condition": "Synthetic test reward"
+        }
+      }
+    },
+    {
+      "id": 2147000004,
+      "category": "shield",
+      "name": "Fictional Stone Buckler",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/runemind-task3b",
+      "stat_evidence": "https://example.invalid/runemind-task3b",
+      "reinforcement": "none",
+      "stats": {
+        "weight": 3,
+        "requirements": {
+          "strength": 8
+        },
+        "acquisition": {
+          "location": "Fictional Workshop",
+          "condition": "Synthetic test reward"
+        },
+        "guard": {
+          "physical": 0,
+          "boost": 20
+        }
+      }
+    },
+    {
+      "id": 2147000005,
+      "category": "catalyst",
+      "name": "Fictional Star Rod",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/runemind-task3b",
+      "stat_evidence": "https://example.invalid/runemind-task3b",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 3,
+        "requirements": {
+          "intelligence": 14
+        },
+        "scaling": {
+          "intelligence": "C"
+        },
+        "upgrade_max": 25,
+        "acquisition": {
+          "location": "Fictional Workshop",
+          "condition": "Synthetic test reward"
+        }
+      }
+    },
+    {
+      "id": 2147000006,
+      "category": "catalyst",
+      "name": "Fictional Cinder Seal",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/runemind-task3b",
+      "stat_evidence": "https://example.invalid/runemind-task3b",
+      "reinforcement": "somber",
+      "stats": {
+        "weight": 2,
+        "requirements": {
+          "faith": 14
+        },
+        "scaling": {
+          "faith": "C"
+        },
+        "upgrade_max": 10,
+        "acquisition": {
+          "location": "Fictional Workshop",
+          "condition": "Synthetic test reward"
+        }
+      }
+    },
+    {
+      "id": 2147000007,
+      "category": "head",
+      "name": "Fictional Felt Hood",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/runemind-task3b",
+      "stat_evidence": "https://example.invalid/runemind-task3b",
+      "stats": {
+        "weight": 2,
+        "defenses": {
+          "physical": 4,
+          "poise": 3
+        },
+        "acquisition": {
+          "location": "Fictional Workshop",
+          "condition": "Synthetic test reward"
+        }
+      }
+    },
+    {
+      "id": 2147000008,
+      "category": "chest",
+      "name": "Fictional Slate Coat",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/runemind-task3b",
+      "stat_evidence": "https://example.invalid/runemind-task3b",
+      "stats": {
+        "weight": 10,
+        "defenses": {
+          "physical": 12,
+          "magic": 7,
+          "poise": 11
+        },
+        "acquisition": {
+          "location": "Fictional Workshop",
+          "condition": "Synthetic test reward"
+        }
+      }
+    },
+    {
+      "id": 2147000009,
+      "category": "arms",
+      "name": "Fictional Canvas Gloves",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/runemind-task3b",
+      "stat_evidence": "https://example.invalid/runemind-task3b",
+      "stats": {
+        "weight": 2,
+        "defenses": {
+          "physical": 2,
+          "poise": 2
+        },
+        "acquisition": {
+          "location": "Fictional Workshop",
+          "condition": "Synthetic test reward"
+        }
+      }
+    },
+    {
+      "id": 2147000010,
+      "category": "legs",
+      "name": "Fictional Quarry Boots",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/runemind-task3b",
+      "stat_evidence": "https://example.invalid/runemind-task3b",
+      "stats": {
+        "weight": 4,
+        "defenses": {
+          "physical": 5,
+          "poise": 4
+        },
+        "acquisition": {
+          "location": "Fictional Workshop",
+          "condition": "Synthetic test reward"
+        }
+      }
+    },
+    {
+      "id": 2147000011,
+      "category": "talisman",
+      "name": "Fictional Pine Token",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/runemind-task3b",
+      "stat_evidence": "https://example.invalid/runemind-task3b",
+      "stats": {
+        "weight": 0.5,
+        "effect": "Fictional label only. This charm leaves load capacity unchanged.",
+        "load_neutral": true,
+        "acquisition": {
+          "location": "Fictional Workshop",
+          "condition": "Synthetic test reward"
+        }
+      }
+    },
+    {
+      "id": 2147000012,
+      "category": "talisman",
+      "name": "Fictional Iron Token",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/runemind-task3b",
+      "stat_evidence": "https://example.invalid/runemind-task3b",
+      "stats": {
+        "weight": 1,
+        "effect": "Fictional label only. Capacity effect is unverified.",
+        "acquisition": {
+          "location": "Fictional Workshop",
+          "condition": "Synthetic test reward"
+        }
+      }
+    },
+    {
+      "id": 2147000013,
+      "category": "head",
+      "name": "Fictional Linen Cap",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/runemind-task3b",
+      "stat_evidence": "https://example.invalid/runemind-task3b",
+      "stats": {
+        "weight": 1,
+        "defenses": {
+          "physical": 2,
+          "poise": 1
+        },
+        "acquisition": {
+          "location": "Fictional Workshop",
+          "condition": "Synthetic test reward"
+        }
+      }
+    },
+    {
+      "id": 2147000014,
+      "category": "weapon",
+      "name": "Fictional Birch Club",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/runemind-task3b",
+      "stat_evidence": "https://example.invalid/runemind-task3b",
+      "reinforcement": "none",
+      "stats": {
+        "weight": 5,
+        "requirements": {
+          "strength": 10
+        },
+        "base_damage": {
+          "physical": 28
+        },
+        "acquisition": {
+          "location": "Fictional Workshop",
+          "condition": "Synthetic test reward"
+        }
+      }
+    },
+    {
+      "id": 2147000015,
+      "category": "boss",
+      "name": "Fictional Quarry Sentinel (Quarry Gate, New Game)",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/runemind-task3b",
+      "stat_evidence": "https://example.invalid/runemind-task3b",
+      "stats": {
+        "damage_negation": {
+          "physical": 15,
+          "magic": 5
+        },
+        "status_response": {
+          "blood_loss": "immune"
+        },
+        "encounter": {
+          "location": "Fictional Quarry Gate",
+          "cycle": 1
+        },
+        "health": 1000,
+        "flat_defense": {
+          "physical": 100
+        }
+      }
+    },
+    {
+      "id": 2147000016,
+      "category": "boss",
+      "name": "Fictional Quarry Sentinel (River Ford, New Game)",
+      "scope": "fixture",
+      "evidence": "https://example.invalid/runemind-task3b",
+      "stat_evidence": "https://example.invalid/runemind-task3b",
+      "stats": {
+        "damage_negation": {
+          "physical": 5,
+          "magic": 20
+        },
+        "status_response": {
+          "blood_loss": "susceptible"
+        },
+        "encounter": {
+          "location": "Fictional River Ford",
+          "cycle": 1
+        },
+        "health": 1500,
+        "flat_defense": {
+          "physical": 100
+        }
+      }
+    }
+  ]
+}

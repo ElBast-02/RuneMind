@@ -43,13 +43,14 @@ def validate_pilot_stats(row):
             raise ValueError(f"Pilot {category} {row['game_id']} has an incompatible upgrade maximum.")
 
 
-def read_pilot(path, digest):
+def read_pilot(path, digest, *, task="3a"):
     source, rows, checksum = read_catalog(path, digest, fixture=True)
-    if (source["url"] != "https://example.invalid/runemind-task3a"
-            or source.get("patch") != "fictional-1"
+    patches = {"3a": "fictional-1", "3b": "fictional-2"}
+    if (task not in patches or source["url"] != f"https://example.invalid/runemind-task{task}"
+            or source.get("patch") != patches[task]
             or source["license"] != "RuneMind synthetic test fixture"
-            or not source["revision"].startswith("task3a-fictional-")):
-        raise ValueError("Expected the fictional Task 3A source and regulation metadata.")
+            or not source["revision"].startswith(f"task{task}-fictional-")):
+        raise ValueError("Expected the fictional task source and regulation metadata.")
     if (len(rows) != 16 or sum(row["category"] in ASSIGNABLE for row in rows) != 14
             or sum(row["category"] == "boss" for row in rows) != 2):
         raise ValueError("Expected 14 fictional equipment records and two fictional encounters.")
@@ -63,19 +64,19 @@ def read_pilot(path, digest):
     return source, rows, checksum
 
 
-def check_address(url, target):
-    if (not re.fullmatch(r"runemind_test_task3a_[a-z0-9_]+", target or "")
+def check_address(url, target, *, task="3a"):
+    if (task not in {"3a", "3b"} or not re.fullmatch(rf"runemind_test_task{task}_[a-z0-9_]+", target or "")
             or len(target) > 63 or url.database != target
             or url.get_backend_name() != "postgresql" or url.host not in LOOPBACK):
-        raise ValueError("Expected the exact loopback PostgreSQL Task 3A database.")
+        raise ValueError("Expected the exact loopback PostgreSQL task database.")
 
 
-def verify_target(connection, target):
-    check_address(connection.engine.url, target)
+def verify_target(connection, target, *, task="3a"):
+    check_address(connection.engine.url, target, task=task)
     if connection.exec_driver_sql("SELECT current_database()").scalar_one() != target:
         raise ValueError("Connected database differs from the requested Task 3A target.")
     if connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one() != SCHEMA_REVISION:
-        raise ValueError("The Task 3A database must be migrated through 0010.")
+        raise ValueError("The isolated task database must be migrated through 0010.")
 
 
 def populate(engine, target, path, digest):

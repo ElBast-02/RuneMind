@@ -141,6 +141,8 @@ Preferred ports are 5000 (website), 8025 (inbox) and 1025 (SMTP).
 Unavailable ports are replaced with available loopback ports; existing services are left running.
 Press Ctrl+C to stop the launcher and its own Mailpit. Your isolated accounts and builds persist.
 Use the printed URLs when registering or signing in. The fictional Equipment functionality is enabled only in this instance.
+For Task 3B, pass the existing `runemind_test_task3b_*` fictional demo database name to the same launcher.
+The launcher verifies the corresponding pinned fixture before serving.
 
 ## Authentication
 
