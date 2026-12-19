@@ -8,10 +8,39 @@ from pathlib import Path
 from sqlalchemy import create_engine
 
 from .config import get_database_url
-from .import_equipment import read_catalog, write_catalog
+from .import_equipment import ARMOR, HAND, read_catalog, write_catalog
+from .models.equipment import SLOT_CATEGORIES
 
 SCHEMA_REVISION = "0010_character_attributes"
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+ASSIGNABLE = frozenset(category for categories in SLOT_CATEGORIES.values() for category in categories)
+# The generic catalog permits incomplete research entries. These are the
+# minimum facts needed by the fictional demonstration.
+REQUIRED_STATS = {
+    "weapon": {"weight", "requirements", "base_damage"},
+    "shield": {"weight", "requirements"},
+    "catalyst": {"weight", "requirements", "scaling"},
+    **{category: {"weight", "defenses"} for category in ARMOR},
+    "talisman": {"weight", "effect"},
+    "boss": {"damage_negation", "status_response"},
+}
+UPGRADE_LIMITS = {"standard": 25, "somber": 10}
+
+
+def validate_pilot_stats(row):
+    category, stats = row["category"], row["stats"]
+    # read_catalog has already checked the supplied values and their types.
+    # Test presence explicitly so a known numerical zero is accepted.
+    missing = REQUIRED_STATS[category] - stats.keys()
+    empty = {key for key in REQUIRED_STATS[category] & stats.keys() if stats[key] == {}}
+    if missing or empty:
+        raise ValueError(f"Pilot {category} {row['game_id']} needs: {', '.join(sorted(missing | empty))}.")
+    if category in HAND:
+        reinforcement = row["reinforcement"]
+        if reinforcement not in (*UPGRADE_LIMITS, "none"):
+            raise ValueError(f"Pilot {category} {row['game_id']} requires a reinforcement classification.")
+        if reinforcement in UPGRADE_LIMITS and stats.get("upgrade_max") != UPGRADE_LIMITS[reinforcement]:
+            raise ValueError(f"Pilot {category} {row['game_id']} has an incompatible upgrade maximum.")
 
 
 def read_pilot(path, digest):
@@ -21,7 +50,8 @@ def read_pilot(path, digest):
             or source["license"] != "RuneMind synthetic test fixture"
             or not source["revision"].startswith("task3a-fictional-")):
         raise ValueError("Expected the fictional Task 3A source and regulation metadata.")
-    if len(rows) != 16 or sum(row["category"] == "boss" for row in rows) != 2:
+    if (len(rows) != 16 or sum(row["category"] in ASSIGNABLE for row in rows) != 14
+            or sum(row["category"] == "boss" for row in rows) != 2):
         raise ValueError("Expected 14 fictional equipment records and two fictional encounters.")
     for row in rows:
         stats = row["stats"]
@@ -29,6 +59,7 @@ def read_pilot(path, digest):
                 or not row["name"].startswith("Fictional ")
                 or stats["evidence"] != source["url"] or stats["stat_evidence"] != source["url"]):
             raise ValueError("Each pilot record must identify its fictional source and statistics.")
+        validate_pilot_stats(row)
     return source, rows, checksum
 
 
@@ -60,7 +91,7 @@ def summary(snapshot):
     source, rows, digest = snapshot
     return {
         "source_revision": source["revision"], "regulation": source["patch"], "sha256": digest,
-        "equipment": sum(row["category"] != "boss" for row in rows),
+        "equipment": sum(row["category"] in ASSIGNABLE for row in rows),
         "boss_encounters": sum(row["category"] == "boss" for row in rows),
     }
 
