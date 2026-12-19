@@ -729,6 +729,8 @@ dialog::backdrop { background: #0b0405ca; }
 .item-stats div { display: grid; gap: .15rem; margin-block: .35rem; border-bottom: 1px solid #68432d; }
 .item-stats dd { margin: 0 0 .2rem; text-align: left; }
 .equipment-slot:target { border-color: #edab66; box-shadow: inset 0 0 1rem #942b2152; }
+.build-analysis { min-width: 0; padding: var(--space); overflow-wrap: anywhere; }
+.build-analysis h2 { font-size: clamp(1.2rem, 1.6vw, 1.5rem); overflow-wrap: normal; }
 .load-band { font: 1.25rem var(--heading); color: var(--gold-bright); }
 .equipment-notice { overflow-wrap: anywhere; }
 .analysis-section { margin-bottom: var(--equipment-gap); }
