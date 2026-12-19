@@ -1,0 +1,191 @@
+"""Browser regression for the actual fictional Task 3A imported catalog."""
+
+import hashlib
+import json
+import logging
+import os
+import re
+import time
+import unittest
+from pathlib import Path
+from threading import Thread
+from urllib.parse import urlsplit
+from urllib.request import urlopen
+from uuid import uuid4
+
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine, inspect
+from sqlalchemy.engine import make_url
+from werkzeug.serving import make_server
+
+from backend.app import create_app
+from backend.extensions import db
+from backend.task3a_import import SCHEMA_REVISION, check_address, populate
+
+ROOT = Path(__file__).resolve().parents[1]
+DATABASE_URL = os.environ.get("RUNEMIND_TASK3A_BROWSER_DATABASE_URL")
+INBOX = os.environ.get("RUNEMIND_BROWSER_MAILPIT")
+PASSWORD = "PilotBrowserFixture123!"
+
+
+@unittest.skipUnless(DATABASE_URL and INBOX, "set the isolated Task 3A browser database and Mailpit inbox")
+class Task3ABrowserTests(unittest.TestCase):
+    def test_imported_pilot_journey(self):
+        from playwright.sync_api import expect, sync_playwright
+
+        url = make_url(DATABASE_URL)
+        target = url.database
+        check_address(url, target)
+        inbox_url = urlsplit(INBOX)
+        self.assertEqual(inbox_url.scheme, "http")
+        self.assertIn(inbox_url.hostname, ("127.0.0.1", "localhost", "::1"))
+        engine = create_engine(url, hide_parameters=True)
+        self.addCleanup(engine.dispose)
+        with engine.begin() as connection:
+            self.assertEqual(connection.exec_driver_sql("SELECT current_database()").scalar_one(), target)
+            self.assertEqual(inspect(connection).get_table_names(), [])
+            config = Config(str(ROOT / "alembic.ini"))
+            config.attributes["connection"] = connection
+            command.upgrade(config, SCHEMA_REVISION)
+
+        pilot = ROOT / "tests/fixtures/task3a-pilot.json"
+        report = populate(engine, target, pilot, hashlib.sha256(pilot.read_bytes()).hexdigest())
+        self.assertEqual((report["equipment"], report["boss_encounters"], report["records_written"]), (14, 2, 16))
+        logger = logging.getLogger("werkzeug")
+        self.addCleanup(logger.setLevel, logger.level)
+        logger.setLevel(logging.ERROR)
+        app = create_app({
+            "SECRET_KEY": "pilot-browser-fixture-key", "SQLALCHEMY_DATABASE_URI": url,
+            "CREATE_TEST_SCHEMA": False, "SESSION_COOKIE_SECURE": False,
+            "MAIL_MODE": "smtp", "SMTP_HOST": "127.0.0.1", "SMTP_PORT": 1025, "SMTP_SECURITY": "local",
+            "SMTP_FROM": "runemind@example.invalid", "SMTP_USERNAME": None, "SMTP_PASSWORD": None,
+            "EQUIPMENT_ENABLED": True, "EQUIPMENT_PREVIEW_ENABLED": False, "CATALOG_TEST_FIXTURES": True,
+        })
+        server = make_server("127.0.0.1", 0, app, threaded=True)
+        worker = Thread(target=server.serve_forever, daemon=True)
+        root = f"http://127.0.0.1:{server.server_port}"
+        app.config["PUBLIC_BASE_URL"] = root
+        worker.start()
+
+        def cleanup():
+            server.shutdown()
+            worker.join()
+            server.server_close()
+            with app.app_context():
+                db.engine.dispose()
+
+        self.addCleanup(cleanup)
+
+        def verification_code(email):
+            deadline = time.monotonic() + 12
+            while time.monotonic() < deadline:
+                with urlopen(f"{INBOX}/api/v1/messages", timeout=3) as response:
+                    messages = json.load(response).get("messages") or []
+                for message in messages:
+                    if "verification code" in message["Subject"] and any(x["Address"] == email for x in message["To"]):
+                        with urlopen(f"{INBOX}/api/v1/message/{message['ID']}", timeout=3) as response:
+                            match = re.search(r"code is ([0-9]{6})", json.load(response)["Text"])
+                        self.assertIsNotNone(match)
+                        return match[1]
+                time.sleep(0.2)
+            self.fail("No synthetic verification email was delivered.")
+
+        def login(page, username):
+            page.goto(root + "/login")
+            page.locator("#username").fill(username)
+            page.locator("#password").fill(PASSWORD)
+            page.get_by_role("button", name="Sign in", exact=True).click()
+            expect(page).to_have_url(root + "/dashboard")
+
+        def register(page):
+            username = f"Pilot-{uuid4().hex[:8]}"
+            email = f"{username.lower()}@example.invalid"
+            page.goto(root + "/register")
+            page.locator("#username").fill(username)
+            page.locator("#email").fill(email)
+            page.locator("#password").fill(PASSWORD)
+            page.locator("#confirm-password").fill(PASSWORD)
+            page.get_by_role("button", name="Register", exact=True).click()
+            expect(page).to_have_url(root + "/verify-email")
+            page.locator("#code").fill(verification_code(email))
+            page.get_by_role("button", name="Verify email").click()
+            page.get_by_role("link", name="Continue to sign in").click()
+            login(page, username)
+            return username
+
+        def csrf(page):
+            return {"X-CSRF-Token": page.locator('meta[name="csrf-token"]').get_attribute("content")}
+
+        with sync_playwright() as pw:
+            channel = os.environ.get("RUNEMIND_BROWSER_CHANNEL")
+            browser = pw.chromium.launch(**({"channel": channel} if channel else {}))
+            owner = browser.new_page()
+            username = register(owner)
+            owner.goto(root + "/characters/new")
+            owner.locator("#name").fill("Pilot samurai")
+            owner.locator("#starting-class").select_option("Samurai")
+            owner.get_by_role("button", name="Use starting stats").click()
+            owner.locator(".creation-actions").get_by_role("button", name="Create character").click()
+            expect(owner.locator("#save-feedback")).to_contain_text("saved")
+            owner.goto(root + "/characters")
+            owner.locator("#character-detail").get_by_role("button", name="Set active").click()
+            expect(owner.locator("#activation-message")).to_contain_text("updated")
+            owner.goto(root + "/equipment")
+            owner.locator("[data-open-build]").click()
+            owner.locator("#build-name").fill("Pilot loadout")
+            owner.get_by_role("button", name="Create build").click()
+            expect(owner.get_by_role("heading", name="Pilot loadout")).to_be_visible()
+            build = owner.url
+
+            owner.locator("#right_1").get_by_role("link").click()
+            owner.get_by_role("searchbox", name="Search items").fill("Copper")
+            owner.get_by_label("Category").select_option("weapon")
+            owner.get_by_label("Reinforcement").select_option("standard")
+            owner.get_by_role("button", name="Search", exact=True).click()
+            expect(owner.locator(".catalog-item")).to_have_count(1)
+            item_id = owner.locator(".catalog-item input[name=item_id]").input_value()
+            owner.get_by_role("button", name="Equip Fictional Copper Blade", exact=True).click()
+            slot = owner.locator("#right_1")
+            slot.get_by_text("Item details", exact=True).click()
+            expect(slot.get_by_text("Strength 12 / 18 required")).to_be_visible()
+            expect(owner.locator(".load-band")).to_have_text("Light")
+            expect(owner.locator(".build-analysis")).to_contain_text("12 / 50")
+            expect(owner.locator(".build-analysis")).to_contain_text(re.compile(r"24(?:\.0+)?%"))
+            upgrade = slot.locator("input[name=upgrade_level]")
+            upgrade.fill("25")
+            slot.get_by_role("button", name="Save upgrade").click()
+            expect(upgrade).to_have_value("25")
+            self.assertEqual(owner.request.post(build + "/slots/right_1", headers=csrf(owner),
+                                               form={"action": "upgrade", "upgrade_level": "26"}).status, 400)
+            self.assertEqual(owner.request.post(build + "/slots/head", headers=csrf(owner),
+                                               form={"item_id": item_id}).status, 400)
+            owner.reload()
+            expect(upgrade).to_have_value("25")
+
+            owner.locator("#head").get_by_role("link").click()
+            expect(owner.get_by_role("button", name="Equip Fictional Copper Blade", exact=True)).to_have_count(0)
+            owner.get_by_role("searchbox", name="Search items").fill("Felt")
+            owner.get_by_role("button", name="Search", exact=True).click()
+            expect(owner.locator(".catalog-item")).to_have_count(1)
+            owner.get_by_role("button", name="Equip Fictional Felt Hood", exact=True).click()
+            expect(owner.locator("#head")).to_contain_text("Fictional Felt Hood")
+
+            other = browser.new_page()
+            register(other)
+            self.assertEqual(other.request.get(build).status, 404)
+            self.assertEqual(other.request.post(build + "/slots/right_1", headers=csrf(other),
+                                               form={"action": "remove"}).status, 404)
+            # A new browser context and login must re-read the saved build.
+            owner.close()
+            owner = browser.new_page()
+            login(owner, username)
+            owner.goto(build)
+            expect(owner.locator("#right_1")).to_contain_text("Fictional Copper Blade")
+            expect(owner.locator("#right_1 input[name=upgrade_level]")).to_have_value("25")
+            expect(owner.locator("#head")).to_contain_text("Fictional Felt Hood")
+            if screenshots := os.environ.get("RUNEMIND_BROWSER_SCREENSHOTS"):
+                destination = Path(screenshots)
+                destination.mkdir(parents=True, exist_ok=True)
+                owner.screenshot(path=destination / "task3a-imported-pilot.png", full_page=True)
+            browser.close()
