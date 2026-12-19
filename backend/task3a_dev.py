@@ -26,11 +26,18 @@ PREFERRED_PORTS = (5000, 8025, 1025)
 PILOT = PROJECT_ROOT / "tests/fixtures/task3a-pilot.json"
 
 
+def task_for_target(target):
+    for task in ("3b", "4"):
+        if (target or "").startswith(f"runemind_test_task{task}_"):
+            return task
+    return "3a"
+
+
 def verify_catalog(url, target):
     """Check the existing pilot using a read-only connection; never migrate it."""
-    task = "3b" if (target or "").startswith("runemind_test_task3b_") else "3a"
+    task = task_for_target(target)
     check_address(url, target, task=task)
-    pilot = PILOT if task == "3a" else PROJECT_ROOT / "tests/fixtures/task3b-pilot.json"
+    pilot = PILOT if task == "3a" else PROJECT_ROOT / f"tests/fixtures/task{task}-pilot.json"
     source, rows, digest = read_pilot(pilot, hashlib.sha256(pilot.read_bytes()).hexdigest(), task=task)
     engine = create_engine(url, hide_parameters=True)
     try:
@@ -111,7 +118,7 @@ def mailpit_service(binary, web, smtp):
 
 
 def development_app(url, app_port, smtp_port):
-    task = "3b" if (url.database or "").startswith("runemind_test_task3b_") else "3a"
+    task = task_for_target(url.database)
     check_address(url, url.database, task=task)
     return create_app({
         "SQLALCHEMY_DATABASE_URI": url,
@@ -135,7 +142,7 @@ def development_app(url, app_port, smtp_port):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database", required=True, help="Existing runemind_test_task3a_* or runemind_test_task3b_* database")
+    parser.add_argument("--database", required=True, help="Existing fictional Task 3A, 3B or 4 database")
     parser.add_argument("--mailpit", help="Path to the Mailpit executable")
     args = parser.parse_args()
     url = get_database_url().set(database=args.database)
