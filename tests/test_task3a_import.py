@@ -14,7 +14,7 @@ from sqlalchemy import create_engine, inspect
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 
-from backend.import_equipment import write_catalog
+from backend.import_equipment import read_catalog, write_catalog
 from backend.task3a_import import (
     SCHEMA_REVISION,
     check_address,
@@ -27,6 +27,48 @@ ROOT = Path(__file__).resolve().parents[1]
 PILOT = ROOT / "tests" / "fixtures" / "task3a-pilot.json"
 DIGEST = hashlib.sha256(PILOT.read_bytes()).hexdigest()
 DATABASE_URL = os.environ.get("RUNEMIND_TASK3A_DATABASE_URL")
+
+
+def modified_pilot(path, change):
+    data = json.loads(PILOT.read_bytes())
+    change(data["items"])
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def replace_with_reference(items):
+    items[0].update(category="reference", stats={})
+    items[0].pop("reinforcement")
+
+
+INVALID_PILOTS = {
+    "missing weapon stats": lambda items: items[0].pop("stats"),
+    "empty weapon stats": lambda items: items[0].update(stats={}),
+    "missing weapon damage": lambda items: items[0]["stats"].pop("base_damage"),
+    "missing weapon requirements": lambda items: items[0]["stats"].pop("requirements"),
+    "empty weapon requirements": lambda items: items[0]["stats"].update(requirements={}),
+    "missing shield weight": lambda items: items[3]["stats"].pop("weight"),
+    "missing armor weight": lambda items: items[6]["stats"].pop("weight"),
+    "missing armor defenses": lambda items: items[6]["stats"].pop("defenses"),
+    "missing catalyst scaling": lambda items: items[4]["stats"].pop("scaling"),
+    "missing talisman effect": lambda items: items[10]["stats"].pop("effect"),
+    "reference instead of equipment": replace_with_reference,
+    "missing boss stats": lambda items: items[14].pop("stats"),
+    "missing boss negation": lambda items: items[14]["stats"].pop("damage_negation"),
+    "missing boss response": lambda items: items[14]["stats"].pop("status_response"),
+    "empty boss response": lambda items: items[14]["stats"].update(status_response={}),
+    "invalid boss response": lambda items: items[14]["stats"].update(status_response={"blood_loss": "unknown"}),
+    "invalid boss negation": lambda items: items[14]["stats"].update(damage_negation={"physical": 101}),
+    "missing reinforcement": lambda items: items[0].pop("reinforcement"),
+    "incorrect reinforcement": lambda items: items[0].update(reinforcement="somber"),
+    "armor reinforcement": lambda items: items[6].update(reinforcement="standard"),
+    "missing max": lambda items: items[0]["stats"].pop("upgrade_max"),
+    "standard max 26": lambda items: items[0]["stats"].update(upgrade_max=26),
+    "somber max 11": lambda items: items[1]["stats"].update(upgrade_max=11),
+    "standard max zero": lambda items: items[0]["stats"].update(upgrade_max=0),
+    "somber max boolean": lambda items: items[1]["stats"].update(upgrade_max=True),
+    "nonreinforceable max": lambda items: items[3]["stats"].update(upgrade_max=0),
+}
 
 
 class Task3AManifestTests(unittest.TestCase):
@@ -58,6 +100,40 @@ class Task3AManifestTests(unittest.TestCase):
                     path.write_text(json.dumps(data), encoding="utf-8")
                     read_pilot(path, hashlib.sha256(path.read_bytes()).hexdigest())
 
+    def test_pilot_rejects_incomplete_semantics_with_matching_digests(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "altered.json"
+            for name, change in INVALID_PILOTS.items():
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    read_pilot(path, modified_pilot(path, change))
+
+    def test_explicit_zero_values_and_optional_fields(self):
+        def zero_values(items):
+            items[0]["stats"].update(weight=0, requirements={"strength": 0}, base_damage={"physical": 0})
+            items[6]["stats"].update(defenses={"physical": 0, "poise": 0})
+            items[10]["stats"].update(load_neutral=False)
+            items[14]["stats"].update(damage_negation={"physical": 0})
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "zeros.json"
+            _, rows, _ = read_pilot(path, modified_pilot(path, zero_values))
+        self.assertEqual(rows[0]["stats"]["weight"], 0)
+        self.assertEqual(rows[0]["stats"]["requirements"], {"strength": 0})
+        self.assertEqual(rows[0]["stats"]["base_damage"], {"physical": 0})
+        self.assertEqual(rows[6]["stats"]["defenses"], {"physical": 0, "poise": 0})
+        self.assertIs(rows[10]["stats"]["load_neutral"], False)
+        self.assertNotIn("load_neutral", rows[11]["stats"])
+        self.assertEqual(rows[14]["stats"]["damage_negation"], {"physical": 0})
+
+    def test_generic_catalog_retains_sparse_stat_support(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "sparse.json"
+            for name in ("missing weapon stats", "reference instead of equipment"):
+                with self.subTest(name=name):
+                    _, rows, _ = read_catalog(path, modified_pilot(path, INVALID_PILOTS[name]), fixture=True)
+                    self.assertEqual(len(rows), 16)
+                    self.assertNotIn("weight", rows[0]["stats"])
+
 
 @unittest.skipUnless(DATABASE_URL, "set RUNEMIND_TASK3A_DATABASE_URL to run Task 3A integration")
 class Task3ATransactionTests(unittest.TestCase):
@@ -83,7 +159,8 @@ class Task3ATransactionTests(unittest.TestCase):
             connection.exec_driver_sql("INSERT INTO builds (character_id,position,name) VALUES (1,1,'Saved build')")
 
         def state():
-            tables = ("item_categories", "equipment_slot_categories", "catalog_sources", "catalog_items", "builds")
+            tables = ("item_categories", "equipment_slot_categories", "catalog_sources", "catalog_items",
+                      "users", "characters", "builds", "equipment_assignments")
             with engine.connect() as connection:
                 return {
                     table: list(connection.exec_driver_sql(
@@ -103,6 +180,17 @@ class Task3ATransactionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             populate(engine, target, PILOT, "0" * 64)
         self.assertEqual(state(), imported)
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "invalid.json"
+            for name, change in INVALID_PILOTS.items():
+                with self.subTest(name=name):
+                    digest = modified_pilot(path, change)
+                    with patch.object(engine, "begin", wraps=engine.begin) as begin:
+                        with self.assertRaises(ValueError):
+                            populate(engine, target, path, digest)
+                        begin.assert_not_called()
+                    self.assertEqual(state(), imported)
 
         def fail_after_write(connection, snapshot, *, fixture):
             write_catalog(connection, snapshot, fixture=fixture)
