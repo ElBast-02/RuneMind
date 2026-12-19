@@ -1,56 +1,17 @@
 """Evaluate only the build facts supported by the reviewed snapshot."""
 
-from decimal import Decimal
-
 from ..models.equipment import DAMAGE_TYPES, SLOTS, STAT_KEYS, STATUS_TYPES
+from .equipment_facts import equipment_load, requirements_for, upgrade_valid
+from .recommendations import boss_problem, rank_replacements, scaling_mismatch
 
 
 SLOT_LABELS = {slot: label for group in SLOTS.values() for slot, (label, _) in group.items()}
 
 
-def requirements_for(item, character):
-    requirements = item.stats.get("requirements")
-    if requirements is None:
-        return None
-    return [(name.title(), getattr(character, name), minimum)
-            for name, minimum in requirements.items()
-            if name in STAT_KEYS and getattr(character, name) < minimum]
-
-
-def upgrade_valid(item, level):
-    if level is None:
-        return True
-    maximum = item.stats.get("upgrade_max")
-    return (item.category in {"weapon", "shield", "catalyst"}
-            and getattr(item, "reinforcement", None) != "none"
-            and type(maximum) is int and 0 <= maximum <= 255
-            and type(level) is int and 0 <= level <= maximum)
-
-
-def equipment_load(character, assigned, visible_sources):
-    items = list(assigned.values())
-    if any(item.source_revision not in visible_sources or "weight" not in item.stats for item in items):
-        return {"reason": "Weight is unavailable for at least one equipped item."}
-    weight = sum((Decimal(str(item.stats["weight"])) for item in items), Decimal(0))
-    if any(item.category == "talisman" and item.stats.get("load_neutral") is not True for item in items):
-        return {"weight": weight, "reason": "A talisman's capacity modifier is unknown or unsupported."}
-    revisions = {item.source_revision for item in items} or set(visible_sources)
-    if len(revisions) != 1:
-        return {"weight": weight, "reason": "A single matching equipment-load curve is unavailable."}
-    source = visible_sources[next(iter(revisions))]
-    capacity = source.provenance.get("endurance_capacity", {}).get(str(character.endurance))
-    if capacity is None:
-        return {"weight": weight, "reason": "No verified capacity for this Endurance value."}
-    capacity = Decimal(str(capacity))
-    ratio = weight / capacity * 100
-    band = next((name for cutoff, name in ((30, "Light"), (70, "Medium"), (100, "Heavy"))
-                 if weight * 100 < capacity * cutoff), "Overloaded")
-    return {"weight": weight, "capacity": capacity, "ratio": ratio.quantize(Decimal("0.001")), "band": band}
-
-
-def analyzed_build(character, assigned, sources, alternatives=()):
+def analyzed_build(character, assigned, sources, alternatives=(), *, levels=None, focus=None):
     """Derive observations and reviewable options from saved data without writing to the build."""
     positives, limits, missing, tips = [], [], [], []
+    levels = levels or {}
     load = equipment_load(character, assigned, sources)
     burdened = load.get("band") in {"Heavy", "Overloaded"}
     if not assigned:
@@ -78,6 +39,12 @@ def analyzed_build(character, assigned, sources, alternatives=()):
             limits.append(f"{item.name}: unmet base requirements ({details}).")
         elif hand:
             positives.append(f"{item.name}: saved base attributes meet recorded requirements.")
+        level = levels.get(slot)
+        invalid_upgrade = not upgrade_valid(item, level)
+        if invalid_upgrade:
+            limits.append(f"{item.name}: saved +{level} upgrade is unsupported by the recorded limit.")
+        elif level is not None:
+            missing.append(f"{item.name}: saved +{level}; ranking uses recorded base properties.")
 
         damage = [kind.title() for kind in DAMAGE_TYPES if item.stats.get("base_damage", {}).get(kind, 0) > 0]
         if damage:
@@ -101,39 +68,37 @@ def analyzed_build(character, assigned, sources, alternatives=()):
                 positives.append(f"{item.name}: recorded defensive values {', '.join(recorded)}.")
 
         weight = item.stats.get("weight")
-        if requirements or (burdened and weight is not None and weight > 0):
+        load_problem = burdened and weight is not None and weight > 0
+        mismatch = scaling_mismatch(character, item, focus) if hand else None
+        if mismatch:
+            limits.append(f"{item.name}: recorded scaling favors another attribute over {mismatch.title()}.")
+        if requirements or load_problem or invalid_upgrade or mismatch:
             reasons = []
             if requirements:
                 reasons.append("Review same-category items whose recorded requirements your base attributes meet.")
-            if burdened and weight is not None and weight > 0:
+            if load_problem:
                 reasons.append(f"This slot contributes {weight} to the load. Compare lighter options to reduce it.")
-            options = []
-            for candidate in alternatives:
-                if (candidate.id == item.id or candidate.category != item.category
-                        or candidate.source_revision != item.source_revision):
-                    continue
-                if hand and requirements_for(candidate, character) != []:
-                    continue
-                candidate_weight = candidate.stats.get("weight")
-                if burdened and weight is not None and (candidate_weight is None or candidate_weight >= weight):
-                    continue
-                options.append(candidate.name)
-                if len(options) == 3:
-                    break
-            tips.append({"slot": slot, "item": item.name, "reasons": reasons, "options": options})
+            if invalid_upgrade:
+                reasons.append("Review the saved upgrade before equipping or replacing this item.")
+            if mismatch:
+                reasons.append(f"Review alternatives with better scaling alignment for your {mismatch.title()} preference or attributes.")
+            options = rank_replacements(character, assigned, sources, alternatives, slot,
+                                        load_problem=load_problem, scaling_problem=bool(mismatch), focus=focus, level=level)
+            tips.append({"slot": slot, "item": item.name, "reasons": reasons, "recommendations": options})
 
     return {"strengths": positives, "limitations": limits, "missing": missing, "tips": tips, "load": load}
 
 
-def boss_comparison(character, assigned, boss, sources):
+def boss_comparison(character, assigned, boss, sources, alternatives=(), *, levels=None, focus=None):
     """Compare reviewable properties only within the boss's catalog revision."""
     if boss.source_revision not in sources:
-        return {"advantages": [], "risks": [], "missing": ["The boss profile is unavailable."]}
+        return {"advantages": [], "risks": [], "missing": ["The boss profile is unavailable."], "tips": []}
     damage_negation = boss.stats.get("damage_negation", {})
     status_response = boss.stats.get("status_response", {})
-    advantages, risks, missing = [], [], []
-    if not assigned:
-        missing.append("Equip an armament to compare this build.")
+    advantages, risks, missing, tips = [], [], [], []
+    levels = levels or {}
+    if not any(slot.startswith(("right_", "left_")) for slot in assigned):
+        missing.append("Equip an armament to compare damage types and status buildup. Armor alone cannot establish an offensive matchup.")
     for slot, name in SLOT_LABELS.items():
         item = assigned.get(slot)
         if item is None or not slot.startswith(("right_", "left_")):
@@ -173,5 +138,10 @@ def boss_comparison(character, assigned, boss, sources):
                 advantages.append(f"{item.name}: {boss.name} is recorded as susceptible to {label}.")
             else:
                 missing.append(f"{boss.name}: response to {label} is unavailable.")
+        if boss_problem(item, boss):
+            tips.append({"slot": slot, "item": item.name,
+                         "reasons": ["Review compatible alternatives for the recorded boss resistance or immunity."],
+                         "recommendations": rank_replacements(character, assigned, sources, alternatives, slot,
+                                                              boss=boss, focus=focus, level=levels.get(slot))})
     return {"advantages": list(dict.fromkeys(advantages)), "risks": list(dict.fromkeys(risks)),
-            "missing": list(dict.fromkeys(missing))}
+            "missing": list(dict.fromkeys(missing)), "tips": tips}

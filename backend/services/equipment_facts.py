@@ -1,0 +1,45 @@
+"""Read-only shared equipment compatibility and load calculations."""
+
+from decimal import Decimal
+
+from ..models.equipment import STAT_KEYS
+
+
+def requirements_for(item, character):
+    requirements = item.stats.get("requirements")
+    if requirements is None:
+        return None
+    return [(name.title(), getattr(character, name), minimum)
+            for name, minimum in requirements.items()
+            if name in STAT_KEYS and getattr(character, name) < minimum]
+
+
+def upgrade_valid(item, level):
+    if level is None:
+        return True
+    maximum = item.stats.get("upgrade_max")
+    return (item.category in {"weapon", "shield", "catalyst"}
+            and getattr(item, "reinforcement", None) != "none"
+            and type(maximum) is int and 0 <= maximum <= 255
+            and type(level) is int and 0 <= level <= maximum)
+
+
+def equipment_load(character, assigned, visible_sources):
+    items = list(assigned.values())
+    if any(item.source_revision not in visible_sources or item.stats.get("weight") is None for item in items):
+        return {"reason": "Weight is unavailable for at least one equipped item."}
+    weight = sum((Decimal(str(item.stats["weight"])) for item in items), Decimal(0))
+    if any(item.category == "talisman" and item.stats.get("load_neutral") is not True for item in items):
+        return {"weight": weight, "reason": "A talisman's capacity modifier is unknown or unsupported."}
+    revisions = {item.source_revision for item in items} or set(visible_sources)
+    if len(revisions) != 1:
+        return {"weight": weight, "reason": "A single matching equipment-load curve is unavailable."}
+    source = visible_sources[next(iter(revisions))]
+    capacity = source.provenance.get("endurance_capacity", {}).get(str(character.endurance))
+    if capacity is None:
+        return {"weight": weight, "reason": "No verified capacity for this Endurance value."}
+    capacity = Decimal(str(capacity))
+    ratio = weight / capacity * 100
+    band = next((name for cutoff, name in ((30, "Light"), (70, "Medium"), (100, "Heavy"))
+                 if weight * 100 < capacity * cutoff), "Overloaded")
+    return {"weight": weight, "capacity": capacity, "ratio": ratio.quantize(Decimal("0.001")), "band": band}
