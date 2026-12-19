@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+from backend.import_equipment import validate_stats
 from backend.services.equipment import analyzed_build, boss_comparison
 from backend.services.recommendations import rank_replacements, score_candidate
 from research.recommendation_evaluation import context, evaluate
@@ -15,6 +16,11 @@ FIXTURE = Path(__file__).parent / "fixtures/recommendation-evaluation.json"
 class RecommendationTests(unittest.TestCase):
     def setUp(self):
         self.fixture = json.loads(FIXTURE.read_bytes())
+
+    def test_evaluation_uses_valid_sparse_catalog_statistics(self):
+        for row in self.fixture["items"]:
+            with self.subTest(item=row["name"]):
+                self.assertTrue(validate_stats(row["stats"], row["category"]))
 
     def test_expected_scenarios_and_consistency(self):
         result = evaluate(repeats=1)

@@ -1099,9 +1099,6 @@
           "faith": 0,
           "arcane": 0
         },
-        "base_damage": {},
-        "scaling": {},
-        "status_buildup": {},
         "upgrade_max": 25
       }
     },
@@ -1112,7 +1109,6 @@
       "source_revision": "evaluation",
       "reinforcement": "standard",
       "stats": {
-        "weight": null,
         "requirements": {
           "strength": 0,
           "dexterity": 0,
@@ -1232,7 +1228,6 @@
       "reinforcement": "standard",
       "stats": {
         "weight": 8,
-        "requirements": null,
         "base_damage": {
           "physical": 120,
           "magic": 0,
@@ -1305,40 +1300,12 @@
       "name": "Fictional Wrong slot",
       "category": "head",
       "source_revision": "evaluation",
-      "reinforcement": "standard",
+      "reinforcement": null,
       "stats": {
         "weight": 8,
-        "requirements": {
-          "strength": 0,
-          "dexterity": 0,
-          "intelligence": 0,
-          "faith": 0,
-          "arcane": 0
-        },
-        "base_damage": {
-          "physical": 120,
-          "magic": 0,
-          "fire": 0,
-          "lightning": 0,
-          "holy": 0
-        },
-        "scaling": {
-          "strength": "-",
-          "dexterity": "-",
-          "intelligence": "-",
-          "faith": "-",
-          "arcane": "-"
-        },
-        "status_buildup": {
-          "poison": 0,
-          "scarlet_rot": 0,
-          "blood_loss": 0,
-          "frostbite": 0,
-          "sleep": 0,
-          "madness": 0,
-          "death_blight": 0
-        },
-        "upgrade_max": 25
+        "defenses": {
+          "physical": 0
+        }
       }
     },
     {
@@ -1387,40 +1354,9 @@
       "name": "Fictional Heavy armor",
       "category": "chest",
       "source_revision": "evaluation",
-      "reinforcement": "standard",
+      "reinforcement": null,
       "stats": {
         "weight": 40,
-        "requirements": {
-          "strength": 0,
-          "dexterity": 0,
-          "intelligence": 0,
-          "faith": 0,
-          "arcane": 0
-        },
-        "base_damage": {
-          "physical": 120,
-          "magic": 0,
-          "fire": 0,
-          "lightning": 0,
-          "holy": 0
-        },
-        "scaling": {
-          "strength": "-",
-          "dexterity": "-",
-          "intelligence": "-",
-          "faith": "-",
-          "arcane": "-"
-        },
-        "status_buildup": {
-          "poison": 0,
-          "scarlet_rot": 0,
-          "blood_loss": 0,
-          "frostbite": 0,
-          "sleep": 0,
-          "madness": 0,
-          "death_blight": 0
-        },
-        "upgrade_max": 25,
         "defenses": {
           "physical": 20
         }
@@ -1431,40 +1367,9 @@
       "name": "Fictional A light weak armor",
       "category": "chest",
       "source_revision": "evaluation",
-      "reinforcement": "standard",
+      "reinforcement": null,
       "stats": {
         "weight": 6,
-        "requirements": {
-          "strength": 0,
-          "dexterity": 0,
-          "intelligence": 0,
-          "faith": 0,
-          "arcane": 0
-        },
-        "base_damage": {
-          "physical": 120,
-          "magic": 0,
-          "fire": 0,
-          "lightning": 0,
-          "holy": 0
-        },
-        "scaling": {
-          "strength": "-",
-          "dexterity": "-",
-          "intelligence": "-",
-          "faith": "-",
-          "arcane": "-"
-        },
-        "status_buildup": {
-          "poison": 0,
-          "scarlet_rot": 0,
-          "blood_loss": 0,
-          "frostbite": 0,
-          "sleep": 0,
-          "madness": 0,
-          "death_blight": 0
-        },
-        "upgrade_max": 25,
         "defenses": {
           "physical": 1
         }
@@ -1475,40 +1380,9 @@
       "name": "Fictional Z balanced armor",
       "category": "chest",
       "source_revision": "evaluation",
-      "reinforcement": "standard",
+      "reinforcement": null,
       "stats": {
         "weight": 8,
-        "requirements": {
-          "strength": 0,
-          "dexterity": 0,
-          "intelligence": 0,
-          "faith": 0,
-          "arcane": 0
-        },
-        "base_damage": {
-          "physical": 120,
-          "magic": 0,
-          "fire": 0,
-          "lightning": 0,
-          "holy": 0
-        },
-        "scaling": {
-          "strength": "-",
-          "dexterity": "-",
-          "intelligence": "-",
-          "faith": "-",
-          "arcane": "-"
-        },
-        "status_buildup": {
-          "poison": 0,
-          "scarlet_rot": 0,
-          "blood_loss": 0,
-          "frostbite": 0,
-          "sleep": 0,
-          "madness": 0,
-          "death_blight": 0
-        },
-        "upgrade_max": 25,
         "defenses": {
           "physical": 35,
           "magic": 30,
