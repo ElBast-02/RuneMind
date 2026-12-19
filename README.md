@@ -125,6 +125,23 @@ Open the following pages:
 
 The dashboard and character management page require authentication.
 
+### Start the existing fictional Task 3A website and Mailpit
+
+For an already populated Task 3A database, run this from the project root in Windows CMD.
+Substitute the exact isolated database name and Mailpit executable path:
+
+```cmd
+python -m backend.task3a_dev --database runemind_test_task3a_example --mailpit "%USERPROFILE%\OneDrive\Desktop\Mailtip\mailpit.exe"
+```
+
+The launcher verifies the existing database name, migration revision and pinned fictional catalog
+on a read-only connection. It does not create, migrate or populate a database.
+It starts a dedicated loopback Mailpit and prints the actual website and inbox URLs.
+Preferred ports are 5000 (website), 8025 (inbox) and 1025 (SMTP).
+Unavailable ports are replaced with available loopback ports; existing services are left running.
+Press Ctrl+C to stop the launcher and its own Mailpit. Your isolated accounts and builds persist.
+Use the printed URLs when registering or signing in. The fictional Equipment functionality is enabled only in this instance.
+
 ## Authentication
 
 New accounts require a username, email, a matching password confirmation, and email verification. Passwords use 8–128 characters with uppercase, lowercase, a digit, and a special character. Sign in with your username or email after verification. Existing accounts can sign in with their current password and carry a separate legacy status because their email ownership was never verified.
