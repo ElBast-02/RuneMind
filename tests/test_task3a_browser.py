@@ -35,10 +35,10 @@ class Task3ABrowserTests(unittest.TestCase):
     populate = staticmethod(populate)
 
     def test_imported_pilot_journey(self):
-        from playwright.sync_api import expect, sync_playwright
-
         if not self.database_url or not INBOX:
             self.skipTest("set the isolated pilot browser database and Mailpit inbox")
+        from playwright.sync_api import expect, sync_playwright
+
         url = make_url(self.database_url)
         target = url.database
         check_address(url, target, task=self.task)
