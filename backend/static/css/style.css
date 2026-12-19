@@ -735,6 +735,16 @@ dialog::backdrop { background: #0b0405ca; }
 .equipment-notice { overflow-wrap: anywhere; }
 .analysis-section { margin-bottom: var(--equipment-gap); }
 .analysis-section li { overflow-wrap: anywhere; }
+.recommendation-group { margin-block: 1rem; min-width: 0; }
+.recommendation-list { display: grid; gap: .75rem; padding-inline-start: 1.25rem; }
+.recommendation-option { min-width: 0; padding: var(--space); border: 1px solid var(--border); }
+.recommendation-option h4 { color: var(--gold-bright); display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem; }
+.recommendation-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space); }
+.recommendation-comparison section { min-width: 0; border-inline-start: 1px solid var(--border); padding-inline-start: .65rem; }
+.recommendation-option .rm-button { max-width: 100%; white-space: normal; }
+@media (max-width: 620px) {
+    .recommendation-comparison { grid-template-columns: minmax(0, 1fr); }
+}
 .analysis-section .equipment-filter { margin-block: .85rem; }
 .analysis-findings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--equipment-gap); margin-block: .85rem; }
 .analysis-findings > section { border-left: 1px solid var(--border); padding-inline-start: .85rem; }

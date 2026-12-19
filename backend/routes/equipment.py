@@ -193,11 +193,12 @@ def analysis():
     if build is None and builds:
         build = builds[0]
     sources = visible_sources()
-    assigned = {} if build is None else {
-        assignment.slot: item for assignment, item in assigned_rows([build.id])
-    }
+    rows = [] if build is None else assigned_rows([build.id])
+    assigned = {assignment.slot: item for assignment, item in rows}
+    levels = {assignment.slot: assignment.upgrade_level for assignment, item in rows}
+    alternatives = candidate_items(sources, assigned)
     assessment = (None if build is None else
-                  analyzed_build(character, assigned, sources, candidate_items(sources, assigned)))
+                  analyzed_build(character, assigned, sources, alternatives, levels=levels, focus=build.focus))
     search = request.args.get("q", "").strip()[:80]
     boss_id = request.args.get("boss", type=int)
     boss_query = select(CatalogItem).join(CatalogSource).where(
@@ -217,7 +218,8 @@ def analysis():
         abort(404)
     bosses = db.paginate(boss_query.order_by(CatalogItem.name, CatalogItem.id), page=page,
                          per_page=24, error_out=False)
-    comparison = boss_comparison(character, assigned, boss, sources) if build is not None and boss else None
+    comparison = (boss_comparison(character, assigned, boss, sources, alternatives, levels=levels, focus=build.focus)
+                  if build is not None and boss else None)
     return render_template("gameplay-analysis.html", build=build, character=character, builds=builds,
                            assessment=assessment, boss=boss, bosses=bosses, comparison=comparison,
                            search=search, slot_labels=SLOT_LABELS,
