@@ -1,0 +1,137 @@
+# RuneMind recommendation engine
+
+The recommendation engine ranks recorded alternatives for an owned saved build. It runs
+as a pure read-only calculation. It shares the compatibility and load functions used
+by the build editor, while the Flask route enforces availability and ownership, collects
+visible catalog records and passes the current assignment and upgrade metadata.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[Owned build persisted in PostgreSQL] --> B[Private analysis route]
+    C[Visible catalog and selected boss] --> B
+    B --> D[Shared compatibility and load facts]
+    D --> E[Rank alternatives]
+    E --> F[Read-only score and comparison]
+    F --> G[Existing catalog picker]
+    G --> H[Explicit validated assignment POST]
+```
+
+No new database table or Alembic revision is necessary. Items already carry a source
+revision and typed statistics. The current build and proposed replacement are
+separate in memory; the engine never saves a recommendation. The user can inspect a
+catalog option before choosing whether to equip it.
+
+## Candidate eligibility and limitations
+
+Only same-category items from the current visible source revision are considered.
+The slot/category relationship and known talisman progression must permit the item.
+Hand equipment must have recorded requirements that the saved base attributes meet.
+When current load is known, the projected load must also be known. A replacement
+must reduce weight for a heavy or overloaded limitation. A newly overloaded
+build is excluded. A previously overloaded build can be improved but the remaining
+overload is explicitly reported. Unknown requirements exclude a candidate.
+
+The analysis identifies unmet requirements, heavy/overloaded load and saved upgrade
+levels outside the recorded limit. It also identifies a known weaker scaling value
+for an explicit focus (one of the five recognized attribute names), or the unique
+strongest saved attribute. Only a recorded comparison is used. A boss-specific
+alternative must improve the known damage or susceptible-status index and remove
+any shared immune status that caused the original limitation. The engine keeps the
+current category so suggestions cannot silently change the slot's equipment role.
+
+## Scoring
+
+Each component is bounded to [0, 1], and unknown evidence contributes zero.
+The weights are fixed by category/context rather than renormalized over available
+fields. Therefore omission cannot increase a component's share of the score.
+The score is the sum of component contributions, displayed on a 0–100 scale.
+
+| Component | General hand | Boss hand | Armor | Talisman |
+|---|---:|---:|---:|---:|
+| Load | 25 | 15 | 55 | 100 |
+| Scaling | 25 | 15 | — | — |
+| Damage | 30 | 40 | — | — |
+| Status | 10 | 20 | — | — |
+| Defense | 10 | 10 | 45 | — |
+
+- Load is `clamp(1 - projected_load_percentage / 100)` using the existing
+  capacity curve. Lower projected load receives greater headroom credit.
+- Scaling is the sum of normalized coefficient/grade times attribute weight divided
+  by the sum of all five attribute weights. A coefficient is divided by two and
+  bounded; grades S/A/B/C/D/E/- map to 1/.8/.6/.4/.2/.1/0. An explicit single
+  attribute focus doubles its weight. These are engineering heuristic conventions,
+  with no claim about the in-game attack rating formula.
+- General damage is `clamp(sum(recorded base attack channels) / 300)`. With a boss,
+  each known channel is weighted by `clamp((100 - negation) / 200)` before dividing
+  the sum by 300. The fixed denominator avoids increasing credit when a channel
+  is absent. This is a suitability index on base values.
+- Status is recorded buildup divided by 100, capped at one. For a boss, only
+  recorded susceptible channels contribute. Immune and unknown responses earn zero.
+- Defense is the average of the five normalized recorded guard/armor damage
+  channels, each divided by 100 and bounded. Missing channels contribute zero.
+  Talisman effects are displayed by the catalog and are not numerically scored.
+
+Upgrade metadata affects the limitation and the explicit trade-off narrative.
+The score compares base properties because complete reinforcement curves and
+scaling policies are still unavailable. Alternatives with lower caps disclose them.
+Ties prefer fewer missing-evidence warnings, then case-insensitive name and stable
+catalog ID. The output is capped at three recommendations per slot limitation group.
+
+### Worked fictional example
+
+The Task 4 browser fixture's Samurai has a saved +25 Copper Blade and head armor.
+Total weight is 14/50. The proposed Glass Blade reduces it to 8/50 or 16%.
+For the selected fictional boss, the contributions are:
+
+- Load: (1 − .16) × 15 = 12.60.
+- Scaling: (.60 × 15 / 52) × 15 ≈ 2.5962.
+- Damage: (150 × .475 / 300) × 40 = 9.50.
+- Status: (.80 × 20) = 16.00 because the recorded frost response is susceptible.
+- Defense: zero available credit.
+
+Total ≈ **40.70 / 100**. This is a ranking index, with base damage and an explicit
+trade-off that the proposed item has a +10 rather than +25 upgrade limit.
+
+## Pseudocode
+
+```text
+for each equipped slot with a recognized limitation:
+    find visible same-category and same-revision items
+    reject incompatible requirements, forbidden slots and unsafe projected load
+    reject alternatives that do not improve the identified load/scaling/boss issue
+    compute fixed weighted score from recorded facts
+    attach the current and projected values, evidence, benefits and uncertainty
+    order by score descending, missing-evidence count, name and ID
+    return the first three
+```
+
+Complexity is O(S × C log C) for S affected slots and C catalog candidates.
+The comparison preview computes a small in-memory projected loadout for each
+candidate. Real-world performance will need measurement once the catalog expands.
+
+## Evaluation and future ML
+
+Run `python -m research.recommendation_evaluation --output <private-results.json>`.
+The fictional corpus contains independently authored scenario intentions with explicit
+valid and relevant item identifiers. The evaluation compares the preceding alphabetical
+filter/order to the new ranker on the same presented candidate pools. For boss-only
+requests this is a counterfactual alphabetical ordering because the preceding
+interface did not provide boss-specific alternatives.
+
+Top-1 relevance is measured across scenarios that have a relevant item. Precision@3
+uses three as the denominator, even when fewer items are returned. Validity is the
+fraction of returned items in the scenario's declared valid set; coverage is the
+fraction of scenarios with any result. Abstention checks scenarios with no valid
+alternative. Reversed input tests deterministic ordering. Timings are local
+calculation times, independent of database or browser latency.
+
+For a future learning-to-rank model, collect independently reviewed pairwise
+preferences, user-chosen alternatives, build goals, and measured performance
+under known game patch and conditions. Encode requirements, weight, attributes,
+scaling, damage channels, effects and encounter characteristics with missing-value
+masks. Split by player/build family and encounter to avoid leakage. Measure ranking
+quality on held-out human judgments, preserve constraint filters, compare with this
+rule-based baseline and present evidence with the model output. The deterministic
+scores are features or a baseline, not ground-truth labels. No ML model is trained.
