@@ -144,7 +144,7 @@ class Task3ABrowserTests(unittest.TestCase):
             build = owner.url
 
             owner.locator("#right_1").get_by_role("link").click()
-            if self.task == "3b":
+            if self.task in {"3b", "4"}:
                 glass = owner.locator(".catalog-item").filter(has_text="Fictional Glass Blade")
                 expect(glass.get_by_text("Acquisition", exact=True)).to_be_visible()
                 expect(glass.locator("dl > div").filter(has_text="Acquisition")).to_contain_text("Unavailable")
@@ -153,7 +153,7 @@ class Task3ABrowserTests(unittest.TestCase):
             owner.get_by_label("Reinforcement").select_option("standard")
             owner.get_by_role("button", name="Search", exact=True).click()
             expect(owner.locator(".catalog-item")).to_have_count(1)
-            if self.task == "3b":
+            if self.task in {"3b", "4"}:
                 expect(owner.locator(".catalog-item")).to_contain_text("Fictional Workshop")
                 expect(owner.locator(".catalog-item")).to_contain_text("Synthetic test reward")
                 expect(owner.locator(".catalog-item")).to_contain_text("Dexterity 0")
@@ -243,7 +243,7 @@ class Task3ABrowserTests(unittest.TestCase):
             expect(owner.locator("#right_1")).to_contain_text("Fictional Copper Blade")
             expect(owner.locator("#right_1 input[name=upgrade_level]")).to_have_value("25")
             expect(owner.locator("#head")).to_contain_text("Fictional Felt Hood")
-            if self.task == "3b":
+            if self.task in {"3b", "4"}:
                 # Promote only the disposable browser fixture, via the existing
                 # audited command, to exercise the private analysis view.
                 owner_id = owner.request.get(root + "/api/profile").json()["user_id"]
@@ -257,6 +257,27 @@ class Task3ABrowserTests(unittest.TestCase):
                 expect(owner.get_by_text("Health", exact=True)).to_be_visible()
                 expect(owner.get_by_text("1000", exact=True)).to_be_visible()
                 self.assertEqual(other.request.get(root + "/equipment/analysis").status, 404)
+                if self.task == "4":
+                    boss_group = owner.locator(".recommendation-group").last
+                    expect(owner.get_by_role("heading", name="Boss-specific alternatives")).to_be_visible()
+                    expect(boss_group.locator(".recommendation-option").first).to_contain_text("Fictional Glass Blade")
+                    expect(boss_group.locator(".recommendation-option").first).to_contain_text("Recorded".lower(), ignore_case=True)
+                    option = boss_group.locator(".recommendation-option").first
+                    option.get_by_text("Score breakdown", exact=True).click()
+                    expect(option.get_by_text(re.compile(r"^Damage:"))).to_be_visible()
+                    for width in (360, 768, 1080, 1366, 1920):
+                        owner.set_viewport_size({"width": width, "height": 900})
+                        self.assertTrue(owner.evaluate("document.documentElement.scrollWidth <= innerWidth"), width)
+                        expect(option.get_by_role("link", name="Inspect alternative")).to_be_visible()
+                        if screenshots := os.environ.get("RUNEMIND_BROWSER_SCREENSHOTS"):
+                            destination = Path(screenshots)
+                            destination.mkdir(parents=True, exist_ok=True)
+                            option.screenshot(path=destination / f"task4-recommendation-{width}.png")
+                    option.get_by_role("link", name="Inspect alternative").click()
+                    expect(owner.locator(".catalog-item")).to_contain_text("Fictional Glass Blade")
+                    owner.goto(build)
+                    expect(owner.locator("#right_1")).to_contain_text("Fictional Copper Blade")
+                    expect(owner.locator("#right_1 input[name=upgrade_level]")).to_have_value("25")
                 result = app.test_cli_runner().invoke(args=["revoke-admin", username, "--expect-id", str(owner_id)])
                 self.assertEqual(result.exit_code, 0)
             if screenshots := os.environ.get("RUNEMIND_BROWSER_SCREENSHOTS"):

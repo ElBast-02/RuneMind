@@ -69,6 +69,7 @@ jobs:
       RUNEMIND_BROWSER_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_browser
       RUNEMIND_TASK3A_BROWSER_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task3a_browser
       RUNEMIND_TASK3B_BROWSER_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task3b_browser
+      RUNEMIND_TASK4_BROWSER_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task4_browser
       RUNEMIND_BROWSER_MAILPIT: http://127.0.0.1:8025
       RUNEMIND_BROWSER_SCREENSHOTS: browser-evidence
     steps:
@@ -103,6 +104,7 @@ jobs:
           docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_browser
           docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_task3a_browser
           docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_task3b_browser
+          docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_task4_browser
 
       - name: Install Chromium
         run: python -m playwright install --with-deps chromium
@@ -113,6 +115,7 @@ jobs:
           python tests/run_required_integration.py test_browser_milestone.py
           python tests/run_required_integration.py test_task3a_browser.py
           python tests/run_required_integration.py test_task3b_browser.py
+          python tests/run_required_integration.py test_task4_browser.py
 
       - name: Save browser evidence
         if: always()

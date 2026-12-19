@@ -1,0 +1,1985 @@
+{
+  "schema": 1,
+  "notes": "Fictional scenario labels manually defined by scenario intent before evaluation. IDs are offline evaluation keys only.",
+  "items": [
+    {
+      "id": 1,
+      "name": "Fictional Current demanding",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 12,
+        "requirements": {
+          "strength": 99,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 2,
+      "name": "Fictional A generic",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 3,
+      "name": "Fictional Z strength specialist",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "S",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 4,
+      "name": "Fictional Y strength specialist",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "A",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 5,
+      "name": "Fictional Z dexterity specialist",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "S",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 6,
+      "name": "Fictional Y dexterity specialist",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "A",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 7,
+      "name": "Fictional Z intelligence specialist",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "S",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 8,
+      "name": "Fictional Y intelligence specialist",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "A",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 9,
+      "name": "Fictional Z faith specialist",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "S",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 10,
+      "name": "Fictional Y faith specialist",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "A",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 11,
+      "name": "Fictional Z arcane specialist",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "S"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 12,
+      "name": "Fictional Y arcane specialist",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "A"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 13,
+      "name": "Fictional Y hybrid",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "A",
+          "dexterity": "A",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 14,
+      "name": "Fictional Z hybrid",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "B",
+          "dexterity": "B",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 15,
+      "name": "Fictional Heavy current",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 40,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 16,
+      "name": "Fictional Overloaded current",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 60,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 17,
+      "name": "Fictional A barely lighter",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 39,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 18,
+      "name": "Fictional A still overloaded",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 55,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 19,
+      "name": "Fictional Y light",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 10,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 20,
+      "name": "Fictional Z lightest",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 5,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 21,
+      "name": "Fictional Immune current",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 80,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 22,
+      "name": "Fictional A immune alternative",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 80,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 23,
+      "name": "Fictional Z magic alternative",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 0,
+          "magic": 180,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 100,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 24,
+      "name": "Fictional Y magic alternative",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 0,
+          "magic": 120,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 50,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 25,
+      "name": "Fictional resistive encounter",
+      "category": "boss",
+      "source_revision": "evaluation",
+      "stats": {
+        "damage_negation": {
+          "physical": 80,
+          "magic": -30
+        },
+        "status_response": {
+          "blood_loss": "immune",
+          "frostbite": "susceptible"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "Fictional A physical alternative",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 130,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 27,
+      "name": "Fictional Current resisted",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 28,
+      "name": "Fictional A sparse",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {},
+        "scaling": {},
+        "status_buildup": {},
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 29,
+      "name": "Fictional B missing weight",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": null,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 30,
+      "name": "Fictional Z complete",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 200,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "A",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 31,
+      "name": "Fictional Wrong requirement",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 99
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 32,
+      "name": "Fictional Unknown requirement",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": null,
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 33,
+      "name": "Fictional Other revision",
+      "category": "weapon",
+      "source_revision": "other",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 34,
+      "name": "Fictional Wrong slot",
+      "category": "head",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 35,
+      "name": "Fictional A newly overloaded",
+      "category": "weapon",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 65,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25
+      }
+    },
+    {
+      "id": 36,
+      "name": "Fictional Heavy armor",
+      "category": "chest",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 40,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25,
+        "defenses": {
+          "physical": 20
+        }
+      }
+    },
+    {
+      "id": 37,
+      "name": "Fictional A light weak armor",
+      "category": "chest",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 6,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25,
+        "defenses": {
+          "physical": 1
+        }
+      }
+    },
+    {
+      "id": 38,
+      "name": "Fictional Z balanced armor",
+      "category": "chest",
+      "source_revision": "evaluation",
+      "reinforcement": "standard",
+      "stats": {
+        "weight": 8,
+        "requirements": {
+          "strength": 0,
+          "dexterity": 0,
+          "intelligence": 0,
+          "faith": 0,
+          "arcane": 0
+        },
+        "base_damage": {
+          "physical": 120,
+          "magic": 0,
+          "fire": 0,
+          "lightning": 0,
+          "holy": 0
+        },
+        "scaling": {
+          "strength": "-",
+          "dexterity": "-",
+          "intelligence": "-",
+          "faith": "-",
+          "arcane": "-"
+        },
+        "status_buildup": {
+          "poison": 0,
+          "scarlet_rot": 0,
+          "blood_loss": 0,
+          "frostbite": 0,
+          "sleep": 0,
+          "madness": 0,
+          "death_blight": 0
+        },
+        "upgrade_max": 25,
+        "defenses": {
+          "physical": 35,
+          "magic": 30,
+          "fire": 30,
+          "lightning": 30,
+          "holy": 30
+        }
+      }
+    },
+    {
+      "id": 39,
+      "name": "Fictional frost-immune sentinel",
+      "category": "boss",
+      "source_revision": "evaluation",
+      "stats": {
+        "damage_negation": {
+          "magic": 70,
+          "physical": -20
+        },
+        "status_response": {
+          "frostbite": "immune",
+          "blood_loss": "susceptible"
+        }
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "strength-focused",
+      "attributes": {
+        "strength": 60
+      },
+      "focus": "strength",
+      "slot": "right_1",
+      "assigned": {
+        "right_1": 1
+      },
+      "candidates": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "relevant": [
+        3,
+        4
+      ],
+      "valid": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "name": "dexterity-focused",
+      "attributes": {
+        "dexterity": 60
+      },
+      "focus": "dexterity",
+      "slot": "right_1",
+      "assigned": {
+        "right_1": 1
+      },
+      "candidates": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "relevant": [
+        5,
+        6
+      ],
+      "valid": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "name": "intelligence-focused",
+      "attributes": {
+        "intelligence": 60
+      },
+      "focus": "intelligence",
+      "slot": "right_1",
+      "assigned": {
+        "right_1": 1
+      },
+      "candidates": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "relevant": [
+        7,
+        8
+      ],
+      "valid": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "name": "faith-focused",
+      "attributes": {
+        "faith": 60
+      },
+      "focus": "faith",
+      "slot": "right_1",
+      "assigned": {
+        "right_1": 1
+      },
+      "candidates": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "relevant": [
+        9,
+        10
+      ],
+      "valid": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "name": "arcane-focused",
+      "attributes": {
+        "arcane": 60
+      },
+      "focus": "arcane",
+      "slot": "right_1",
+      "assigned": {
+        "right_1": 1
+      },
+      "candidates": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "relevant": [
+        11,
+        12
+      ],
+      "valid": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "name": "hybrid",
+      "attributes": {
+        "strength": 45,
+        "dexterity": 45
+      },
+      "slot": "right_1",
+      "assigned": {
+        "right_1": 1
+      },
+      "candidates": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        13,
+        14
+      ],
+      "relevant": [
+        13,
+        14
+      ],
+      "valid": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        13,
+        14
+      ]
+    },
+    {
+      "name": "heavy",
+      "slot": "right_1",
+      "assigned": {
+        "right_1": 15
+      },
+      "candidates": [
+        17,
+        19,
+        20
+      ],
+      "relevant": [
+        19,
+        20
+      ],
+      "valid": [
+        17,
+        19,
+        20
+      ]
+    },
+    {
+      "name": "overloaded",
+      "slot": "right_1",
+      "assigned": {
+        "right_1": 16
+      },
+      "candidates": [
+        18,
+        19,
+        20
+      ],
+      "relevant": [
+        19,
+        20
+      ],
+      "valid": [
+        18,
+        19,
+        20
+      ]
+    },
+    {
+      "name": "boss-immunity",
+      "slot": "right_1",
+      "assigned": {
+        "right_1": 21
+      },
+      "candidates": [
+        22,
+        23,
+        24
+      ],
+      "boss": 25,
+      "relevant": [
+        23,
+        24
+      ],
+      "valid": [
+        23,
+        24
+      ]
+    },
+    {
+      "name": "boss-weakness",
+      "slot": "right_1",
+      "assigned": {
+        "right_1": 27
+      },
+      "candidates": [
+        26,
+        24,
+        23
+      ],
+      "boss": 25,
+      "relevant": [
+        23,
+        24
+      ],
+      "valid": [
+        26,
+        24,
+        23
+      ]
+    },
+    {
+      "name": "missing-data",
+      "slot": "right_1",
+      "assigned": {
+        "right_1": 1
+      },
+      "candidates": [
+        28,
+        29,
+        30
+      ],
+      "relevant": [
+        30
+      ],
+      "valid": [
+        28,
+        30
+      ]
+    },
+    {
+      "name": "no-suitable",
+      "slot": "right_1",
+      "assigned": {
+        "right_1": 1
+      },
+      "candidates": [
+        31,
+        32,
+        33,
+        34,
+        35,
+        1
+      ],
+      "relevant": [],
+      "valid": []
+    },
+    {
+      "name": "unmet-requirements",
+      "slot": "right_1",
+      "assigned": {
+        "right_1": 1
+      },
+      "candidates": [
+        31,
+        32,
+        2,
+        30
+      ],
+      "relevant": [
+        30,
+        2
+      ],
+      "valid": [
+        2,
+        30
+      ]
+    },
+    {
+      "name": "mixed-revision",
+      "slot": "right_1",
+      "assigned": {
+        "right_1": 1
+      },
+      "candidates": [
+        33,
+        34
+      ],
+      "relevant": [],
+      "valid": []
+    },
+    {
+      "name": "armor-weight-and-defense",
+      "slot": "chest",
+      "assigned": {
+        "chest": 36
+      },
+      "candidates": [
+        37,
+        38
+      ],
+      "relevant": [
+        38
+      ],
+      "valid": [
+        37,
+        38
+      ]
+    },
+    {
+      "name": "second-boss-frost-immunity",
+      "slot": "right_1",
+      "assigned": {
+        "right_1": 23
+      },
+      "candidates": [
+        26,
+        24,
+        21
+      ],
+      "boss": 39,
+      "relevant": [
+        21,
+        26
+      ],
+      "valid": [
+        21,
+        26
+      ]
+    },
+    {
+      "name": "boss-no-suitable",
+      "slot": "right_1",
+      "assigned": {
+        "right_1": 23
+      },
+      "candidates": [
+        24
+      ],
+      "boss": 39,
+      "relevant": [],
+      "valid": []
+    }
+  ]
+}
