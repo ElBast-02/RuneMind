@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter, defaultdict
 import hashlib
+from difflib import get_close_matches
 import json
 import math
 from pathlib import Path
@@ -10,8 +11,7 @@ import unicodedata
 from research.reconcile import CHANNELS, STATS, emit, read_table
 
 GROUPS = ("weapons", "shields", "armors", "talismans", "bosses", "classes")
-ARMOR_SLOTS = {"helm": "headEquip", "chest armor": "bodyEquip",
-               "gauntlets": "armEquip", "leg armor": "legEquip"}
+ARMOR_SLOTS = {"helm": "0", "chest armor": "1", "gauntlets": "2", "gauntlet": "2", "leg armor": "3"}
 FAN_COMMIT = "1d2626ceda5eb8c08997e345e303344a64edc106"
 FAN_SNAPSHOT_DATE = "2022-05-30"
 ATTRIBUTES = dict(zip(("Str", "Dex", "Int", "Fai", "Arc"), STATS.values(), strict=True))
@@ -103,7 +103,7 @@ def unique_match(group, source, candidates, types):
     elif group == "armors":
         slot = ARMOR_SLOTS.get(name_key(source.get("category")))
         if slot:
-            candidates = [r for r in candidates if r.get(slot) == "1"]
+            candidates = [r for r in candidates if r.get("protectorCategory") == slot]
     if len(candidates) > 1:
         weight_matches = [r for r in candidates if compare(source.get("weight"), r.get("weight"))["state"] == "agree"]
         if weight_matches:
@@ -200,6 +200,13 @@ def reconcile(data, params, pins):
                                 }
                     elif candidates:
                         record["state"] = "ambiguous"
+                    else:
+                        # Spelling and category inconsistencies remain review leads.
+                        record["alternate_label_leads"] = [
+                            {"label": candidate_key,
+                             "parameter_ids": [r["id"] for r in unique_match(group, source, indexes[group][candidate_key], types)]}
+                            for candidate_key in get_close_matches(key, indexes[group], n=3, cutoff=0.78)
+                        ]
                 elif group == "classes":
                     if key in class_ids:
                         row = classes[class_ids[key]]

@@ -27,6 +27,11 @@ class Task5ResearchTests(unittest.TestCase):
         self.assertEqual(unique_match("weapons", {"category": "Sword"},
                                       candidates, {3: "Sword"}), candidates)
 
+    def test_armor_category_is_distinct_from_cover_flags(self):
+        row = {"id": 1, "headEquip": "1", "bodyEquip": "0", "protectorCategory": "1"}
+        self.assertEqual(unique_match("armors", {"category": "Chest Armor"}, [row], {}), [row])
+        self.assertEqual(unique_match("armors", {"category": "Helm"}, [row], {}), [])
+
     def test_integer_armor_values_are_provisional(self):
         checked = equipment_fields("armors", {"dmgNegation": [{"name": "Phy", "amount": 7}]},
                                    {"neutralDamageCutRate": "0.926"})
