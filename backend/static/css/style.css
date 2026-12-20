@@ -849,3 +849,58 @@ dialog::backdrop { background: #0b0405ca; }
     .catalog-item-heading { align-items:flex-start; }
     .nav-icon { display:inline; }
 }
+
+/* Crimson build gallery and encounter comparisons */
+.dashboard-realm .dashboard-builds .frame.dashboard-build-card {
+    --scene:url("../images/build-adventurer.webp");
+    background:linear-gradient(180deg,#12090931,#10090855 30%,#100908f5 75%),var(--scene) center 26% / cover;
+    min-height:15rem; grid-template-rows:1fr auto auto auto; color:#fcf0d9;
+    box-shadow:inset 0 0 24px #100705bb;
+}
+.dashboard-build-card:nth-child(2) { --scene:url("../images/portrait-knight.webp"); }
+.dashboard-build-card:nth-child(3) { --scene:url("../images/portrait-mage.webp"); }
+.dashboard-build-card:hover,.dashboard-build-card:focus-visible { border-color:#f1c884; box-shadow:inset 0 0 25px #b7662544; }
+.build-number,.duel-label,.build-open { color:#efd39c; letter-spacing:.12em; font-size:.74rem; text-transform:uppercase; }
+.build-number { align-self:start; justify-self:start; background:#160909dc; padding:.28rem .5rem; border:1px solid #896338; }
+.dashboard-build-card strong { font:1.35rem var(--heading); text-shadow:0 1px 5px black; }
+.build-open { border-top:1px solid #ab814b77; padding-top:.55rem; margin-top:.35rem; }
+.fit-meter { width:100%; height:.55rem; margin-bottom:.8rem; }
+.fit-meter::-webkit-meter-optimum-value { background:linear-gradient(90deg,#8c3027,#ebc789); }
+.fit-meter::-moz-meter-bar { background:#d7ad64; }
+.recommendation-comparison section,.simulation-result {
+    padding:clamp(.7rem,1vw,1rem); background:linear-gradient(145deg,#33211899,#130e0dcc);
+    border:1px solid #745331; border-top:2px solid #d9ac68; overflow-wrap:anywhere;
+}
+.recommendation-comparison section + section,.simulation-result:nth-child(2) { border-top-color:#e68479; background:linear-gradient(145deg,#411817aa,#130e0dcc); }
+.recommendation-comparison .slot-art { float:right; margin:0 0 .5rem .5rem; }
+.recommendation-comparison h5 { color:#f1d5a3; font:1.2rem var(--heading); }
+.recommendation-option .rm-button { margin-block:.45rem; }
+.encounter-title { font:1.25rem var(--heading); color:#e9c384; border-bottom:1px solid #92693b; padding-bottom:.65rem; }
+.duel-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.65rem; margin-bottom:1rem; }
+.duel-grid .simulation-result { min-width:0; container-type:inline-size; }
+.duel-grid .simulation-result:nth-child(3) { border-top-color:#8acfc6; }
+.duel-grid .simulation-result:nth-child(4) { border-top-color:#b2adef; }
+.duel-delta { padding:.5rem; background:#100907a6; }
+.gain { color:#a8e3c3; }
+.loss { color:#ff9d92; }
+@container (max-width: 21rem) { .simulation-metrics { grid-template-columns:minmax(0,1fr); } }
+.simulation-form select,.simulation-form input,.simulation-form button { min-width:0; max-width:100%; }
+.simulation-results,.simulation-form { overflow-wrap:anywhere; }
+.build-list { container-type:inline-size; }
+.build-list .build-card-art.scene-2 { background-image:linear-gradient(90deg,transparent,#10090875),url("../images/portrait-knight.webp"); }
+.build-list .build-card-art.scene-3 { background-image:linear-gradient(90deg,transparent,#10090875),url("../images/portrait-mage.webp"); }
+.build-list .build-card-art.scene-4 { background-image:linear-gradient(90deg,transparent,#10090875),url("../images/portrait-faith.webp"); }
+.build-list .build-card-art.scene-5 { background-image:linear-gradient(90deg,transparent,#10090875),url("../images/build-adventurer.webp"); }
+.build-card-meta div { display:grid; align-content:start; gap:.25rem; }
+.build-card-meta strong.finding-positive { color:#c1e0a0; }
+.build-card-meta strong.finding-risk { color:#ffb0a0; }
+.build-list article.build-card { overflow-wrap:anywhere; }
+.build-list article.build-card:is(:hover,:focus-within) { border-color:#edc383; }
+@container (min-width: 54rem) {
+    .build-list article.build-card { grid-template-columns:16% minmax(0,1fr) minmax(0,2.55fr) auto; }
+    .build-card-meta.has-findings { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; font-size:.93rem; }
+    .build-card-meta.has-findings div + div { border-left:1px solid #785531; padding-left:.65rem; }
+}
+@container (max-width: 42rem) {
+    .build-list article.build-card { grid-template-columns:minmax(0,1fr); padding:.8rem; }
+}

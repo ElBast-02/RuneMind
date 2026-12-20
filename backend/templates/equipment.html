@@ -37,14 +37,14 @@
     <div class="build-list">
       {% for build, primary in builds %}
       <article class="frame build-card">
-        <div class="build-card-art{% if character.starting_class == 'Samurai' %} samurai{% endif %}" aria-hidden="true"></div>
+        <div class="build-card-art scene-{{ build.position }}{% if character.starting_class == 'Samurai' %} samurai{% endif %}" aria-hidden="true"></div>
         <div><h2><a href="{{ url_for('equipment.detail', build_id=build.id) }}">{{ build.name }}</a></h2><p>{{ build.focus or character.starting_class or 'Focus unspecified' }}{% if character.level is not none %} &middot; Level {{ character.level }}{% endif %}</p></div>
-        <div class="build-card-meta">
-          <strong>Primary hand</strong><span>{{ primary or 'Empty' }}</span>
+        <div class="build-card-meta{% if build.id in findings %} has-findings{% endif %}">
+          <div><strong>Primary hand</strong><span>{{ primary or 'Empty' }}</span></div>
           {% if build.id in findings %}
           {% set notes = findings[build.id] %}
-          <small class="finding-positive">{{ notes.strengths|first if notes.strengths else 'No verified strength to report.' }}</small>
-          <small class="finding-risk">{{ notes.limitations|first if notes.limitations else 'No limitation established by available data.' }}</small>
+          <div><strong class="finding-positive">Strength</strong><small>{{ notes.strengths|first if notes.strengths else 'No verified strength to report.' }}</small></div>
+          <div><strong class="finding-risk">Limitation</strong><small>{{ notes.limitations|first if notes.limitations else 'No limitation established by available data.' }}</small></div>
           {% endif %}
         </div>
         <a class="rm-button secondary-button" href="{{ url_for('equipment.detail', build_id=build.id) }}">Manage build</a>
