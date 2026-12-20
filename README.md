@@ -4,6 +4,14 @@ RuneMind is an Elden Ring companion website developed as a Computer Engineering 
 
 The goal is to help players manage their characters, plan builds, and improve their gameplay.
 
+## Academic references and provenance
+
+- [IEEE-style references](docs/references.md) and [BibTeX bibliography](docs/references.bib)
+- [Data provenance, sources, checksums and reproducibility](docs/data-provenance.md)
+- [Recommendation engine](docs/recommendation-engine.md) and [combat simulation](docs/combat-simulation.md)
+
+Maintain the reference and provenance registers when introducing new data, research or formula changes. Historical or community data requires independent permission review before activation or redistribution.
+
 ## Features
 
 ### User Authentication (Implemented)
