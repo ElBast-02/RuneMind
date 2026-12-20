@@ -27,7 +27,7 @@ PILOT = PROJECT_ROOT / "tests/fixtures/task3a-pilot.json"
 
 
 def task_for_target(target):
-    for task in ("3b", "4", "5"):
+    for task in ("3b", "4", "5", "5j"):
         if (target or "").startswith(f"runemind_test_task{task}_"):
             return task
     return "3a"
@@ -142,7 +142,7 @@ def development_app(url, app_port, smtp_port):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database", required=True, help="Existing fictional Task 3A, 3B or 4 database")
+    parser.add_argument("--database", required=True, help="Existing guarded fictional task database")
     parser.add_argument("--mailpit", help="Path to the Mailpit executable")
     args = parser.parse_args()
     url = get_database_url().set(database=args.database)
