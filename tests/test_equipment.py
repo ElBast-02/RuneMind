@@ -128,7 +128,7 @@ class EquipmentTests(AuthFixture, unittest.TestCase):
     def test_admin_preview_keeps_unreleased_routes_private_and_enforces_ownership(self):
         self.app.config.update(EQUIPMENT_ENABLED=False, EQUIPMENT_PREVIEW_ENABLED=True)
         self.login()
-        for route in ("/equipment", "/equipment/catalog", "/equipment/analysis"):
+        for route in ("/equipment", "/equipment/catalog", "/equipment/analysis", "/equipment/builds/1/simulation"):
             self.assertEqual(self.client.get(route).status_code, 404)
         dashboard = self.client.get("/dashboard").data
         self.assertIn(b"Coming soon", dashboard)
@@ -152,6 +152,7 @@ class EquipmentTests(AuthFixture, unittest.TestCase):
         self.assertIn(b"Administrator preview", self.client.get("/equipment/analysis").data)
         self.assertEqual(self.client.get(f"/equipment/analysis?build={foreign_id}").status_code, 404)
         self.assertEqual(self.client.get(f"/equipment/builds/{foreign_id}").status_code, 404)
+        self.assertEqual(self.client.get(f"/equipment/builds/{foreign_id}/simulation").status_code, 404)
         self.assertEqual(self.form(f"/equipment/builds/{foreign_id}", action="delete", confirm="yes").status_code, 404)
 
     def test_analysis_recomputes_and_boss_filters_respect_source_visibility(self):
@@ -191,6 +192,34 @@ class EquipmentTests(AuthFixture, unittest.TestCase):
         self.assertIn(b"None are available for this catalog", disabled)
         self.assertNotIn(b"Sword Fixture", disabled)
         self.assertEqual(self.client.get(f"/equipment/analysis?build=1&boss={boss_id}").status_code, 404)
+
+    def test_simulation_reads_only_owned_visible_records(self):
+        with self.app.app_context():
+            db.session.query(User).filter_by(username="Smith").one().role = "admin"
+            sword = db.session.get(CatalogItem, self.sword)
+            sword.stats = sword.stats | {"base_damage": {"physical": 100}}
+            boss = CatalogItem(category="boss", name="Synthetic encounter", game_id=22, source_revision="test",
+                               stats={"damage_negation": {"physical": 20}, "health": 200})
+            db.session.add(boss)
+            db.session.flush()
+            boss_id = boss.id
+            db.session.commit()
+        self.login()
+        self.form("/equipment/builds", name="Simulation fixture")
+        self.form("/equipment/builds/1/slots/right_1", item_id=self.sword)
+        path = f"/equipment/builds/1/simulation?boss={boss_id}"
+        response = self.client.get(path + "&run=1&trials=2&duration=5&hit_chance=1&regeneration=15.5")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Median DPS", response.data)
+        self.assertIn(b"combat-chart", response.data)
+        self.assertIn(b"Synthetic scenario", response.data)
+        self.assertIn(b"Invalid simulation parameters", self.client.get(path + "&run=1&interval=abc").data)
+        self.assertEqual(self.client.get(path + "&alternative=999999").status_code, 404)
+        with self.app.app_context():
+            assignment = db.session.get(EquipmentAssignment, (1, "right_1"))
+            self.assertEqual(assignment.item_id, self.sword)
+        self.app.config["CATALOG_TEST_FIXTURES"] = False
+        self.assertEqual(self.client.get(path).status_code, 404)
 
     def test_build_changes_are_audited_in_the_owners_account(self):
         self.login()

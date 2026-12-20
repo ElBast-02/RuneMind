@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Combat Simulation{% endblock %}
+{% block body_class %}realm-page character-realm equipment-realm{% endblock %}
+{% block content %}
+<main class="realm-layout simulation-layout" id="main">
+  <header class="equipment-heading">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('equipment.detail', build_id=build.id) }}">{{ build.name }}</a> / <a href="{{ url_for('equipment.analysis', build=build.id) }}">Build Analysis</a></nav>
+    <h1>Combat simulation</h1>
+    <p>{{ character.name }} &middot; {{ build.name }}</p>
+  </header>
+  <section class="frame content-panel simulation-notice">
+    <h2>Synthetic scenario</h2>
+    <p>Uses recorded base damage and target properties where available, with your explicit assumptions for timing, scaling, stamina, upgrades and status procs. Results are hypothetical and separate from recommendation scores. This is not an Elden Ring damage or win prediction.</p>
+  </section>
+  {% if not hands or not bosses %}
+    <p class="frame content-panel">Equip a hand item and select a matching reviewed boss profile before running a simulation.</p>
+  {% endif %}
+  {% if hands %}
+  <div class="simulation-workspace">
+    <section class="frame content-panel">
+      <h2>Scenario controls</h2>
+      <form method="get" class="simulation-form">
+        <label for="sim-slot">Saved hand slot</label>
+        <select id="sim-slot" name="slot">{% for key,item in hands.items() %}<option value="{{ key }}"{% if slot == key %} selected{% endif %}>{{ slot_labels[key] }} &middot; {{ item.name }}</option>{% endfor %}</select>
+        <button class="rm-button secondary-button" type="submit" name="choose" value="1" formnovalidate>Change slot</button>
+        {% if bosses %}
+        <label for="sim-boss">Target encounter</label><select id="sim-boss" name="boss" required>{% for item in bosses %}<option value="{{ item.id }}"{% if boss == item %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
+        {% endif %}
+        <label for="sim-alt">Recommended alternative</label><select id="sim-alt" name="alternative"><option value="">Current only</option>{% for item in options %}<option value="{{ item.id }}"{% if alternative == item %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
+        {% if current %}<p class="equipment-note">Saved upgrade level and letter grades are not converted to attack power automatically.</p>
+        {% if current_requirements is none %}<p class="equipment-note">Current item requirements are unavailable.</p>{% elif current_requirements %}<p class="status-error">Saved base attributes do not meet all recorded requirements. A hypothetical scenario does not establish usable damage.</p>{% endif %}{% endif %}
+        <fieldset class="simulation-fields">
+          <legend>Timing and stamina (synthetic inputs)</legend>
+          {% for key,label,min,max,step in (
+            ('duration','Duration (seconds)',1,180,1), ('trials','Trials',1,40,1), ('seed','Random seed',0,2147483647,1),
+            ('interval','Attack interval (s)',0.1,10,0.1), ('opening','Attack opening (s)',0.1,60,0.1),
+            ('recovery','Recovery (s)',0,60,0.1), ('stamina','Stamina capacity',1,1000,1),
+            ('stamina_cost','Cost per attack',0,1000,1), ('regeneration','Regeneration / s',0,1000,0.1),
+            ('hit_chance','Hit probability',0,1,0.01)) %}
+          <label>{{ label }}<input type="number" name="{{ key }}" value="{{ scenario|attr(key) }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" required></label>
+          {% endfor %}
+        </fieldset>
+        <fieldset class="simulation-fields">
+          <legend>Damage adjustments (synthetic inputs)</legend>
+          <label>Current scaling bonus fraction<input type="number" name="scaling_bonus" min="0" max="10" step="0.01" value="{{ scenario.scaling_bonus }}" required></label>
+          <label>Current upgrade multiplier<input type="number" name="upgrade_multiplier" min="0.1" max="10" step="0.01" value="{{ scenario.upgrade_multiplier }}" required></label>
+          <label>Alternative scaling bonus fraction<input type="number" name="alternative_scaling_bonus" min="0" max="10" step="0.01" value="{{ alternative_scenario.scaling_bonus }}" required></label>
+          <label>Alternative upgrade multiplier<input type="number" name="alternative_upgrade_multiplier" min="0.1" max="10" step="0.01" value="{{ alternative_scenario.upgrade_multiplier }}" required></label>
+          <label class="check-label"><input type="checkbox" name="coefficient_mode" value="1"{% if scenario.coefficient_mode %} checked{% endif %}> Use recorded coefficients and explicit correction fractions instead of manual scaling bonuses</label>
+          {% for attribute in ('strength','dexterity','intelligence','faith','arcane') %}
+          <label>{{ attribute|title }} correction<input type="number" name="{{ attribute }}_correction" min="0" max="1" step="0.01" value="{{ scenario|attr(attribute ~ '_correction') }}" required></label>
+          {% endfor %}
+          <label class="check-label"><input type="checkbox" name="flat_defense" value="1"{% if scenario.flat_defense %} checked{% endif %}> Illustrative flat subtraction model</label>
+        </fieldset>
+        <fieldset class="simulation-fields">
+          <legend>Status proc (synthetic threshold and damage)</legend>
+          <label>Status<select name="status"><option value="">Disabled</option>{% for kind in status_types %}<option value="{{ kind }}"{% if scenario.status == kind %} selected{% endif %}>{{ kind|replace('_',' ')|title }}</option>{% endfor %}</select></label>
+          <label>Threshold<input type="number" name="threshold" min="0" max="100000" step="1" value="{{ scenario.threshold }}" required></label>
+          <label>Damage per proc<input type="number" name="proc_damage" min="0" max="100000" step="1" value="{{ scenario.proc_damage }}" required></label>
+        </fieldset>
+        <button class="rm-button" type="submit" name="run" value="1"{% if not bosses %} disabled{% endif %}>Run simulation</button>
+      </form>
+    </section>
+    <section class="frame content-panel simulation-results" aria-labelledby="sim-results">
+      <h2 id="sim-results">Comparative results</h2>
+      {% if error %}<p class="status status-error" role="alert">{{ error }}</p>{% endif %}
+      {% if not results %}<p>Set the explicit conditions and run the scenario to view results.</p>{% endif %}
+      {% for result in results %}
+      <article class="simulation-result">
+        <h3>{{ result.name }}</h3>
+        {% if result.error %}<p class="status status-error">{{ result.error }}</p>{% else %}
+        {% set data = result.outcome %}
+        <dl class="simulation-metrics">
+          <div><dt>Median DPS</dt><dd>{{ data.dps.median }}</dd><small>Range {{ data.dps.minimum }}–{{ data.dps.maximum }}</small></div>
+          <div><dt>Median defeat time</dt><dd>{{ data.defeat.median ~ ' s' if data.defeat else 'Unreached' }}</dd><small>{{ data.completed }} / {{ data.trials }} trials completed within duration</small></div>
+          <div><dt>Median damage dealt</dt><dd>{{ data.damage.median }}</dd><small>Range {{ data.damage.minimum }}–{{ data.damage.maximum }}</small></div>
+          <div><dt>Median attacks / procs</dt><dd>{{ data.attacks.median }} / {{ data.procs.median }}</dd></div>
+        </dl>
+        <p>Modeled damage per hit: {% for key,value in data.channels.items() %}{{ key|title }} {{ value }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+        {% for note in data.notes %}<p class="equipment-note">{{ note }}</p>{% endfor %}
+        {% endif %}
+      </article>
+      {% endfor %}
+      {% if results|selectattr('outcome','defined')|list %}
+      <h3>Remaining target health</h3>
+      <p>Median progression, sampled each second. Shading represents minimum–maximum across trials.</p>
+      <canvas id="combat-chart" width="720" height="360" role="img" aria-label="Remaining target health over time. The numerical results and data table provide an accessible equivalent."></canvas>
+      <script type="application/json" id="combat-data">{{ results|tojson }}</script>
+      <details><summary>Health progression data</summary>
+        <div class="simulation-table-wrap"><table class="simulation-table"><thead><tr><th scope="col">Seconds</th>{% for result in results if result.outcome is defined %}<th scope="col">{{ result.name }} median (min–max)</th>{% endfor %}</tr></thead><tbody>
+        {% for time in range(scenario.duration + 1) %}<tr><th scope="row">{{ time }}</th>{% for result in results if result.outcome is defined %}{% set point = result.outcome.health[time] %}<td>{{ point.median }} ({{ point.minimum }}–{{ point.maximum }})</td>{% endfor %}</tr>{% endfor %}
+        </tbody></table></div>
+      </details>
+      <p>Empirical trial ranges describe this scenario only. Defeat-time summaries include successful trials; remaining trials are censored at the selected duration.</p>
+      {% endif %}
+    </section>
+  </div>
+  {% endif %}
+</main>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/combat.js') }}"></script>{% endblock %}

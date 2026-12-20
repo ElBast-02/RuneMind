@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import select
@@ -7,10 +9,12 @@ from ..extensions import db
 from ..models import Character
 from ..models.character import ActiveCharacter
 from ..models.equipment import (
-    BUILD_LIMIT, CATEGORIES, SLOTS, SLOT_CATEGORIES, Build, CatalogItem, CatalogSource, EquipmentAssignment,
+    BUILD_LIMIT, CATEGORIES, SLOTS, SLOT_CATEGORIES, STATUS_TYPES, Build, CatalogItem, CatalogSource, EquipmentAssignment,
 )
 from ..security import csrf_required
 from ..services.activity import record
+from ..services.combat import Scenario, simulate
+from ..services.recommendations import rank_replacements
 from ..services.equipment import SLOT_LABELS, analyzed_build, boss_comparison, requirements_for, upgrade_valid
 
 bp = Blueprint("equipment", __name__, url_prefix="/equipment")
@@ -170,7 +174,7 @@ def detail(build_id):
                            assigned=visible, unavailable=set(assigned) - visible.keys(), upgrades=upgrades,
                            requirements=requirements, upgrade_issues=upgrade_issues, load=assessment["load"],
                            fixture=any(source.availability == "fixture" for source in sources.values()),
-                           slot_groups=SLOTS, limit=BUILD_LIMIT)
+                           slot_groups=SLOTS, limit=BUILD_LIMIT, assessment=assessment)
 
 
 @bp.get("/analysis")
@@ -224,6 +228,85 @@ def analysis():
                            assessment=assessment, boss=boss, bosses=bosses, comparison=comparison,
                            search=search, slot_labels=SLOT_LABELS,
                            fixture=any(source.availability == "fixture" for source in sources.values()))
+
+
+@bp.get("/builds/<int:build_id>/simulation")
+@login_required
+def simulation(build_id):
+    if not feature_access()["analysis_available"]:
+        abort(404)
+    build, character = owned_build(build_id)
+    sources = visible_sources()
+    rows = assigned_rows([build.id])
+    assigned = {assignment.slot: item for assignment, item in rows}
+    levels = {assignment.slot: assignment.upgrade_level for assignment, item in rows}
+    hands = {slot: assigned[slot] for slot in SLOT_LABELS if slot in assigned
+             and assigned[slot].category in {"weapon", "shield", "catalyst"}
+             and assigned[slot].source_revision in sources}
+    slot = request.args.get("slot", next(iter(hands), ""))
+    if slot and slot not in hands:
+        abort(404)
+    current = hands.get(slot)
+    bosses = []
+    options = []
+    if current:
+        bosses = db.session.scalars(select(CatalogItem).where(
+            CatalogItem.category == "boss", CatalogItem.source_revision == current.source_revision
+        ).order_by(CatalogItem.name, CatalogItem.id)).all()
+        alternatives = candidate_items(sources, assigned)
+        ranked = rank_replacements(character, assigned, sources, alternatives, slot,
+                                   focus=build.focus, level=levels.get(slot))
+        by_id = {item.id: item for item in alternatives}
+        options = [by_id[option["id"]] for option in ranked]
+    choosing = request.args.get("choose") == "1"
+    boss_id = None if choosing else request.args.get("boss", type=int)
+    boss = next((item for item in bosses if item.id == boss_id), None)
+    if not choosing and "boss" in request.args and boss is None:
+        abort(404)
+    if boss is None and bosses:
+        boss = bosses[0]
+    alternative_id = None if choosing else request.args.get("alternative", type=int)
+    alternative = next((item for item in options if item.id == alternative_id), None)
+    if not choosing and request.args.get("alternative") and alternative is None:
+        abort(404)
+
+    scenario = Scenario()
+    alternative_scenario = scenario
+    results, error = [], None
+    if request.args.get("run") == "1":
+        try:
+            submitted = {}
+            for key, default in vars(scenario).items():
+                if isinstance(default, bool):
+                    submitted[key] = request.args.get(key) == "1"
+                elif isinstance(default, str):
+                    submitted[key] = request.args.get(key, default)
+                else:
+                    converter = int if key in {"duration", "trials", "seed"} else float
+                    submitted[key] = converter(request.args.get(key, default))
+            scenario = Scenario(**submitted)
+            alternative_scenario = replace(scenario,
+                scaling_bonus=float(request.args.get("alternative_scaling_bonus", scenario.scaling_bonus)),
+                upgrade_multiplier=float(request.args.get("alternative_upgrade_multiplier", scenario.upgrade_multiplier)))
+        except (ValueError, TypeError, OverflowError) as exc:
+            error = str(exc) if str(exc).startswith(("Invalid scenario", "Duration", "Select")) else "Invalid simulation parameters."
+        if not error:
+            if not current or not boss:
+                error = "Select a saved hand item and a matching catalog encounter."
+            else:
+                for item, kind, settings in ((current, "Current", scenario), (alternative, "Alternative", alternative_scenario)):
+                    if item is None:
+                        continue
+                    try:
+                        outcome = simulate(item.stats, boss.stats, settings)
+                        results.append({"name": item.name, "kind": kind, "outcome": outcome})
+                    except ValueError as exc:
+                        results.append({"name": item.name, "kind": kind, "error": str(exc)})
+    return render_template("combat-simulation.html", build=build, character=character, hands=hands,
+                           slot=slot, slot_labels=SLOT_LABELS, current=current, options=options,
+                           alternative=alternative, bosses=bosses, boss=boss, scenario=scenario,
+                           status_types=STATUS_TYPES, results=results, error=error, alternative_scenario=alternative_scenario,
+                           current_requirements=requirements_for(current, character) if current else None)
 
 
 @bp.post("/builds/<int:build_id>")
