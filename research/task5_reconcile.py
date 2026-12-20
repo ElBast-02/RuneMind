@@ -12,6 +12,21 @@ from research.reconcile import CHANNELS, STATS, emit, read_table
 
 GROUPS = ("weapons", "shields", "armors", "talismans", "bosses", "classes")
 ARMOR_SLOTS = {"helm": "0", "chest armor": "1", "gauntlets": "2", "gauntlet": "2", "leg armor": "3"}
+# Numeric weapon type IDs from the pinned 1.17 comparison table.
+WEAPON_CATEGORIES = {
+    "dagger": 1, "straight sword": 3, "greatsword": 5, "colossal sword": 7,
+    "curved sword": 9, "curved greatsword": 11, "katana": 13, "twinblade": 14,
+    "thrusting sword": 15, "heavy thrusting sword": 16, "axe": 17, "greataxe": 19,
+    "hammer": 21, "great hammer": 23, "warhammer": 23, "flail": 24, "spear": 25,
+    "great spear": 28, "halberd": 29, "reaper": 31, "fist": 35, "claw": 37,
+    "whip": 39, "colossal weapon": 41, "light bow": 50, "bow": 51, "greatbow": 53,
+    "crossbow": 55, "ballista": 56, "glintstone staff": 57, "dual catalyst": 59,
+    "sacred seal": 61, "small shield": 65, "small shields": 65, "medium shield": 67,
+    "greatshield": 69, "great shield": 69, "torch": 87, "hand-to-hand art": 88,
+    "perfume bottle": 89, "thrusting shield": 90, "throwing blade": 91,
+    "backhand blade": 92, "light greatsword": 93, "great katana": 94, "beast claw": 95,
+}
+SHIELD_TYPES = {65, 67, 69, 90}
 FAN_COMMIT = "1d2626ceda5eb8c08997e345e303344a64edc106"
 FAN_SNAPSHOT_DATE = "2022-05-30"
 ATTRIBUTES = dict(zip(("Str", "Dex", "Int", "Fai", "Arc"), STATS.values(), strict=True))
@@ -94,21 +109,34 @@ def equipment_fields(group, source, local):
     return checks
 
 
-def unique_match(group, source, candidates, types):
+def category_status(group, source, candidates):
+    category = name_key(source.get("category"))
     if group in {"weapons", "shields"}:
-        category = name_key(source.get("category"))
-        category_matches = [r for r in candidates if name_key(types.get(int(r["wepType"]))) == category]
-        if category_matches:
-            candidates = category_matches
+        expected = WEAPON_CATEGORIES.get(category)
+        if expected is None:
+            return "category_unknown", []
+        if (expected in SHIELD_TYPES) != (group == "shields"):
+            return "category_incompatible", []
+        compatible = [r for r in candidates if int(r["wepType"]) == expected]
     elif group == "armors":
-        slot = ARMOR_SLOTS.get(name_key(source.get("category")))
-        if slot:
-            candidates = [r for r in candidates if r.get("protectorCategory") == slot]
-    if len(candidates) > 1:
-        weight_matches = [r for r in candidates if compare(source.get("weight"), r.get("weight"))["state"] == "agree"]
+        slot = ARMOR_SLOTS.get(category)
+        if slot is None:
+            return "category_unknown", []
+        compatible = [r for r in candidates if r.get("protectorCategory") == slot]
+    else:
+        compatible = candidates
+    if candidates and not compatible:
+        return "category_incompatible", []
+    return "compatible", compatible
+
+
+def unique_match(group, source, candidates, types):
+    _, compatible = category_status(group, source, candidates)
+    if len(compatible) > 1:
+        weight_matches = [r for r in compatible if compare(source.get("weight"), r.get("weight"))["state"] == "agree"]
         if weight_matches:
-            candidates = weight_matches
-    return candidates
+            compatible = weight_matches
+    return compatible
 
 
 def reconcile(data, params, pins):
@@ -174,7 +202,10 @@ def reconcile(data, params, pins):
             else:
                 seen[identity] = source_id
                 if group in indexes:
-                    candidates = unique_match(group, source, indexes[group].get(key, []), types)
+                    name_candidates = indexes[group].get(key, [])
+                    category_check, _ = category_status(group, source, name_candidates)
+                    record["category_check"] = category_check
+                    candidates = unique_match(group, source, name_candidates, types)
                     record["identity_leads"] = [r["id"] for r in candidates]
                     if len(candidates) == 1:
                         record.update(state="matched", parameter_id=candidates[0]["id"],
@@ -201,6 +232,8 @@ def reconcile(data, params, pins):
                     elif candidates:
                         record["state"] = "ambiguous"
                     else:
+                        if category_check != "compatible":
+                            record["state"] = category_check
                         # Spelling and category inconsistencies remain review leads.
                         record["alternate_label_leads"] = [
                             {"label": candidate_key,
@@ -277,7 +310,7 @@ def main():
     records = reconcile(load_inputs(args.raw, pins), args.params, pins)
     args.output.mkdir(parents=True, exist_ok=True)
     path = args.output / "normalized.private.json"
-    emit(path, {"version": "task5-v1", "records": records, "approved": False, "sources": pins, "regulation_sha256": regulation_digest, "xml_sha256": xml_hashes})
+    emit(path, {"version": "task5c-v1", "records": records, "approved": False, "sources": pins, "regulation_sha256": regulation_digest, "xml_sha256": xml_hashes})
     result = summarize(records)
     result["manifest_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
     emit(args.output / "quality-summary.json", result)
