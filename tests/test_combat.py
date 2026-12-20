@@ -5,6 +5,39 @@ from backend.services.combat import Scenario, per_hit, scaling_bonus, simulate, 
 
 
 class CombatTests(unittest.TestCase):
+    def test_decimal_stamina_and_multi_channel_boundary(self):
+        scenario = Scenario(duration=1, trials=1, interval=.1, opening=1, recovery=0,
+                            stamina=1, stamina_cost=.1, regeneration=0, hit_chance=1)
+        result = simulate_trial(0, 100, 0, scenario, 1)
+        self.assertEqual(result["attacks"], 10)
+        self.assertEqual(result["stamina_spent"], 1)
+        self.assertEqual(result["remaining_stamina"], 0)
+        self.assertEqual(result["dps"], 0)
+        near = simulate_trial(0, 100, 0, Scenario(duration=1, stamina=1,
+                              stamina_cost=1.0000000001, regeneration=0), 1)
+        self.assertEqual(near["attacks"], 0)
+        recovered = simulate_trial(0, 100, 0, Scenario(duration=1, interval=.1, opening=1,
+                                   recovery=0, stamina=1, stamina_cost=1, regeneration=10), 1)
+        self.assertEqual(recovered["attacks"], 10)
+        row = simulate({"base_damage": {"physical": 40, "magic": 10}},
+                       {"health": 166, "damage_negation": {"physical": 17, "magic": 100}},
+                       Scenario(duration=5, trials=1, opening=5, hit_chance=1, stamina_cost=0))
+        self.assertEqual(row["completed"], 1)
+        self.assertEqual(row["damage"]["median"], 166)
+
+    def test_multiple_procs_and_extreme_valid_parameters(self):
+        scenario = Scenario(duration=1, interval=.1, opening=1, recovery=0, stamina_cost=0,
+                            hit_chance=1, status="blood_loss", threshold=.1, proc_damage=1)
+        result = simulate_trial(0, 100, .25, scenario, 4)
+        self.assertEqual(result["procs"], 25)
+        self.assertEqual(result["damage"], 25)
+        result = simulate({"base_damage": {"physical": 10000}},
+                          {"health": 100000, "damage_negation": {"physical": -100}},
+                          Scenario(duration=180, trials=40, seed=2147483647, interval=.1,
+                                   stamina=1000, stamina_cost=0, regeneration=1000,
+                                   scaling_bonus=10, upgrade_multiplier=10, hit_chance=1))
+        self.assertEqual(result["completed"], 40)
+        self.assertEqual(result["damage"]["median"], 100000)
     def setUp(self):
         self.weapon = {"base_damage": {"physical": 100, "magic": 50}, "status_buildup": {"blood_loss": 30}}
         self.boss = {"health": 1000, "damage_negation": {"physical": 20, "magic": -20},
@@ -57,3 +90,22 @@ class CombatTests(unittest.TestCase):
         self.assertEqual(scaling_bonus({"scaling_coefficients": {"strength": 1, "dexterity": .8}}, scenario), .7)
         with self.assertRaisesRegex(ValueError, "dexterity"):
             scaling_bonus({"scaling_coefficients": {"strength": 1}, "scaling": {"dexterity": "S"}}, scenario)
+
+    def test_exact_final_hit_and_near_miss(self):
+        scenario = Scenario(duration=5, trials=1, hit_chance=1, opening=5, stamina_cost=0)
+        weapon = {"base_damage": {"physical": 40}}
+        boss = {"health": 166, "damage_negation": {"physical": 17}}
+        result = simulate(weapon, boss, scenario)
+        self.assertEqual(result["completed"], 1)
+        self.assertEqual(result["defeat"]["median"], 4.1)
+        self.assertEqual(result["health"][-1]["median"], 0)
+        self.assertEqual(result["dps"]["median"], 40.488)
+        near = simulate_trial(33.199999, 166, 0, scenario, 1)
+        self.assertIsNone(near["defeat"])
+        self.assertGreater(near["health"][-1], 0)
+
+    def test_decimal_buildup_triggers_at_threshold(self):
+        scenario = Scenario(duration=10, trials=1, opening=10, hit_chance=1,
+                            stamina_cost=0, status="blood_loss", threshold=1, proc_damage=10)
+        result = simulate_trial(0, 10, .1, scenario, 1)
+        self.assertEqual((result["procs"], result["defeat"]), (1, 9.1))

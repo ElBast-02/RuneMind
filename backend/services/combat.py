@@ -4,6 +4,7 @@ No game-specific attack motion, scaling curve, status threshold or timing is
 inferred from a missing catalog value.
 """
 from dataclasses import dataclass
+from decimal import Decimal
 import math
 import random
 from statistics import median
@@ -55,18 +56,27 @@ class Scenario:
             raise ValueError("Select a supported status and an explicit positive threshold.")
 
 
-def scaling_bonus(weapon, scenario):
+def decimal(value):
+    return value if isinstance(value, Decimal) else Decimal(str(value))
+
+
+def _scaling_bonus(weapon, scenario):
     if not scenario.coefficient_mode:
-        return scenario.scaling_bonus
+        return decimal(scenario.scaling_bonus)
     coefficients = weapon.get("scaling_coefficients", {})
     corrections = {key: getattr(scenario, key + "_correction") for key in STAT_KEYS}
     missing = [key for key, value in corrections.items() if value > 0 and key not in coefficients]
     if missing:
         raise ValueError("Recorded numerical scaling is unavailable for " + ", ".join(missing) + ".")
-    return sum(coefficients[key] * correction for key, correction in corrections.items() if correction > 0)
+    return sum((decimal(coefficients[key]) * decimal(correction)
+                for key, correction in corrections.items() if correction > 0), Decimal(0))
 
 
-def per_hit(weapon, boss, scenario):
+def scaling_bonus(weapon, scenario):
+    return float(_scaling_bonus(weapon, scenario))
+
+
+def _per_hit_decimal(weapon, boss, scenario):
     damage = weapon.get("base_damage", {})
     negation = boss.get("damage_negation", {})
     flat = boss.get("flat_defense", {})
@@ -75,24 +85,29 @@ def per_hit(weapon, boss, scenario):
     missing = [key for key in DAMAGE_TYPES if key not in damage]
     notes = ["Unrecorded damage channels are omitted: " + ", ".join(missing)] if missing else []
     effective = {}
-    bonus = scaling_bonus(weapon, scenario)
+    bonus = _scaling_bonus(weapon, scenario)
     if scenario.coefficient_mode:
         notes.append("Uses recorded coefficients with explicitly supplied synthetic correction fractions; channel-specific scaling is unverified.")
     for key in DAMAGE_TYPES:
         if key not in damage:
             continue
         if damage[key] == 0:
-            effective[key] = 0
+            effective[key] = Decimal(0)
             continue
         if key not in negation:
             raise ValueError(f"Target {key} negation is unavailable.")
         if scenario.flat_defense and key not in flat:
             raise ValueError(f"Target {key} flat defense is unavailable.")
-        power = damage[key] * scenario.upgrade_multiplier * (1 + bonus)
+        power = decimal(damage[key]) * decimal(scenario.upgrade_multiplier) * (1 + bonus)
         if scenario.flat_defense:
-            power = max(0, power - flat[key])
-        effective[key] = max(0, power * (1 - negation[key] / 100))
+            power = max(Decimal(0), power - decimal(flat[key]))
+        effective[key] = max(Decimal(0), power * (1 - decimal(negation[key]) / 100))
     return effective, notes
+
+
+def per_hit(weapon, boss, scenario):
+    channels, notes = _per_hit_decimal(weapon, boss, scenario)
+    return {key: float(value) for key, value in channels.items()}, notes
 
 
 def status_input(weapon, boss, scenario):
@@ -109,10 +124,20 @@ def status_input(weapon, boss, scenario):
 
 def simulate_trial(damage, health, buildup, scenario, seed):
     rng = random.Random(seed)
-    stamina, remaining, accumulated = scenario.stamina, health, 0.0
-    open_ticks = max(1, round(scenario.opening * 10))
-    cycle = open_ticks + round(scenario.recovery * 10)
-    cooldown = max(1, round(scenario.interval * 10))
+    # Preserve decimal inputs across repeated hits and threshold crossings.
+    capacity = decimal(scenario.stamina)
+    stamina = capacity
+    cost = decimal(scenario.stamina_cost)
+    regen = decimal(scenario.regeneration) / 10
+    remaining = Decimal(str(health))
+    accumulated = Decimal(0)
+    damage = Decimal(str(damage))
+    buildup = Decimal(str(buildup))
+    threshold = Decimal(str(scenario.threshold))
+    proc_damage = Decimal(str(scenario.proc_damage))
+    open_ticks = max(1, round(decimal(scenario.opening) * 10))
+    cycle = open_ticks + round(decimal(scenario.recovery) * 10)
+    cooldown = max(1, round(decimal(scenario.interval) * 10))
     next_attack = 1
     attacks = hits = procs = 0
     defeat = None
@@ -120,26 +145,28 @@ def simulate_trial(damage, health, buildup, scenario, seed):
     for tick in range(1, scenario.duration * 10 + 1):
         if remaining > 0:
             if tick > 1:
-                stamina = min(scenario.stamina, stamina + scenario.regeneration / 10)
-            if (tick - 1) % cycle < open_ticks and tick >= next_attack and stamina + 1e-9 >= scenario.stamina_cost:
-                stamina = max(0, stamina - scenario.stamina_cost)
+                stamina = min(capacity, stamina + regen)
+            if (tick - 1) % cycle < open_ticks and tick >= next_attack and stamina >= cost:
+                stamina -= cost
                 next_attack = tick + cooldown
                 attacks += 1
                 if rng.random() < scenario.hit_chance:
                     hits += 1
                     accumulated += buildup
-                    triggered = int(accumulated // scenario.threshold) if scenario.status and buildup else 0
+                    triggered = int(accumulated // threshold) if scenario.status and buildup else 0
                     if triggered:
-                        accumulated -= triggered * scenario.threshold
+                        accumulated -= triggered * threshold
                         procs += triggered
-                    remaining = max(0, remaining - damage - triggered * scenario.proc_damage)
+                    remaining = max(Decimal(0), remaining - damage - triggered * proc_damage)
                     if remaining == 0:
                         defeat = tick / 10
         if tick % 10 == 0:
-            curve.append(remaining)
+            curve.append(float(remaining))
     elapsed = defeat if defeat is not None else scenario.duration
-    return {"damage": health - remaining, "dps": (health - remaining) / elapsed,
-            "defeat": defeat, "health": curve, "attacks": attacks, "hits": hits, "procs": procs}
+    dealt = float(Decimal(str(health)) - remaining)
+    return {"damage": dealt, "dps": dealt / elapsed,
+            "defeat": defeat, "health": curve, "attacks": attacks, "hits": hits, "procs": procs,
+            "stamina_spent": float(attacks * cost), "remaining_stamina": float(stamina)}
 
 
 def summarize(values):
@@ -153,16 +180,63 @@ def simulate(weapon, boss, scenario):
     health = boss.get("health")
     if health is None or health <= 0:
         raise ValueError("Recorded target health is unavailable.")
-    channels, notes = per_hit(weapon, boss, scenario)
+    channels, notes = _per_hit_decimal(weapon, boss, scenario)
     buildup, warnings = status_input(weapon, boss, scenario)
-    outcomes = [simulate_trial(sum(channels.values()), health, buildup, scenario, scenario.seed + i)
+    total = sum(channels.values(), Decimal(0))
+    outcomes = [simulate_trial(total, health, buildup, scenario, scenario.seed + i)
                 for i in range(scenario.trials)]
     defeated = [row["defeat"] for row in outcomes if row["defeat"] is not None]
-    return {"channels": {k: round(v, 3) for k, v in channels.items()}, "notes": notes + warnings,
+    return {"channels": {k: float(round(v, 3)) for k, v in channels.items()}, "notes": notes + warnings,
             "damage": summarize([row["damage"] for row in outcomes]),
             "dps": summarize([row["dps"] for row in outcomes]),
             "defeat": summarize(defeated) if defeated else None, "completed": len(defeated),
             "trials": scenario.trials, "attacks": summarize([row["attacks"] for row in outcomes]),
             "procs": summarize([row["procs"] for row in outcomes]),
+            "stamina_spent": summarize([row["stamina_spent"] for row in outcomes]),
+            "remaining_stamina": summarize([row["remaining_stamina"] for row in outcomes]),
+            "raw_median_dps": median(row["dps"] for row in outcomes),
+            "raw_median_damage": median(row["damage"] for row in outcomes),
             "health": [summarize([row["health"][i] for row in outcomes]) for i in range(scenario.duration + 1)],
             "initial_health": health}
+
+
+def percent_change(before, after):
+    if before <= 0:
+        return None
+    return round(100 * (after - before) / before, 1)
+
+
+def compare_shortlist(current, choices, boss, scenario, adjusted, *, require_complete_requirements=False):
+    """Keep the baseline first. Preserve heuristic order for ties and unranked rows."""
+    rows = []
+    for index, item in enumerate([current, *choices]):
+        settings = adjusted if index else scenario
+        row = {"name": item.name, "item_id": getattr(item, "id", None),
+               "kind": f"Alt {index}" if index else "Current"}
+        rows.append(row)
+        try:
+            outcome = simulate(item.stats, boss.stats, settings)
+        except ValueError as exc:
+            row["error"] = str(exc)
+            continue
+        row["outcome"] = outcome
+        response = boss.stats.get("status_response", {}).get(settings.status)
+        status_known = not settings.status or response == "immune" or (
+            response == "susceptible" and settings.status in item.stats.get("status_buildup", {}))
+        row["complete"] = status_known and all(
+            key in item.stats.get("base_damage", {}) for key in DAMAGE_TYPES)
+        if require_complete_requirements and set(item.stats.get("requirements", {})) != set(STAT_KEYS):
+            row["complete"] = False
+            outcome["notes"].append("Full attribute requirement evidence is unavailable.")
+        if index and row["complete"] and rows[0].get("complete"):
+            base = rows[0]["outcome"]
+            row["dps_delta"] = percent_change(base["raw_median_dps"], outcome["raw_median_dps"])
+            row["damage_delta"] = percent_change(base["raw_median_damage"], outcome["raw_median_damage"])
+            if base["completed"] == outcome["completed"] == scenario.trials:
+                row["time_delta"] = percent_change(base["defeat"]["median"], outcome["defeat"]["median"])
+    eligible = [row for row in rows[1:] if row.get("complete")]
+    eligible.sort(key=lambda row: (-row["outcome"]["completed"], -row["outcome"]["raw_median_dps"]))
+    for i, row in enumerate(eligible, 1):
+        row["rank"] = i
+        row["kind"] = f"Rank {i}"
+    return [rows[0], *eligible, *(row for row in rows[1:] if not row.get("complete"))]

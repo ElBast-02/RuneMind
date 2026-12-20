@@ -13,7 +13,7 @@ from ..models.equipment import (
 )
 from ..security import csrf_required
 from ..services.activity import record
-from ..services.combat import Scenario, simulate
+from ..services.combat import Scenario, compare_shortlist
 from ..services.recommendations import rank_replacements
 from ..services.equipment import SLOT_LABELS, analyzed_build, boss_comparison, requirements_for, upgrade_valid
 
@@ -249,15 +249,11 @@ def simulation(build_id):
     current = hands.get(slot)
     bosses = []
     options = []
+    ranked = []
     if current:
         bosses = db.session.scalars(select(CatalogItem).where(
             CatalogItem.category == "boss", CatalogItem.source_revision == current.source_revision
         ).order_by(CatalogItem.name, CatalogItem.id)).all()
-        alternatives = candidate_items(sources, assigned)
-        ranked = rank_replacements(character, assigned, sources, alternatives, slot,
-                                   focus=build.focus, level=levels.get(slot))
-        by_id = {item.id: item for item in alternatives}
-        options = [by_id[option["id"]] for option in ranked]
     choosing = request.args.get("choose") == "1"
     boss_id = None if choosing else request.args.get("boss", type=int)
     boss = next((item for item in bosses if item.id == boss_id), None)
@@ -265,15 +261,25 @@ def simulation(build_id):
         abort(404)
     if boss is None and bosses:
         boss = bosses[0]
-    alternative_id = None if choosing else request.args.get("alternative", type=int)
-    alternative = next((item for item in options if item.id == alternative_id), None)
-    if not choosing and request.args.get("alternative") and alternative is None:
+    if boss:
+        alternatives = candidate_items(sources, assigned)
+        ranked = rank_replacements(character, assigned, sources, alternatives, slot,
+                                   boss=boss, focus=build.focus, level=levels.get(slot), limit=None)
+        by_id = {item.id: item for item in alternatives}
+        options = [by_id[option["id"]] for option in ranked]
+    raw_choice = request.args.get("alternative", "all")
+    if choosing or request.args.get("refresh") == "1":
+        raw_choice = "all"
+    alternative = next((item for item in options if str(item.id) == raw_choice), None)
+    if raw_choice not in ("", "all") and alternative is None:
         abort(404)
+    choices = options[:3] if raw_choice == "all" else ([alternative] if alternative else [])
 
     scenario = Scenario()
     alternative_scenario = scenario
     results, error = [], None
-    if request.args.get("run") == "1":
+    running = request.args.get("run") == "1"
+    if running or request.args.get("refresh") == "1":
         try:
             submitted = {}
             for key, default in vars(scenario).items():
@@ -290,21 +296,24 @@ def simulation(build_id):
                 upgrade_multiplier=float(request.args.get("alternative_upgrade_multiplier", scenario.upgrade_multiplier)))
         except (ValueError, TypeError, OverflowError) as exc:
             error = str(exc) if str(exc).startswith(("Invalid scenario", "Duration", "Select")) else "Invalid simulation parameters."
-        if not error:
+        if running and not error:
             if not current or not boss:
                 error = "Select a saved hand item and a matching catalog encounter."
             else:
-                for item, kind, settings in ((current, "Current", scenario), (alternative, "Alternative", alternative_scenario)):
-                    if item is None:
-                        continue
-                    try:
-                        outcome = simulate(item.stats, boss.stats, settings)
-                        results.append({"name": item.name, "kind": kind, "outcome": outcome})
-                    except ValueError as exc:
-                        results.append({"name": item.name, "kind": kind, "error": str(exc)})
+                results = compare_shortlist(current, choices, boss, scenario, alternative_scenario,
+                                            require_complete_requirements=True)
+                evidence = {row["id"]: row for row in ranked}
+                for result in results[1:]:
+                    result["comparison"] = evidence[result["item_id"]]
+                if results:
+                    results[0]["comparison"] = {
+                        "projected_load": ranked[0]["current_load"] if ranked else
+                        analyzed_build(character, assigned, sources)["load"].get("band", "Unavailable"),
+                        "benefits": [], "disadvantages": [], "missing": [],
+                    }
     return render_template("combat-simulation.html", build=build, character=character, hands=hands,
                            slot=slot, slot_labels=SLOT_LABELS, current=current, options=options,
-                           alternative=alternative, bosses=bosses, boss=boss, scenario=scenario,
+                           compare_all=raw_choice == "all", alternative=alternative, bosses=bosses, boss=boss, scenario=scenario,
                            status_types=STATUS_TYPES, results=results, error=error, alternative_scenario=alternative_scenario,
                            current_requirements=requirements_for(current, character) if current else None)
 

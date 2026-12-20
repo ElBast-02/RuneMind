@@ -10,7 +10,7 @@
   </header>
   <section class="frame content-panel simulation-notice">
     <h2>Synthetic scenario</h2>
-    <p>Uses recorded base damage and target properties where available, with your explicit assumptions for timing, scaling, stamina, upgrades and status procs. Results are hypothetical and separate from recommendation scores. This is not an Elden Ring damage or win prediction.</p>
+    <p>Uses recorded base damage and target properties where available, with your explicit assumptions for timing, scaling, stamina, upgrades and status procs. The default comparison uses the three highest suitability options. Other eligible candidates can be inspected individually. This is not an Elden Ring damage or win prediction.</p>
   </section>
   {% if not hands or not bosses %}
     <p class="frame content-panel">Equip a hand item and select a matching reviewed boss profile before running a simulation.</p>
@@ -26,7 +26,10 @@
         {% if bosses %}
         <label for="sim-boss">Target encounter</label><select id="sim-boss" name="boss" required>{% for item in bosses %}<option value="{{ item.id }}"{% if boss == item %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
         {% endif %}
-        <label for="sim-alt">Recommended alternative</label><select id="sim-alt" name="alternative"><option value="">Current only</option>{% for item in options %}<option value="{{ item.id }}"{% if alternative == item %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
+        <button type="submit" class="rm-button secondary-button" name="refresh" value="1" formnovalidate>Refresh alternatives</button>
+        {% if not options %}<p>No compatible alternative improves the recorded damage or status fit for this encounter.</p>{% endif %}
+        <label for="sim-alt">Recommended alternative</label><select id="sim-alt" name="alternative"><option value="all"{% if compare_all %} selected{% endif %}>Compare shortlist ({{ [options|length, 3]|min }})</option><option value=""{% if not compare_all and not alternative %} selected{% endif %}>Current only</option>{% for item in options %}<option value="{{ item.id }}"{% if alternative == item %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
+        {% if options|length > 3 %}<p class="equipment-note">{{ options|length }} eligible options. The default shortlist is a heuristic, not a global combat optimum.</p>{% endif %}
         {% if current %}<p class="equipment-note">Saved upgrade level and letter grades are not converted to attack power automatically.</p>
         {% if current_requirements is none %}<p class="equipment-note">Current item requirements are unavailable.</p>{% elif current_requirements %}<p class="status-error">Saved base attributes do not meet all recorded requirements. A hypothetical scenario does not establish usable damage.</p>{% endif %}{% endif %}
         <fieldset class="simulation-fields">
@@ -65,22 +68,43 @@
       <h2 id="sim-results">Comparative results</h2>
       {% if error %}<p class="status status-error" role="alert">{{ error }}</p>{% endif %}
       {% if not results %}<p>Set the explicit conditions and run the scenario to view results.</p>{% endif %}
+      {% if results %}
+      <p class="encounter-title">{{ boss.name }}</p>
+      <p>Alternatives with complete damage channels and required status data rank by defeats within the time limit, then median DPS. Ties keep suitability order. All alternatives share the same adjustments.</p>
+      {% endif %}
+      <div class="duel-grid">
       {% for result in results %}
       <article class="simulation-result">
+        <span class="duel-label">{{ result.kind }}</span>
         <h3>{{ result.name }}</h3>
         {% if result.error %}<p class="status status-error">{{ result.error }}</p>{% else %}
         {% set data = result.outcome %}
+        {% if not result.complete %}<p class="equipment-note">Partial evidence · unranked estimate. Percentage comparisons require complete evidence on both sides.</p>{% endif %}
+        {% if result.dps_delta is defined %}
+          <p class="duel-delta">DPS vs current
+          {% if result.dps_delta is none %}unavailable (zero baseline){% else %}
+            <strong class="{{ 'loss' if result.dps_delta < 0 else 'gain' }}">{{ '%+.1f'|format(result.dps_delta) }}%</strong>{% endif %}
+          {% if result.damage_delta is not none %}<br>Damage dealt <strong>{{ '%+.1f'|format(result.damage_delta) }}%</strong>{% endif %}
+          {% if result.time_delta is defined %}<br>Defeat time <strong class="{{ 'loss' if result.time_delta > 0 else 'gain' }}">{{ '%+.1f'|format(result.time_delta) }}%</strong> (lower is faster){% endif %}</p>
+        {% endif %}
         <dl class="simulation-metrics">
           <div><dt>Median DPS</dt><dd>{{ data.dps.median }}</dd><small>Range {{ data.dps.minimum }}–{{ data.dps.maximum }}</small></div>
           <div><dt>Median defeat time</dt><dd>{{ data.defeat.median ~ ' s' if data.defeat else 'Unreached' }}</dd><small>{{ data.completed }} / {{ data.trials }} trials completed within duration</small></div>
           <div><dt>Median damage dealt</dt><dd>{{ data.damage.median }}</dd><small>Range {{ data.damage.minimum }}–{{ data.damage.maximum }}</small></div>
           <div><dt>Median attacks / procs</dt><dd>{{ data.attacks.median }} / {{ data.procs.median }}</dd></div>
+          <div><dt>Median stamina spent</dt><dd>{{ data.stamina_spent.median }}</dd><small>Remaining {{ data.remaining_stamina.median }}</small></div>
+          {% if result.comparison is defined %}<div><dt>Projected load</dt><dd>{{ result.comparison.projected_load }}</dd></div>{% endif %}
         </dl>
         <p>Modeled damage per hit: {% for key,value in data.channels.items() %}{{ key|title }} {{ value }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
         {% for note in data.notes %}<p class="equipment-note">{{ note }}</p>{% endfor %}
+        {% if result.comparison is defined and result.comparison.benefits %}<details><summary>Suitability rationale and limitations</summary>
+          <h4>Advantages</h4><ul>{% for note in result.comparison.benefits %}<li>{{ note }}</li>{% endfor %}</ul>
+          {% if result.comparison.disadvantages %}<h4>Trade-offs</h4><ul>{% for note in result.comparison.disadvantages %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}
+          {% if result.comparison.missing %}<h4>Missing evidence</h4><ul>{% for note in result.comparison.missing %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}</details>{% endif %}
         {% endif %}
       </article>
       {% endfor %}
+      </div>
       {% if results|selectattr('outcome','defined')|list %}
       <h3>Remaining target health</h3>
       <p>Median progression, sampled each second. Shading represents minimum–maximum across trials.</p>

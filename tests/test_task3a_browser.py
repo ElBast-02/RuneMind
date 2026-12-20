@@ -273,12 +273,21 @@ class Task3ABrowserTests(unittest.TestCase):
                             destination = Path(screenshots)
                             destination.mkdir(parents=True, exist_ok=True)
                             option.screenshot(path=destination / f"task4-recommendation-{width}.png")
+                    option.get_by_role("link", name="Compare in simulator").click()
+                    expect(owner.locator("#sim-alt option:checked")).to_have_text("Fictional Glass Blade")
+                    expect(owner.locator("#sim-boss option:checked")).to_contain_text("Quarry Gate")
+                    owner.go_back()
                     option.get_by_role("link", name="Inspect alternative").click()
                     expect(owner.locator(".catalog-item")).to_contain_text("Fictional Glass Blade")
                     owner.goto(build + "/simulation")
                     expect(owner.get_by_role("heading", name="Combat simulation")).to_be_visible()
                     if owner.locator("#sim-slot").input_value() != "right_1":
                         owner.locator("#sim-slot").select_option("right_1")
+                    owner.locator("input[name=duration]").fill("17")
+                    owner.locator("#sim-boss").select_option(index=1)
+                    owner.wait_for_url("**refresh=1**")
+                    expect(owner.locator("input[name=duration]")).to_have_value("17")
+                    expect(owner.locator("#sim-alt")).to_have_value("all")
                     owner.locator("#sim-alt").select_option(label="Fictional Glass Blade")
                     owner.locator("input[name=duration]").fill("12")
                     owner.locator("input[name=trials]").fill("5")
@@ -290,6 +299,26 @@ class Task3ABrowserTests(unittest.TestCase):
                         owner.set_viewport_size({"width": width, "height": 900})
                         self.assertTrue(owner.evaluate("document.documentElement.scrollWidth <= innerWidth"), width)
                         expect(owner.locator("#combat-chart")).to_be_visible()
+                        # The original pilot has incomplete damage and requirement evidence.
+                        expect(owner.locator(".duel-delta")).to_have_count(0)
+                        expect(owner.locator(".simulation-result").first).to_contain_text("Partial evidence")
+                        if screenshots:
+                            owner.locator(".simulation-results").screenshot(path=destination / f"combat-{width}.png")
+                    dashboard = browser.new_page(storage_state=owner.context.storage_state())
+                    dashboard.goto(root + "/dashboard")
+                    for width in (360, 768, 1080, 1366, 1920):
+                        dashboard.set_viewport_size({"width": width, "height": 900})
+                        self.assertTrue(dashboard.evaluate("document.documentElement.scrollWidth <= innerWidth"), width)
+                        if screenshots:
+                            dashboard.screenshot(path=destination / f"dashboard-{width}.png", full_page=True)
+                    dashboard.goto(root + "/equipment")
+                    expect(dashboard.locator(".build-card-meta").first).to_be_visible()
+                    for width in (360, 768, 1080, 1366, 1920):
+                        dashboard.set_viewport_size({"width": width, "height": 900})
+                        self.assertTrue(dashboard.evaluate("document.documentElement.scrollWidth <= innerWidth"), width)
+                        if screenshots:
+                            dashboard.screenshot(path=destination / f"builds-{width}.png", full_page=True)
+                    dashboard.close()
                     owner.set_viewport_size({"width": 360, "height": 900})
                     toggle = owner.locator(".menu-toggle")
                     toggle.focus()

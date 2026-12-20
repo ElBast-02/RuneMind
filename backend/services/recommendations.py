@@ -88,7 +88,7 @@ def preferred_scaling_improves(character, candidate, current, focus):
     return preferred in grades and GRADE[candidate["scaling"][preferred]] > GRADE[grades[preferred]]
 
 
-def offensive_fit(item, boss):
+def offensive_fit(item, boss, *, normalized=True):
     """Fixed-denominator heuristic; missing channels earn no credit."""
     damage = item.stats.get("base_damage", {})
     buildup = item.stats.get("status_buildup", {})
@@ -98,8 +98,12 @@ def offensive_fit(item, boss):
     response = boss.stats.get("status_response", {})
     damage_fit = sum(damage[k] * bounded((100 - negation[k]) / 200)
                      for k in DAMAGE_TYPES if k in damage and k in negation)
-    status_fit = sum(buildup[k] for k in STATUS_TYPES
-                     if k in buildup and response.get(k) == "susceptible")
+    # Different status thresholds are not interchangeable; cap the contribution
+    # to the strongest recorded susceptible channel instead of adding unlike procs.
+    status_fit = max((buildup[k] for k in STATUS_TYPES
+                      if k in buildup and response.get(k) == "susceptible"), default=0)
+    if not normalized:
+        return damage_fit, status_fit
     return bounded(damage_fit / 300), bounded(status_fit / 100)
 
 
@@ -170,7 +174,7 @@ def missing_evidence(item, boss, load):
 
 
 def rank_replacements(character, assigned, sources, alternatives, slot, *,
-                      load_problem=False, scaling_problem=False, boss=None, focus=None, level=None):
+                      load_problem=False, scaling_problem=False, boss=None, focus=None, level=None, limit=3):
     """Only propose compatible replacements for a known saved slot; never write."""
     current = assigned.get(slot)
     if (current is None or current.source_revision not in sources
@@ -208,8 +212,8 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
         band_change = (LOAD_BANDS[original_load["band"]] - LOAD_BANDS[projected["band"]]
                        if known else 0)
         if boss is not None:
-            old_damage, old_status = offensive_fit(current, boss)
-            damage, status = offensive_fit(candidate, boss)
+            old_damage, old_status = offensive_fit(current, boss, normalized=False)
+            damage, status = offensive_fit(candidate, boss, normalized=False)
             if (immune_statuses(current, boss) & immune_statuses(candidate, boss)
                     or not (damage > old_damage or status > old_status)):
                 continue
@@ -273,4 +277,4 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
             "current_status": current.stats.get("status_buildup"), "status": candidate.stats.get("status_buildup"),
         })
     return sorted(results, key=lambda row: (-row["load_band_change"] if load_problem else 0, -row["score"],
-                                           len(row["missing"]), row["name"].casefold(), row["id"]))[:3]
+                                           len(row["missing"]), row["name"].casefold(), row["id"]))[:limit]

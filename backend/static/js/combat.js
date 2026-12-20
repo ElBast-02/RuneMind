@@ -10,19 +10,26 @@ if (slot) {
     });
 }
 
+const boss = document.querySelector("#sim-boss");
+boss?.addEventListener("change", () => {
+    boss.form.requestSubmit(boss.form.querySelector('[name="refresh"]'));
+});
+
 if (chart && data) {
     const series = JSON.parse(data.textContent).filter(row => row.outcome);
-    const colors = ["#e3bc75", "#df7373"];
+    const colors = ["#e3bc75", "#df7373", "#8acfc6", "#b2adef"];
     function draw() {
-        const width = Math.max(260, chart.clientWidth);
-        const height = Math.round(Math.min(380, width * 0.6));
+        const width = Math.max(160, chart.clientWidth);
+        const columns = Math.max(1, Math.floor((width - 26) / 100));
+        const extra = 20 * (Math.ceil(series.length / columns) - 1);
+        const height = Math.max(190, Math.round(Math.min(380, width * 0.6))) + extra;
         const ratio = window.devicePixelRatio || 1;
         chart.width = width * ratio;
         chart.height = height * ratio;
         chart.style.height = height + "px";
         const ctx = chart.getContext("2d");
         ctx.scale(ratio, ratio);
-        const left = 50, right = width - 16, top = 18, bottom = height - 55;
+        const left = 50, right = width - 16, top = 18, bottom = height - 55 - extra;
         const maximum = Math.max(...series.map(row => row.outcome.initial_health));
         const duration = series[0].outcome.health.length - 1;
         const x = time => left + time / duration * (right - left);
@@ -34,7 +41,7 @@ if (chart && data) {
             const health = maximum * i / 4;
             ctx.beginPath(); ctx.moveTo(left, y(health)); ctx.lineTo(right, y(health)); ctx.stroke();
             ctx.fillText(Math.round(health).toString(), 4, y(health) + 4);
-            ctx.fillText(Math.round(duration * i / 4) + "s", x(duration * i / 4) - 8, bottom + 17);
+            ctx.fillText(duration * i / 4 + "s", x(duration * i / 4) - 8, bottom + 17);
         }
         series.forEach((row, i) => {
             const points = row.outcome.health;
@@ -44,9 +51,10 @@ if (chart && data) {
             ctx.closePath(); ctx.fillStyle = colors[i] + "30"; ctx.fill();
             ctx.beginPath();
             points.forEach((point, t) => t ? ctx.lineTo(x(t), y(point.median)) : ctx.moveTo(x(t), y(point.median)));
-            ctx.strokeStyle = colors[i]; ctx.lineWidth = 2; ctx.stroke();
+            ctx.setLineDash([[], [7, 3], [2, 3], [10, 3, 2, 3]][i]);
+            ctx.strokeStyle = colors[i]; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
             ctx.fillStyle = colors[i];
-            ctx.fillText(row.kind, left + i * 100, height - 12);
+            ctx.fillText(row.kind, 12 + (i % columns) * 100, bottom + 43 + 20 * Math.floor(i / columns));
         });
     }
     new ResizeObserver(draw).observe(chart);

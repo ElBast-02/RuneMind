@@ -230,3 +230,41 @@ class EquipmentTests(AuthFixture, unittest.TestCase):
             events = db.session.query(Activity).filter_by(resource_type="build").order_by(Activity.id).all()
             self.assertEqual([event.event_type for event in events], ["build_create", "build_update", "build_delete"])
             self.assertTrue(all(event.subject_id == event.actor_id == 1 and event.resource_id == 1 for event in events))
+
+    def test_boss_switch_refreshes_shortlist_and_rejects_stale_alternative(self):
+        from backend.models.equipment import DAMAGE_TYPES, STAT_KEYS
+        requirements = dict.fromkeys(STAT_KEYS, 0) | {"strength": 1}
+        with self.app.app_context():
+            db.session.query(User).filter_by(username="Smith").one().role = "admin"
+            sword = db.session.get(CatalogItem, self.sword)
+            sword.stats = sword.stats | {"base_damage": dict.fromkeys(DAMAGE_TYPES, 0) | {"physical": 30},
+                                         "requirements": requirements}
+            encounters, weapons = [], []
+            for idx, channel in enumerate(("magic", "fire")):
+                boss = CatalogItem(category="boss", name=f"Target {idx}", game_id=300+idx,
+                                   source_revision="test", stats={"health": 100, "damage_negation": {
+                                       "physical": 0, "magic": 100 * idx, "fire": 100 * (1-idx)}})
+                weapon = CatalogItem(category="weapon", name=f"Trial {channel}", game_id=400+idx,
+                                     source_revision="test", stats={"weight": 1, "requirements": requirements,
+                                     "base_damage": {"physical": 0, "fire": 0, "magic": 0, "holy": 0,
+                                                     "lightning": 0} | {channel: 60}})
+                db.session.add_all([boss, weapon])
+                db.session.flush()
+                encounters.append(boss.id)
+                weapons.append(weapon.id)
+            db.session.commit()
+        self.login()
+        self.form("/equipment/builds", name="Boss comparison")
+        self.form("/equipment/builds/1/slots/right_1", item_id=self.sword)
+        path = "/equipment/builds/1/simulation"
+        for idx, channel in enumerate(("magic", "fire")):
+            url = f"{path}?boss={encounters[idx]}&alternative=all&run=1&hit_chance=1"
+            page = self.client.get(url)
+            self.assertEqual(page.status_code, 200)
+            self.assertIn(f"Trial {channel}".encode(), page.data)
+            self.assertNotIn(b"Trial magic" if idx else b"Trial fire", page.data)
+            self.assertIn(b"Rank 1", page.data)
+            self.assertIn(b"DPS vs current", page.data)
+        stale = f"{path}?boss={encounters[1]}&alternative={weapons[0]}"
+        self.assertEqual(self.client.get(stale).status_code, 404)
+        self.assertEqual(self.client.get(stale + "&refresh=1").status_code, 200)
