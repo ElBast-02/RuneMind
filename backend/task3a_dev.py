@@ -27,7 +27,7 @@ PILOT = PROJECT_ROOT / "tests/fixtures/task3a-pilot.json"
 
 
 def task_for_target(target):
-    for task in ("3b", "4"):
+    for task in ("3b", "4", "5"):
         if (target or "").startswith(f"runemind_test_task{task}_"):
             return task
     return "3a"

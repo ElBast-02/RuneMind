@@ -65,6 +65,7 @@ jobs:
     env:
       RUNEMIND_TEST_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_ci
       RUNEMIND_TASK3A_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task3a_ci
+      RUNEMIND_TASK5_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task5_ci
       RUNEMIND_TASK3B_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task3b_ci
       RUNEMIND_BROWSER_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_browser
       RUNEMIND_TASK3A_BROWSER_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task3a_browser
@@ -87,6 +88,8 @@ jobs:
           python tests/run_required_integration.py test_task3a_import.py
           docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_task3b_ci
           python tests/run_required_integration.py test_task3b_import.py
+          docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_task5_ci
+          python tests/run_required_integration.py test_task5_import.py
 
       - name: Rehearse PostgreSQL backup restore
         run: |

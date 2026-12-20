@@ -12,8 +12,8 @@ from .task3a_import import check_address, read_pilot, summary, verify_target
 
 
 def populate(engine, target, path, digest, *, task="3b"):
-    if task not in {"3b", "4"}:
-        raise ValueError("Choose Task 3B or Task 4 fictional population.")
+    if task not in {"3b", "4", "5"}:
+        raise ValueError("Choose Task 3B, Task 4 or Task 5 fictional population.")
     check_address(engine.url, target, task=task)
     snapshot = read_pilot(path, digest, task=task)
     with engine.begin() as connection:
@@ -26,7 +26,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--sha256", required=True)
-    parser.add_argument("--task", choices=("3b", "4"), default="3b")
+    parser.add_argument("--task", choices=("3b", "4", "5"), default="3b")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dry-run", action="store_true")
     mode.add_argument("--database")
