@@ -1,7 +1,9 @@
-﻿"""Regression checks for private Task 5 research processing."""
+"""Regression checks for private Task 5 research processing."""
 import unittest
+import tempfile
+import json
 
-from research.task5_reconcile import compare, name_key, unique_match
+from research.task5_reconcile import compare, equipment_fields, load_inputs, name_key, unique_match
 from backend.task3a_import import check_address, read_pilot
 from sqlalchemy.engine import make_url
 import hashlib
@@ -24,6 +26,20 @@ class Task5ResearchTests(unittest.TestCase):
                                       candidates, {3: "Sword"}), candidates[:1])
         self.assertEqual(unique_match("weapons", {"category": "Sword"},
                                       candidates, {3: "Sword"}), candidates)
+
+    def test_integer_armor_values_are_provisional(self):
+        checked = equipment_fields("armors", {"dmgNegation": [{"name": "Phy", "amount": 7}]},
+                                   {"neutralDamageCutRate": "0.926"})
+        self.assertEqual(checked["defense.Phy"]["state"], "possible_truncation")
+        self.assertEqual(checked["defense.Phy"]["local"], 7.4)
+        self.assertEqual(checked["weight"]["state"], "unknown")
+
+    def test_source_tampering_fails_before_parsing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "weapons.json"
+            path.write_text(json.dumps([{"name": "fictional"}]))
+            with self.assertRaisesRegex(ValueError, "integrity failure"):
+                load_inputs(path.parent, {"weapons": {"bytes": path.stat().st_size, "sha256": "0" * 64}})
 
     def test_task5_fixture_and_target(self):
         path = Path(__file__).parent / "fixtures/task5-pilot.json"

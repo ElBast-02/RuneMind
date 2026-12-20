@@ -12,6 +12,8 @@ from research.reconcile import CHANNELS, STATS, emit, read_table
 GROUPS = ("weapons", "shields", "armors", "talismans", "bosses", "classes")
 ARMOR_SLOTS = {"helm": "headEquip", "chest armor": "bodyEquip",
                "gauntlets": "armEquip", "leg armor": "legEquip"}
+FAN_COMMIT = "1d2626ceda5eb8c08997e345e303344a64edc106"
+FAN_SNAPSHOT_DATE = "2022-05-30"
 ATTRIBUTES = dict(zip(("Str", "Dex", "Int", "Fai", "Arc"), STATS.values(), strict=True))
 
 
@@ -82,7 +84,10 @@ def equipment_fields(group, source, local):
         for label, suffix in zip(("Phy", "Strike", "Slash", "Pierce", "Magic", "Fire", "Ligt", "Holy"),
                                  ("neutral", "blow", "slash", "thrust", "magic", "fire", "thunder", "dark"), strict=True):
             rate = number(local.get(suffix + "DamageCutRate"))
-            checks[f"defense.{label}"] = compare(defenses.get(label), None if rate is None else 100 * (1 - rate), 0.001)
+            result = compare(defenses.get(label), None if rate is None else round(100 * (1 - rate), 6), 0.001)
+            if (result["state"] == "conflict" and result["source"] == math.floor(result["local"])):
+                result["state"] = "possible_truncation"
+            checks[f"defense.{label}"] = result
         resistances = values(source.get("resistance", []))
         for label, suffix in zip(("Immunity", "Robustness", "Focus", "Vitality"), ("Poison", "Blood", "Sleep", "Curse"), strict=True):
             checks[f"resistance.{label}"] = compare(resistances.get(label), local.get("resist" + suffix))
@@ -149,7 +154,20 @@ def reconcile(data, params, pins):
                       "scope": "unresolved", "approved": False, "public_eligible": False,
                       "private_eligible": False, "fields": {}, "state": "unmatched"}
             # Preserve input facts without copying artwork or descriptive prose.
+            if FAN_COMMIT in pins[group]["url"]:
+                record["source_snapshot_date"] = FAN_SNAPSHOT_DATE
+                record["scope"] = "historical_pre_dlc_lead"
             record["reported"] = {k: v for k, v in source.items() if k not in {"id", "name", "image", "description"}}
+            numeric = {}
+            for field in ("weight", "healthPoints"):
+                if field in source:
+                    numeric[field] = number(source[field])
+            for field in ("attack", "defence", "requiredAttributes", "dmgNegation", "resistance"):
+                if field in source:
+                    numeric[field] = {key: number(value) for key, value in values(source[field]).items()}
+            if "stats" in source:
+                numeric["stats"] = {key: number(value) for key, value in source["stats"].items()}
+            record["normalized_numeric"] = numeric
             identity = (group, key, json.dumps(record["reported"], sort_keys=True))
             if identity in seen:
                 record.update(state="duplicate", duplicate_of=seen[identity])
@@ -192,6 +210,7 @@ def reconcile(data, params, pins):
                         record["scope"] = "base_class_lead"
                     else:
                         record["state"] = "non_release_class"
+                        record["scope"] = "excluded_non_release_class"
                 else:
                     leads = a_bosses[key]
                     location = name_key(source.get("location"))
@@ -217,6 +236,8 @@ def summarize(records):
             counts[group]["at_least_one_field_agrees"] += 1
         if any(v["state"] == "conflict" for v in row["fields"].values()):
             counts[group]["has_conflict"] += 1
+        if row.get("local_type") in {"Glintstone Staff", "Sacred Seal", "Dual Catalyst"}:
+            counts[group]["catalyst_lead"] += 1
         if row.get("acquisition_leads"):
             counts[group]["acquisition_lead"] += 1
         for field, result in row.get("baseline_1_17", {}).items():
@@ -235,14 +256,21 @@ def main():
     parser.add_argument("pins", type=Path)
     parser.add_argument("params", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--regulation-file", type=Path, required=True)
+    parser.add_argument("--regulation-sha256", required=True)
     args = parser.parse_args()
     if args.output.resolve().is_relative_to(Path(__file__).resolve().parents[1]):
         raise ValueError("Private normalized records must remain outside the repository.")
+    regulation_digest = hashlib.sha256(args.regulation_file.read_bytes()).hexdigest()
+    if regulation_digest != args.regulation_sha256.lower():
+        raise ValueError("Unexpected local regulation digest.")
+    xml_hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                  for path in sorted(args.params.glob("*.param.xml"))}
     pins = json.loads(args.pins.read_text(encoding="utf-8"))
     records = reconcile(load_inputs(args.raw, pins), args.params, pins)
     args.output.mkdir(parents=True, exist_ok=True)
     path = args.output / "normalized.private.json"
-    emit(path, {"version": "task5-v1", "records": records, "approved": False, "sources": pins})
+    emit(path, {"version": "task5-v1", "records": records, "approved": False, "sources": pins, "regulation_sha256": regulation_digest, "xml_sha256": xml_hashes})
     result = summarize(records)
     result["manifest_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
     emit(args.output / "quality-summary.json", result)
