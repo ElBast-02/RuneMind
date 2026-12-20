@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from backend.import_equipment import validate_stats
 from backend.services.equipment import analyzed_build, boss_comparison
-from backend.services.recommendations import comparable_scaling, rank_replacements, score_candidate
+from backend.services.recommendations import comparable_scaling, preferred_scaling_improves, rank_replacements, score_candidate
 from research.recommendation_evaluation import context, evaluate
 
 FIXTURE = Path(__file__).parent / "fixtures/recommendation-evaluation.json"
@@ -126,3 +126,20 @@ class RecommendationTests(unittest.TestCase):
         self.assertGreater(result["recall_at_3"], 0)
         self.assertLessEqual(result["recall_at_3"], result["recall_at_3_ceiling"])
         self.assertLessEqual(result["precision_at_3"], result["precision_at_3_ceiling"])
+
+    def test_scaling_weakness_requires_preferred_and_overall_improvement(self):
+        character = SimpleNamespace(strength=40, dexterity=30, intelligence=10, faith=10, arcane=10)
+        for field, old, preferred_only, other_only, both in (
+            ("scaling", {"strength": "D", "dexterity": "S"},
+             {"strength": "C", "dexterity": "-"}, {"strength": "D", "dexterity": "S"},
+             {"strength": "A", "dexterity": "S"}),
+            ("scaling_coefficients", {"strength": .4, "dexterity": 2},
+             {"strength": .5, "dexterity": 0}, {"strength": .4, "dexterity": 2.1},
+             {"strength": .8, "dexterity": 2}),
+        ):
+            with self.subTest(field=field):
+                current = {field: old}
+                self.assertFalse(preferred_scaling_improves(character, {field: preferred_only}, current, "strength"))
+                self.assertFalse(preferred_scaling_improves(character, {field: other_only}, current, "strength"))
+                self.assertTrue(preferred_scaling_improves(character, {field: both}, current, "strength"))
+                self.assertFalse(preferred_scaling_improves(character, {}, current, "strength"))

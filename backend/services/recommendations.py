@@ -49,13 +49,18 @@ def comparable_scaling(character, candidate, current, focus):
     return scaling_fit(character, comparable, focus) - scaling_fit(character, current, focus)
 
 
-def scaling_mismatch(character, item, focus=None):
-    """Flag only a recorded weaker coefficient/grade for a preferred attribute."""
+def preferred_attribute(character, focus=None):
     preferred = (focus or "").strip().casefold()
     if preferred not in STAT_KEYS:
         maximum = max(getattr(character, key) for key in STAT_KEYS)
         strongest = [key for key in STAT_KEYS if getattr(character, key) == maximum]
         preferred = strongest[0] if len(strongest) == 1 else None
+    return preferred
+
+
+def scaling_mismatch(character, item, focus=None):
+    """Flag only a recorded weaker coefficient/grade for a preferred attribute."""
+    preferred = preferred_attribute(character, focus)
     if preferred is None:
         return None
     coefficients = item.stats.get("scaling_coefficients", {})
@@ -67,6 +72,20 @@ def scaling_mismatch(character, item, focus=None):
     else:
         return None
     return preferred if any(value > values[preferred] for value in values.values()) else None
+
+
+def preferred_scaling_improves(character, candidate, current, focus):
+    preferred = preferred_attribute(character, focus)
+    if preferred is None:
+        return False
+    change = comparable_scaling(character, candidate, current, '')
+    if change is None or change <= 0:
+        return False
+    coefficients = current.get("scaling_coefficients", {})
+    if preferred in coefficients:
+        return candidate["scaling_coefficients"][preferred] > coefficients[preferred]
+    grades = current.get("scaling", {})
+    return preferred in grades and GRADE[candidate["scaling"][preferred]] > GRADE[grades[preferred]]
 
 
 def offensive_fit(item, boss):
@@ -184,7 +203,7 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
         if load_problem and not (known and projected["weight"] < original_load["weight"]):
             continue
         scaling_change = comparable_scaling(character, candidate.stats, current.stats, focus)
-        if scaling_problem and (scaling_change is None or scaling_change <= 0):
+        if scaling_problem and not preferred_scaling_improves(character, candidate.stats, current.stats, focus):
             continue
         band_change = (LOAD_BANDS[original_load["band"]] - LOAD_BANDS[projected["band"]]
                        if known else 0)
@@ -201,7 +220,7 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
         if candidate.category in HAND:
             benefits.append("Saved base attributes meet the recorded requirements.")
         if scaling_problem:
-            benefits.append("Improves the recorded scaling alignment with the saved attributes.")
+            benefits.append("Improves both the preferred attribute scaling and recorded overall attribute alignment.")
         if known and projected["weight"] < original_load["weight"]:
             benefits.append("Reduces the recorded total equipment weight.")
         elif known and projected["weight"] > original_load["weight"]:
