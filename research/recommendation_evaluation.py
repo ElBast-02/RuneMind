@@ -86,6 +86,15 @@ def evaluate(path=FIXTURE, repeats=30):
                                   for row in relevant_rows) / len(relevant_rows),
             "precision_at_3": statistics.mean(
                 sum(item in row["expected_relevant"] for item in row[label]) / 3 for row in relevant_rows),
+            "recall_at_3": statistics.mean(
+                len(set(row[label]) & set(row["expected_relevant"])) / len(row["expected_relevant"])
+                for row in relevant_rows),
+            "precision_at_3_ceiling": statistics.mean(
+                min(3, len(set(row["expected_valid"]) & set(row["expected_relevant"]))) / 3
+                for row in relevant_rows),
+            "recall_at_3_ceiling": statistics.mean(
+                min(3, len(set(row["expected_valid"]) & set(row["expected_relevant"]))) / len(row["expected_relevant"])
+                for row in relevant_rows),
             "coverage": sum(bool(row[label]) for row in details) / len(details),
             "no_valid_abstention": sum(not row[label] for row in no_valid) / len(no_valid),
             "missing_data_constraint_handling": sum(

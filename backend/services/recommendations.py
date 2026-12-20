@@ -5,6 +5,7 @@ from .equipment_facts import equipment_load, requirements_for
 
 HAND = {"weapon", "shield", "catalyst"}
 ARMOR = {"head", "chest", "arms", "legs"}
+LOAD_BANDS = {"Light": 0, "Medium": 1, "Heavy": 2, "Overloaded": 3}
 GRADE = {"S": 1, "A": .8, "B": .6, "C": .4, "D": .2, "E": .1, "-": 0}
 
 
@@ -29,6 +30,23 @@ def scaling_fit(character, stats, focus):
     fit = sum(weights[key] * (bounded(coefficients[key] / 2) if key in coefficients
                              else GRADE.get(grades.get(key), 0)) for key in STAT_KEYS)
     return fit / sum(weights.values()) if any(weights.values()) else 0
+
+
+def comparable_scaling(character, candidate, current, focus):
+    """Compare like-for-like recorded attributes and representations only."""
+    def representation(stats):
+        return {key: "coefficient" if key in stats.get("scaling_coefficients", {}) else "grade"
+                for key in STAT_KEYS if key in stats.get("scaling_coefficients", {}) or key in stats.get("scaling", {})}
+
+    recorded = representation(current)
+    other = representation(candidate)
+    if not recorded or any(other.get(key) != kind for key, kind in recorded.items()):
+        return None
+    if focus in STAT_KEYS and focus not in recorded:
+        return None
+    comparable = {field: {key: value for key, value in candidate.get(field, {}).items() if key in recorded}
+                  for field in ("scaling", "scaling_coefficients")}
+    return scaling_fit(character, comparable, focus) - scaling_fit(character, current, focus)
 
 
 def scaling_mismatch(character, item, focus=None):
@@ -165,8 +183,11 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
                 continue
         if load_problem and not (known and projected["weight"] < original_load["weight"]):
             continue
-        if scaling_problem and scaling_fit(character, candidate.stats, focus) <= scaling_fit(character, current.stats, focus):
+        scaling_change = comparable_scaling(character, candidate.stats, current.stats, focus)
+        if scaling_problem and (scaling_change is None or scaling_change <= 0):
             continue
+        band_change = (LOAD_BANDS[original_load["band"]] - LOAD_BANDS[projected["band"]]
+                       if known else 0)
         if boss is not None:
             old_damage, old_status = offensive_fit(current, boss)
             damage, status = offensive_fit(candidate, boss)
@@ -185,15 +206,17 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
             benefits.append("Reduces the recorded total equipment weight.")
         elif known and projected["weight"] > original_load["weight"]:
             disadvantages.append("Increases the recorded equipment load.")
+        if band_change > 0:
+            benefits.append(f"Improves the load classification from {original_load['band']} to {projected['band']}.")
+        elif band_change < 0:
+            disadvantages.append(f"Worsens the load classification from {original_load['band']} to {projected['band']}.")
         if projected.get("band") == "Overloaded":
             disadvantages.append("The projected build remains overloaded.")
         if candidate.category in HAND:
             if (candidate.stats.get("base_damage") and current.stats.get("base_damage")
                     and offensive_fit(candidate, boss)[0] < offensive_fit(current, boss)[0]):
                 disadvantages.append("Lower recorded base damage-channel index.")
-            if ((candidate.stats.get("scaling") or candidate.stats.get("scaling_coefficients"))
-                    and (current.stats.get("scaling") or current.stats.get("scaling_coefficients"))
-                    and scaling_fit(character, candidate.stats, focus) < scaling_fit(character, current.stats, focus)):
+            if scaling_change is not None and scaling_change < 0:
                 disadvantages.append("Lower recorded scaling alignment with the saved attributes.")
         if boss is not None:
             if damage > old_damage:
@@ -213,6 +236,7 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
                 disadvantages.append("Lower recorded defensive-property index.")
         results.append({
             "id": candidate.id, "name": candidate.name, "score": score, "components": contributions,
+            "load_band_change": band_change,
             "current_load": load_description(original_load), "projected_load": load_description(projected),
             "current_weight": current.stats.get("weight"), "weight": candidate.stats.get("weight"),
             "category": candidate.category,
@@ -229,4 +253,5 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
             "defense": candidate.stats.get("defenses", candidate.stats.get("guard")),
             "current_status": current.stats.get("status_buildup"), "status": candidate.stats.get("status_buildup"),
         })
-    return sorted(results, key=lambda row: (-row["score"], len(row["missing"]), row["name"].casefold(), row["id"]))[:3]
+    return sorted(results, key=lambda row: (-row["load_band_change"] if load_problem else 0, -row["score"],
+                                           len(row["missing"]), row["name"].casefold(), row["id"]))[:3]

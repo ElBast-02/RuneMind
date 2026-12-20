@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from backend.import_equipment import validate_stats
 from backend.services.equipment import analyzed_build, boss_comparison
-from backend.services.recommendations import rank_replacements, score_candidate
+from backend.services.recommendations import comparable_scaling, rank_replacements, score_candidate
 from research.recommendation_evaluation import context, evaluate
 
 FIXTURE = Path(__file__).parent / "fixtures/recommendation-evaluation.json"
@@ -86,3 +86,43 @@ class RecommendationTests(unittest.TestCase):
         result = analyzed_build(character, assigned, sources, alternatives, focus="strength")
         self.assertTrue(any("recorded scaling favors another attribute" in reason for reason in result["limitations"]))
         self.assertIn(result["tips"][0]["recommendations"][0]["id"], scenario["relevant"])
+
+    def test_load_band_improvement_precedes_score_and_worsening_warns(self):
+        character, assigned, sources, alternatives, _ = context(self.fixture, self.fixture["scenarios"][0])
+        current = assigned["right_1"]
+        current.stats = current.stats | {"weight": 40}
+        base = alternatives[0]
+        heavy = SimpleNamespace(**vars(base) | {"id": 101, "name": "High scoring heavy",
+            "stats": base.stats | {"weight": 36, "base_damage": {"physical": 1000}}})
+        medium = SimpleNamespace(**vars(base) | {"id": 102, "name": "Lower scoring medium",
+            "stats": base.stats | {"weight": 30, "base_damage": {"physical": 1}}})
+        ranked = rank_replacements(character, assigned, sources, [heavy, medium], "right_1", load_problem=True)
+        self.assertEqual([r["id"] for r in ranked], [102, 101])
+        self.assertGreater(ranked[1]["score"], ranked[0]["score"])
+        self.assertTrue(any("Improves the load classification" in b for b in ranked[0]["benefits"]))
+        current.stats = current.stats | {"weight": 30}
+        ranked = rank_replacements(character, assigned, sources, [heavy], "right_1")
+        self.assertTrue(any("Worsens the load classification" in d for d in ranked[0]["disadvantages"]))
+
+    def test_scaling_improvements_need_comparable_evidence(self):
+        character, assigned, sources, alternatives, _ = context(self.fixture, self.fixture["scenarios"][0])
+        current = assigned["right_1"]
+        current.stats = current.stats | {"scaling": {"strength": "D"}}
+        base = alternatives[0]
+        unknown = SimpleNamespace(**vars(base) | {"id": 101, "stats": base.stats | {"scaling": {"dexterity": "S"}}})
+        unsupported = SimpleNamespace(**vars(base) | {"id": 102, "stats": base.stats | {
+            "scaling": {"strength": "D", "dexterity": "S"}}})
+        better = SimpleNamespace(**vars(base) | {"id": 103, "stats": base.stats | {"scaling": {"strength": "A"}}})
+        self.assertIsNone(comparable_scaling(character, unknown.stats, current.stats, "strength"))
+        self.assertEqual(comparable_scaling(character, unsupported.stats, current.stats, "strength"), 0)
+        ranked = rank_replacements(character, assigned, sources, [unknown, unsupported, better], "right_1",
+                                   scaling_problem=True, focus="strength")
+        self.assertEqual([r["id"] for r in ranked], [103])
+        self.assertIsNone(comparable_scaling(character, {"scaling_coefficients": {"strength": 1}},
+                                             current.stats, "strength"))
+
+    def test_evaluation_reports_recall_and_ceiling(self):
+        result = evaluate(repeats=1)["ranked"]
+        self.assertGreater(result["recall_at_3"], 0)
+        self.assertLessEqual(result["recall_at_3"], result["recall_at_3_ceiling"])
+        self.assertLessEqual(result["precision_at_3"], result["precision_at_3_ceiling"])
