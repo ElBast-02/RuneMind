@@ -39,8 +39,11 @@ if (form) {
         document.getElementById("summary-level").textContent = level.value || "?";
         document.getElementById("summary-points").textContent = expected === null ? total : `${total} / ${expected}`;
         const art = document.getElementById("summary-art");
-        art.classList.toggle("art-samurai", startingClass.value === "Samurai");
-        art.classList.toggle("art-neutral", startingClass.value !== "Samurai");
+        const portraits = {Samurai: "art-samurai", Astrologer: "art-mage", Prisoner: "art-mage",
+            Prophet: "art-faith", Confessor: "art-faith", Vagabond: "art-knight", Hero: "art-knight",
+            Warrior: "art-knight", Bandit: "art-faith"};
+        art.classList.remove("art-samurai", "art-neutral", "art-knight", "art-mage", "art-faith");
+        art.classList.add(portraits[startingClass.value] || "art-neutral");
 
         const allValid = attributes.every(input => input.validity.valid);
         let guidance = "Choose a class and enter a valid level and all eight attributes.";
@@ -113,6 +116,7 @@ if (form) {
 const activationForms = [...document.querySelectorAll("form[data-activate]")];
 const activationMessage = document.getElementById("activation-message");
 const activePreview = document.querySelector("[data-active-preview]");
+const buildPreview = document.querySelector("[data-build-preview]");
 
 for (const picker of activationForms) {
     picker.addEventListener("submit", async event => {
@@ -133,6 +137,8 @@ for (const picker of activationForms) {
             activeId = String(body.character_id);
             if (activePreview) {
                 const preview = document.getElementById(`active-preview-${activeId}`);
+                const builds = document.getElementById(`build-preview-${activeId}`);
+                if (buildPreview && builds) buildPreview.replaceChildren(builds.content.cloneNode(true));
                 activePreview.replaceChildren(preview.content.cloneNode(true));
             }
             for (const badge of document.querySelectorAll("[data-active-badge]")) {

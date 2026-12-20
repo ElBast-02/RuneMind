@@ -33,7 +33,7 @@
             <span class="slot-pick">Locked by recorded progression</span>
             {% else %}
             <a class="slot-pick" href="{{ url_for('equipment.catalog', build=build.id, slot=slot) }}">
-              <span aria-hidden="true">{% if item or legacy %}&#9670;{% else %}+{% endif %}</span>{{ item.name if item else 'Item unavailable' if legacy else 'Choose item' }}
+              {% if item %}<span class="slot-art category-{{ item.category }}" aria-hidden="true"></span>{% else %}<span aria-hidden="true">{% if legacy %}&#9670;{% else %}+{% endif %}</span>{% endif %}{{ item.name if item else 'Item unavailable' if legacy else 'Choose item' }}
               {% if item or legacy %}<small>Replace item{% if upgrades.get(slot) is not none %} &middot; +{{ upgrades[slot] }}{% endif %}</small>{% endif %}
             </a>
             {% endif %}
@@ -64,13 +64,18 @@
       <aside class="frame content-panel build-analysis"><h2>Equipment load</h2>
       {% if load.band is defined %}
       <p class="load-band">{{ load.band }}</p><p>{{ load.weight }} / {{ load.capacity }} &middot; {{ load.ratio }}%</p>
+      <meter class="equipment-load-meter" min="0" max="100" value="{{ [load.ratio, 100]|min }}" low="30" high="70" optimum="0" aria-label="Equipment load percentage"></meter>
       {% else %}
       <p>Unavailable</p><p>{{ load.reason }}</p>
       {% if load.weight is defined %}<p>Recorded equipment weight {{ load.weight }}</p>{% endif %}
       {% endif %}
       <p>Requirement checks use saved base attributes, without buffs or two-handing.</p>
       {% if analysis_available %}
+      <div class="build-findings"><section class="finding-positive"><h3>Strengths</h3>
+      {% if assessment.strengths %}<ul>{% for note in assessment.strengths[:3] %}<li>{{ note }}</li>{% endfor %}</ul>{% else %}<p>No recorded strength established.</p>{% endif %}</section>
+      <section class="finding-risk"><h3>Limitations</h3>{% if assessment.limitations %}<ul>{% for note in assessment.limitations[:3] %}<li>{{ note }}</li>{% endfor %}</ul>{% else %}<p>No recorded limitation established.</p>{% endif %}</section></div>
       <p><a href="{{ url_for('equipment.analysis', build=build.id) }}">Analyze this build</a></p>
+      <p><a href="{{ url_for('equipment.simulation', build_id=build.id) }}">Combat simulation</a></p>
       {% else %}
       <p>Build strengths and matchups are coming soon.</p>
       {% endif %}

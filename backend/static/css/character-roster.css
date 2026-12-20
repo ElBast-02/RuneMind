@@ -36,3 +36,10 @@
 @media (max-width: 560px) {
     .character-realm .character-roster { grid-template-columns: 1fr; }
 }
+/* Five portrait cards match the reference roster on wide screens. */
+@media (min-width: 1200px) {
+    .character-realm .character-roster { grid-template-columns:repeat(5,minmax(0,1fr)); gap:.8rem; }
+    .character-roster .character-card { min-height:clamp(10rem,13vw,14rem); }
+    .character-realm .character-heading { padding-block:.5rem 1rem; }
+    .character-realm .roster-bar { margin-bottom:1rem; }
+}

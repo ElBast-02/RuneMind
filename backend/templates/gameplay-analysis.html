@@ -62,7 +62,7 @@
   {% endfor %}
   {% endif %}
 {% endmacro %}
-{% block title %}Gameplay Analysis{% endblock %}
+{% block title %}Build Analysis{% endblock %}
 {% block body_class %}realm-page character-realm equipment-realm{% endblock %}
 {% block content %}
 <main class="realm-layout equipment-layout" id="main">
@@ -80,7 +80,7 @@
     {% endif %}
   </aside>
   <div class="equipment-main">
-    <header class="equipment-heading"><h1>Gameplay Analysis</h1><p>Administrator preview</p></header>
+    <header class="equipment-heading"><h1>Build Analysis</h1><p>Administrator preview &middot; Gameplay video analysis is planned separately.</p></header>
     {% if fixture %}<p class="frame equipment-notice">Synthetic test catalog. These items and numbers are not Elden Ring data.</p>{% endif %}
     {% if not build %}
     <p class="frame content-panel">{{ 'Create a build to review its saved equipment.' if character else 'Choose an active character to see its builds.' }}</p>
@@ -106,8 +106,9 @@
       <details><summary>Unavailable build data</summary><ul>{% for reason in assessment.missing %}<li>{{ reason }}</li>{% endfor %}</ul></details>
       {% endif %}
     </section>
-    <section class="frame content-panel analysis-section">
+    <section class="frame content-panel analysis-section" id="boss-comparison">
       <h2>Boss comparison</h2>
+      <p><a class="rm-button secondary-button" href="{{ url_for('equipment.simulation', build_id=build.id) }}">Combat simulation</a></p>
       <form class="equipment-filter" method="get">
         <input type="hidden" name="build" value="{{ build.id }}">
         <label>Search bosses <input name="q" value="{{ search }}" maxlength="80"></label>

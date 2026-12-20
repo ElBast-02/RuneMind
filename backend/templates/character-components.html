@@ -12,7 +12,9 @@
 {% endmacro %}
 
 {% macro art(character) -%}
-{{ 'art-samurai' if character.starting_class == 'Samurai' else 'art-neutral' }}
+{{ {'Samurai':'art-samurai','Astrologer':'art-mage','Prisoner':'art-mage',
+    'Prophet':'art-faith','Confessor':'art-faith','Vagabond':'art-knight','Hero':'art-knight',
+    'Warrior':'art-knight','Bandit':'art-faith','Wretch':'art-neutral'}.get(character.starting_class,'art-neutral') }}
 {%- endmacro %}
 
 {% macro identity(character, label=none) %}

@@ -43,8 +43,8 @@
           <strong>Primary hand</strong><span>{{ primary or 'Empty' }}</span>
           {% if build.id in findings %}
           {% set notes = findings[build.id] %}
-          <small>{{ notes.strengths|first if notes.strengths else 'No verified strength to report.' }}</small>
-          <small>{{ notes.limitations|first if notes.limitations else 'No limitation established by available data.' }}</small>
+          <small class="finding-positive">{{ notes.strengths|first if notes.strengths else 'No verified strength to report.' }}</small>
+          <small class="finding-risk">{{ notes.limitations|first if notes.limitations else 'No limitation established by available data.' }}</small>
           {% endif %}
         </div>
         <a class="rm-button secondary-button" href="{{ url_for('equipment.detail', build_id=build.id) }}">Manage build</a>

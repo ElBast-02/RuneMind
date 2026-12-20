@@ -13,6 +13,8 @@ from ..models.character import (
     CHARACTER_LIMIT, MAX_LEVEL, STARTING_CLASSES, ActiveCharacter, stat_budget_error,
 )
 from ..models.verification import VerificationChallenge
+from ..models.equipment import Build
+from .equipment import feature_access
 from ..security import wants_html
 from ..services.verification import RESEND_DELAY, now
 
@@ -61,7 +63,12 @@ def verify_page():
 @bp.get("/dashboard")
 @login_required
 def dashboard():
-    return render_template("dashboard.html", **character_context())
+    context = character_context()
+    grouped = {character.id: [] for character in context["characters"]}
+    if grouped and feature_access()["equipment_available"]:
+        for build in Build.query.filter(Build.character_id.in_(grouped)).order_by(Build.position).all():
+            grouped[build.character_id].append(build)
+    return render_template("dashboard.html", build_overview=grouped, **context)
 
 
 def character_context():

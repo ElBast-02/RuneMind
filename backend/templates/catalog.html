@@ -24,7 +24,7 @@
   <div class="catalog-grid">
     {% for item in items.items %}
     <article class="frame content-panel catalog-item">
-      <h2>{{ item.name }}</h2>
+      <div class="catalog-item-heading">{% if item.category in ("weapon","shield","catalyst","head","chest","arms","legs","talisman") %}<span class="slot-art category-{{ item.category }}" aria-hidden="true"></span>{% endif %}<h2>{{ item.name }}</h2></div>
       <dl><div><dt>Category</dt><dd>{{ categories[item.category] }}</dd></div>
       {% if item.item_type %}<div><dt>Type</dt><dd>{{ item.item_type }}</dd></div>{% endif %}
       {% if item.reinforcement %}<div><dt>Reinforcement</dt><dd>{{ item.reinforcement | capitalize }}</dd></div>{% endif %}</dl>
