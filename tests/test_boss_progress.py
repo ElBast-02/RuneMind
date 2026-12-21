@@ -91,6 +91,18 @@ class BossPages(BossFixture, unittest.TestCase):
         with self.app.app_context():
             self.assertEqual([row.character_id for row in db.session.query(BossEncounter)], [self.character])
 
+    def test_dashboard_totals_follow_the_active_character(self):
+        def shown():
+            return self.page("/dashboard").split("data-boss-preview", 1)[1].split("<template", 1)[0]
+
+        self.assertIn("No fights recorded yet", shown())
+        self.record(result="defeated")
+        self.assertIn("<strong>1</strong><span>Defeated</span>", shown())
+        self.assertIn("<strong>3</strong><span>Total attempts</span>", shown())
+        self.assertIn("1 of 2 bosses defeated", shown())
+        self.activate(self.second)
+        self.assertIn("<strong>0</strong><span>Defeated</span>", shown())
+
     def test_other_players_cannot_see_or_change_a_record(self):
         self.record(note="private note")
         self.login("Stranger")

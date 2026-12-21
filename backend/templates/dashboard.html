@@ -1,5 +1,15 @@
 {% extends "base.html" %}
 {% from "character-components.html" import card, active_picker %}
+{% from "boss-components.html" import totals_panel %}
+{% macro boss_totals(totals) %}
+  {% if not totals %}<p>Choose an active character to see their boss progress.</p>
+  {% elif not totals.bosses %}<p>The boss list has not been imported yet.</p>
+  {% else %}
+  {{ totals_panel(totals) }}
+  <p>{% if totals.attempts %}{{ totals.Defeated }} of {{ totals.bosses }} bosses defeated.{% else %}No fights recorded yet. Open a boss to add the first one.{% endif %}</p>
+  <progress class="progress-meter" max="{{ totals.bosses }}" value="{{ totals.Defeated }}" aria-label="Bosses defeated"></progress>
+  {% endif %}
+{% endmacro %}
 {% macro build_cards(items) %}
   {% if items %}<div class="dashboard-builds">{% for build in items[:3] %}
     <a class="frame dashboard-build-card" href="{{ url_for('equipment.detail', build_id=build.id) }}">
@@ -8,6 +18,7 @@
   {% else %}<p>No builds saved for this character.</p>{% endif %}
 {% endmacro %}
 {% block title %}Home{% endblock %}
+{% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bosses.css') }}">{% endblock %}
 {% block body_class %}realm-page dashboard-realm{% endblock %}
 {% block content %}
 <main class="realm-layout" id="main">
@@ -54,6 +65,13 @@
       </div>
     </section>
   </div>
+  {% if equipment_available %}
+  <section class="frame content-panel quick-panel">
+    <div class="section-heading"><h2>Boss progress</h2><a href="{{ url_for('bosses.landing') }}">View all bosses</a></div>
+    <div data-boss-preview aria-live="polite">{{ boss_totals(boss_overview[active.id] if active else none) }}</div>
+    {% for character in characters %}<template id="boss-preview-{{ character.id }}">{{ boss_totals(boss_overview[character.id]) }}</template>{% endfor %}
+  </section>
+  {% endif %}
   <section class="frame content-panel quick-panel">
     <h2>Quick actions</h2>
     <div class="quick-actions">

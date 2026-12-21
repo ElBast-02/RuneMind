@@ -117,6 +117,7 @@ const activationForms = [...document.querySelectorAll("form[data-activate]")];
 const activationMessage = document.getElementById("activation-message");
 const activePreview = document.querySelector("[data-active-preview]");
 const buildPreview = document.querySelector("[data-build-preview]");
+const bossPreview = document.querySelector("[data-boss-preview]");
 
 for (const picker of activationForms) {
     picker.addEventListener("submit", async event => {
@@ -139,6 +140,8 @@ for (const picker of activationForms) {
                 const preview = document.getElementById(`active-preview-${activeId}`);
                 const builds = document.getElementById(`build-preview-${activeId}`);
                 if (buildPreview && builds) buildPreview.replaceChildren(builds.content.cloneNode(true));
+                const bosses = document.getElementById(`boss-preview-${activeId}`);
+                if (bossPreview && bosses) bossPreview.replaceChildren(bosses.content.cloneNode(true));
                 activePreview.replaceChildren(preview.content.cloneNode(true));
             }
             for (const badge of document.querySelectorAll("[data-active-badge]")) {

@@ -2,6 +2,7 @@ from collections import Counter
 
 from flask import Blueprint, abort, jsonify, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
+from sqlalchemy import select
 
 from ..extensions import db
 from ..models import (
@@ -12,10 +13,13 @@ from ..models import (
 from ..models.character import (
     CHARACTER_LIMIT, MAX_LEVEL, STARTING_CLASSES, ActiveCharacter, stat_budget_error,
 )
+from ..models.boss import BossEncounter
 from ..models.verification import VerificationChallenge
 from ..models.equipment import Build
+from .bosses import visible_bosses
 from .equipment import feature_access
 from ..security import wants_html
+from ..services.boss_progress import progress_by_boss, progress_totals
 from ..services.verification import RESEND_DELAY, now
 
 bp = Blueprint("pages", __name__)
@@ -68,7 +72,19 @@ def dashboard():
     if grouped and feature_access()["equipment_available"]:
         for build in Build.query.filter(Build.character_id.in_(grouped)).order_by(Build.position).all():
             grouped[build.character_id].append(build)
-    return render_template("dashboard.html", build_overview=grouped, **context)
+    return render_template("dashboard.html", build_overview=grouped,
+                           boss_overview=boss_overview(context["characters"]), **context)
+
+
+def boss_overview(characters):
+    """Boss totals for every character, so switching the active one needs no reload."""
+    if not characters or not feature_access()["equipment_available"]:
+        return {}
+    boss_ids = [boss.id for boss in visible_bosses()]
+    records = {character.id: [] for character in characters}
+    for fight in db.session.scalars(select(BossEncounter).where(BossEncounter.character_id.in_(records))):
+        records[fight.character_id].append(fight)
+    return {character_id: progress_totals(progress_by_boss(boss_ids, rows)) for character_id, rows in records.items()}
 
 
 def character_context():
