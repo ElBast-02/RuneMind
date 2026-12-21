@@ -1,7 +1,8 @@
-"""Build one private Elden Ring catalog from the reviewed research files and load it into a test database.
+"""Build one private Elden Ring catalog from the reviewed research files and load it into a local database.
 
 The research files stay on the owner's computer. Only their checksums are written here.
 Usage: python -m backend.research_catalog "C:\\path\\to\\RuneMind-Research" --database runemind_test_app
+Use --main instead of --database for the local main database. That makes a backup first.
 """
 
 import argparse
@@ -12,13 +13,15 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import URL
 
 from .config import PROJECT_ROOT, get_database_url
 from .import_equipment import unique_object, validated_catalog, write_catalog
 from .models.equipment import DAMAGE_TYPES, STATUS_TYPES
+from .upgrade_main import BACKUPS, back_up, check_main, newest_revision, record_fingerprints, revision_of
 
+CATALOG_TABLES = {"catalog_items", "catalog_sources", "item_categories", "equipment_slot_categories"}
 REVISION = "research-1.17.3-1"
 FILES = {
     "worksheet": ("Task5C/proposed-import.private.json", "2f957a5b54689ffc657eb2b27968a74283a139f9a800f537040daa577896cf44"),
@@ -196,12 +199,43 @@ def prepare_database(url: URL, folder):
         engine.dispose()
 
 
+def load_main(url: URL, folder, backups):
+    """Load the catalog into the main database. Everything outside the catalog tables must stay the same."""
+    snapshot = build_catalog(folder)
+    engine = create_engine(url, hide_parameters=True)
+    try:
+        with engine.connect() as connection:
+            if revision_of(connection) != newest_revision():
+                raise ValueError("Upgrade the main database first with python -m backend.upgrade_main.")
+        print(f"Backup: {back_up(url, backups)}")
+        # Repeatable read hides changes that other programs make meanwhile, so only our own can show up.
+        with engine.connect().execution_options(isolation_level="REPEATABLE READ") as connection, connection.begin():
+            tables = [name for name in inspect(connection).get_table_names()
+                      if name not in CATALOG_TABLES | {"alembic_version"}]
+            before = record_fingerprints(connection, tables)
+            count = write_catalog(connection, snapshot, mode="research")
+            if record_fingerprints(connection, tables) != before:
+                raise ValueError("A record outside the catalog changed, so the import was undone.")
+        return count, before
+    finally:
+        engine.dispose()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("research", type=Path, help="The private RuneMind-Research folder")
-    parser.add_argument("--database", default="runemind_test_app")
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--database", default="runemind_test_app")
+    target.add_argument("--main", action="store_true", help="Load it into the local main database after a backup")
+    parser.add_argument("--backups", default=BACKUPS, help="Backup folder outside the project, used with --main")
     args = parser.parse_args()
     try:
+        if args.main:
+            count, records = load_main(check_main(get_database_url()), args.research, args.backups)
+            print(f"The main database now has {count} private catalog records. Every other record is unchanged:")
+            for table, (rows, _) in records.items():
+                print(f"  {table}: {rows}")
+            return
         count = prepare_database(safe_database_url(args.database), args.research)
     except (ValueError, OSError) as error:
         parser.error(str(error))

@@ -2,11 +2,11 @@
 
 ## One-minute brief
 
-RuneMind checks character attributes when a player submits the form. A separate write path, such as an older importer, could still store an invalid value. Revision 0010 proposes eight named database checks so every base attribute must be between 1 and 99. The migration locks out conflicting PostgreSQL writers, counts incompatible rows, and stops if any exist. Changing a saved character to fit a constraint would require an explicit decision from its owner. The existing application still enforces the character class and level budget.
+RuneMind checks character attributes when a player submits the form. A separate write path, such as an older importer, could still store an invalid value. Revision 0010 adds eight named database checks so every base attribute must be between 1 and 99. The migration locks out conflicting PostgreSQL writers, counts incompatible rows, and stops if any exist. Changing a saved character to fit a constraint would require an explicit decision from its owner. The existing application still enforces the character class and level budget.
 
 The equipment workflow validates upgrades against the selected item's recorded maximum. The general database range spans 0 through 255. The application also rejects invalid types, missing limits and items explicitly marked non-reinforceable. Missing upgrade levels stay optional. The tests exercise boundary values, failed migrations, and recovery on disposable databases.
 
-The connected diagram describes the verified 0009 structure. Revision 0010 changes constraints only. Its migration has been tested in isolation. Applying it to an existing installation and accepting the website remain separate decisions.
+Revision 0010 changes constraints only. It was applied to the main database on 22 December 2026, together with the boss tables of 0011 and 0012. No saved character broke the rule.
 
 ## Trace one character write
 

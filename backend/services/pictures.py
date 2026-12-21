@@ -20,8 +20,8 @@ def real_picture(category, name):
     """The path of a downloaded picture inside the picture folder, or None."""
     if not current_app.config["RESEARCH_CATALOG_ENABLED"]:
         return None
-    path = f"{file_name(category)}/{file_name(name)}.png"
-    return path if (Path(current_app.config["PICTURE_FOLDER"]) / path).is_file() else None
+    paths = (f"{file_name(category)}/{file_name(name)}{ending}" for ending in (".png", ".jpg"))
+    return next((path for path in paths if (Path(current_app.config["PICTURE_FOLDER"]) / path).is_file()), None)
 
 
 def icon(category, item_type=None):
