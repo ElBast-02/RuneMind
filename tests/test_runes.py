@@ -32,6 +32,12 @@ class Runes(BossFixture, unittest.TestCase):
                 self.assertIn("Runes must be a whole number", response.json["error"])
         self.assertEqual(self.runes(), 0)
 
+    def test_pages_show_the_runes_and_the_field(self):
+        self.edit(runes=12345)
+        self.assertIn("12,345 runes", self.client.get("/characters").get_data(as_text=True))
+        self.assertIn('name="runes" min="0" max="999999999" step="1" value="12345"',
+                      self.client.get(f"/characters/{self.character}/edit").get_data(as_text=True))
+
 
 if __name__ == "__main__":
     unittest.main()
