@@ -7,3 +7,12 @@
 .insight-box ul { margin: .4rem 0 0; padding-left: 1.1rem; }
 .insight-tags { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0 0; padding: 0; list-style: none; }
 .insight-tags li { padding: .1rem .75rem; border: 1px solid var(--border); border-radius: 1rem; font-size: .85rem; }
+.insight-grades { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem 1.25rem; align-items: center; margin-top: 1rem; }
+.insight-overall { text-align: center; }
+.insight-overall strong { display: block; color: var(--gold-bright); font: 3.5rem/1.1 var(--heading); }
+.insight-grades dl { margin: 0; }
+.insight-grades dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; align-items: center; }
+.insight-grades dd { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; margin: 0; }
+.insight-grades progress { width: 100%; min-width: 2rem; height: .5rem; accent-color: var(--gold); }
+.insight-grades b { min-width: 1.6rem; color: var(--gold-bright); }
+.insight-grades details { grid-column: 1 / -1; }

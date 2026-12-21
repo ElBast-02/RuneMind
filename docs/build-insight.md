@@ -42,3 +42,23 @@ The first weapon in slot order is the main one. Without a weapon, the first spel
 The short text is made of fixed sentences filled with the same facts, the equipment load and the Vigor that
 [boss readiness](boss-readiness.md) expects at this level. No language model writes it.
 Speed and poise are not recorded, so there are no tags such as "Fast Attacks".
+
+## Grades
+
+| Grade | A+ | A | B | C | D | E |
+|---|---|---|---|---|---|---|
+| Score from | 95 | 85 | 70 | 55 | 40 | 0 |
+
+| Score | How it is worked out |
+|---|---|
+| Damage | 60 points for the main weapon's upgrade against the one expected at this level. 40 points for how close the attribute it scales best with is to the character's highest damage attribute. 0 when its requirements are not met. |
+| Survivability | 60 points for Vigor against the expected value, 20 for filled armor slots, 20 for the equipment load |
+| Versatility | 25 points for each way to fight: each damage type, each status effect, range, spells and a shield. At most 100. |
+| Boss Performance | The average matchup with all recorded bosses, where one boss counts for at most 1 |
+
+The overall grade is the average. It needs at least three scores.
+
+- The expected Vigor and upgrade come from the stage table of [boss readiness](boss-readiness.md), chosen by the character's level.
+- A part without data is left out and named. A score needs at least 60 of its 100 points to have data.
+- The points and limits are RuneMind's own guideline, not official numbers. A grade describes the saved build, not the player.
+- A specialised build gets a low Versatility grade. That is not a mistake in the build.

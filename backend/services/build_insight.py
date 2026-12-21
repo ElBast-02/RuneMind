@@ -5,8 +5,8 @@ See docs/build-insight.md for the rules and limits.
 
 from ..models.equipment import DAMAGE_TYPES, SLOTS, STAT_KEYS, STATUS_TYPES
 from .equipment_facts import equipment_load, requirements_for
-from .level_plan import expected_vigor, known_level
-from .readiness import matchup
+from .level_plan import expected_vigor, known_level, stage_for_level
+from .readiness import LOAD_POINTS, MINIMUM_ASSESSED, expected_upgrade, matchup, part
 from .recommendations import RANGED
 
 # A matchup of 1 means that all of the weapon's base damage gets through.
@@ -15,6 +15,9 @@ RESISTS_FROM = 30  # Percent of one damage type
 EXAMPLES = 3
 # A second attribute joins the first when it is at least this share of it.
 SECOND_ATTRIBUTE = 0.8
+GRADES = ((95, "A+"), (85, "A"), (70, "B"), (55, "C"), (40, "D"), (0, "E"))
+WAY_POINTS = 25  # Versatility for each different way to fight
+MINIMUM_SCORES = 3  # The overall grade needs this many of the four scores.
 STATUS_TAGS = {"blood_loss": "Bleed", "frostbite": "Frost"}
 
 
@@ -154,3 +157,98 @@ def playstyle(character, assigned, sources, bosses):
     compared = "at least" if character.vigor >= vigor else "less than"
     text.append(f"{character.vigor} Vigor is {compared} the {vigor} that RuneMind expects around level {level}.")
     return {"tags": list(dict.fromkeys(tags)), "text": " ".join(text)}
+
+
+def graded(name, score, reason):
+    letter = None if score is None else next(letter for limit, letter in GRADES if score >= limit)
+    return {"name": name, "score": score, "letter": letter, "reason": reason}
+
+
+def graded_parts(name, parts):
+    """Add up the parts. A part without data is left out of both sides, as in boss readiness."""
+    known = [row for row in parts if row["points"] is not None]
+    assessed = sum(row["maximum"] for row in known)
+    if assessed < MINIMUM_ASSESSED:
+        return graded(name, None, " ".join(row["reason"] for row in parts if row["points"] is None))
+    score = round(100 * sum(row["points"] for row in known) / assessed)
+    return graded(name, score, " ".join(row["reason"] for row in parts))
+
+
+def damage_grade(character, assigned, levels, sources):
+    name = "Damage"
+    held = [slot for slot in SLOTS["Hands"] if slot in assigned and assigned[slot].category == "weapon"
+            and assigned[slot].source_revision in sources]
+    if not held:
+        return graded(name, None, "Add a weapon. Spell damage is not recorded.")
+    slot = held[0]
+    item, upgrade, limit = assigned[slot], levels.get(slot), assigned[slot].stats.get("upgrade_max")
+    unmet = requirements_for(item, character)
+    if unmet:
+        needs = ", ".join(f"{needed} {attribute}" for attribute, _, needed in unmet)
+        return graded(name, 0, f"You cannot use {item.name} properly yet. It needs {needs}.")
+    level = known_level(character)
+    if not limit:
+        parts = [part("Upgrade", 60, None, f"{item.name} has no recorded upgrade limit.")]
+    elif upgrade is None:
+        parts = [part("Upgrade", 60, None, f"Save the upgrade level of {item.name}.")]
+    else:
+        expected = expected_upgrade(stage_for_level(level), limit)
+        parts = [part("Upgrade", 60, upgrade / expected,
+                      f"{item.name} is +{upgrade}. RuneMind expects about +{expected} around level {level}.")]
+    scaling = {key: value for key, value in item.stats.get("scaling_coefficients", {}).items() if key in STAT_KEYS and value > 0}
+    if scaling:
+        best = max(scaling, key=scaling.get)
+        value, highest = getattr(character, best), max(getattr(character, key) for key in STAT_KEYS)
+        parts.append(part("Attribute", 40, value / highest,
+                          f"It scales best with {best.title()}. Yours is {value}, and your highest damage attribute is {highest}."))
+    else:
+        parts.append(part("Attribute", 40, None, f"The scaling of {item.name} is not recorded."))
+    return graded_parts(name, parts)
+
+
+def survivability_grade(character, assigned, sources):
+    level = known_level(character)
+    vigor, _ = expected_vigor(level, None)
+    worn = sum(slot in assigned for slot in SLOTS["Armor"])
+    load = equipment_load(character, assigned, sources)
+    band = load.get("band")
+    return graded_parts("Survivability", [
+        part("Vigor", 60, character.vigor / vigor, f"Vigor is {character.vigor}. RuneMind expects about {vigor} around level {level}."),
+        part("Armor", 20, worn / len(SLOTS["Armor"]), f"{worn} of {len(SLOTS['Armor'])} armor slots are filled."),
+        part("Load", 20, LOAD_POINTS[band] / 10 if band else None, f"The equipment load is {band.lower()}." if band else load["reason"]),
+    ])
+
+
+def versatility_grade(character, assigned, sources):
+    """Count the different ways to fight: damage types, status effects, range, spells and a shield."""
+    weapons = usable_weapons(character, assigned, sources)
+    ways = [f"{kind} damage" for kind in DAMAGE_TYPES if any(recorded(item, "base_damage", [kind]) for item in weapons)]
+    ways += [words(kind) for kind in STATUS_TYPES if any(recorded(item, "status_buildup", [kind]) for item in weapons)]
+    ways += ["range"] if any(item.item_type in RANGED for item in weapons) else []
+    for category, way in (("catalyst", "spells"), ("shield", "a shield")):
+        # None means that the requirements are not recorded, so the item does not count.
+        if any(requirements_for(item, character) == [] for item in held_items(assigned, sources, category)):
+            ways.append(way)
+    reason = f"Ways to fight: {listed(ways)}." if ways else "No usable weapon, spell tool or shield."
+    return graded("Versatility", min(100, WAY_POINTS * len(ways)), reason)
+
+
+def boss_grade(character, assigned, sources, bosses):
+    matchups = boss_matchups(usable_weapons(character, assigned, sources), bosses)
+    if not matchups:
+        return graded("Boss Performance", None, "There is no usable weapon or boss data to compare.")
+    score = round(100 * sum(min(result["share"], 1) for _, result in matchups) / len(matchups))
+    return graded("Boss Performance", score, f"The average matchup with {len(matchups)} bosses is {score} out of 100.")
+
+
+def grades(character, assigned, levels, sources, bosses):
+    if not assigned:
+        return {"overall": graded("Overall", None, "Add equipment to grade this build."), "rows": []}
+    rows = [damage_grade(character, assigned, levels, sources), survivability_grade(character, assigned, sources),
+            versatility_grade(character, assigned, sources), boss_grade(character, assigned, sources, bosses)]
+    scores = [row["score"] for row in rows if row["score"] is not None]
+    if len(scores) < MINIMUM_SCORES:
+        overall = graded("Overall", None, f"At least {MINIMUM_SCORES} of the four grades are needed.")
+    else:
+        overall = graded("Overall", round(sum(scores) / len(scores)), f"The average of {len(scores)} grades.")
+    return {"overall": overall, "rows": rows}

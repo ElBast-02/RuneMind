@@ -45,6 +45,11 @@ def expected_part(name, maximum, actual, expected, stage):
     return part(name, maximum, actual / expected, f"{name} {actual}. RuneMind expects about {expected} for the {stage}.")
 
 
+def expected_upgrade(stage, limit):
+    """Scale the stage's upgrade, which is out of +25, to this weapon's own limit."""
+    return max(1, round(stage["upgrade"] * limit / 25))
+
+
 def upgrade_part(item, level, stage):
     name, limit = "Weapon upgrade", item.stats.get("upgrade_max")
     if stage is None:
@@ -53,7 +58,7 @@ def upgrade_part(item, level, stage):
         return part(name, 20, None, f"{item.name} has no recorded upgrade limit.")
     if level is None:
         return part(name, 20, None, f"Save the upgrade level of {item.name} in your build.")
-    expected = max(1, round(stage["upgrade"] * limit / 25))
+    expected = expected_upgrade(stage, limit)
     return part(name, 20, level / expected, f"{item.name} is +{level}. RuneMind expects about +{expected} for the {stage['name']}.")
 
 

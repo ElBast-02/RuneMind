@@ -33,3 +33,19 @@
   {% if build_name %}<small>From the build {{ build_name }}.</small>{% endif %}
 </div>
 {% endmacro %}
+
+{% macro grade_panel(grades) %}
+<section class="insight-grades" aria-label="Build grades">
+  <div class="insight-overall"><span>Overall Rating</span><strong>{{ grades.overall.letter or '&ndash;'|safe }}</strong>
+    {% if not grades.overall.letter %}<small>{{ grades.overall.reason }}</small>{% endif %}</div>
+  {% if grades.rows %}
+  <dl>{% for row in grades.rows %}
+    <div><dt>{{ row.name }}</dt>
+      <dd>{% if row.letter %}<progress max="100" value="{{ row.score }}" aria-hidden="true"></progress><b>{{ row.letter }}</b>{% else %}No grade{% endif %}</dd></div>
+  {% endfor %}</dl>
+  <details><summary>Why these grades?</summary>
+    <ul>{% for row in grades.rows %}<li><strong>{{ row.name }}{% if row.score is not none %} {{ row.score }} / 100{% endif %}.</strong> {{ row.reason }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+</section>
+{% endmacro %}

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from backend.models.character import CHARACTER_ATTRIBUTES
 from backend.models.equipment import STAT_KEYS
-from backend.services.build_insight import playstyle, strong_and_weak
+from backend.services.build_insight import graded, grades, playstyle, strong_and_weak
 
 SOURCES = {"test": SimpleNamespace(provenance={"endurance_capacity": {"20": 50}})}
 
@@ -94,6 +94,52 @@ class Playstyle(unittest.TestCase):
 
     def test_an_empty_build_has_no_tags(self):
         self.assertEqual(self.describe(), {"tags": [], "text": "Add a weapon or spell tool to describe this build."})
+
+
+class Grades(unittest.TestCase):
+    def grade(self, assigned, levels=None, bosses=(boss("Any", physical=10),), **values):
+        result = grades(person(**values), assigned, levels or {}, SOURCES, bosses)
+        return result["overall"], {row["name"]: row for row in result["rows"]}
+
+    def test_letters_change_at_the_limits(self):
+        letters = [graded("Any", score, "")["letter"] for score in (100, 95, 94, 85, 84, 70, 69, 55, 54, 40, 39, 0, None)]
+        self.assertEqual(letters, ["A+", "A+", "A", "A", "B", "B", "C", "C", "D", "D", "E", "E", None])
+
+    def test_a_complete_build(self):
+        sword = item(upgrade_max=25, scaling_coefficients={"strength": 0.2, "dexterity": 0.6})
+        armor = {slot: item(slot, slot, None, weight=1) for slot in ("head", "chest", "arms", "legs")}
+        # Level 81 expects +15 and 40 Vigor.
+        overall, rows = self.grade({"right_1": sword} | armor, {"right_1": 15}, vigor=30, dexterity=40)
+        self.assertEqual({name: row["score"] for name, row in rows.items()},
+                         {"Damage": 100, "Survivability": 85, "Versatility": 25, "Boss Performance": 90})
+        self.assertEqual((overall["score"], overall["letter"]), (75, "B"))
+        self.assertIn("RuneMind expects about +15 around level 81", rows["Damage"]["reason"])
+
+    def test_investing_in_another_attribute_lowers_damage(self):
+        sword = item(upgrade_max=10, scaling_coefficients={"dexterity": 0.6})
+        _, rows = self.grade({"right_1": sword}, {"right_1": 3}, dexterity=20, faith=40)
+        self.assertEqual(rows["Damage"]["score"], 50)  # Half of the upgrade (+6 expected) and half of the attribute
+
+    def test_missing_data_is_named_and_not_zero(self):
+        overall, rows = self.grade({"right_1": item(upgrade_max=25, scaling_coefficients={"dexterity": 1})})
+        self.assertEqual((rows["Damage"]["score"], rows["Damage"]["reason"]), (None, "Save the upgrade level of Paper Sword."))
+        self.assertEqual(overall["reason"], "The average of 3 grades.")
+        overall, rows = self.grade({"head": item("Hat", "head", None, weight=1)})
+        self.assertIsNone(overall["letter"])
+        self.assertIsNone(rows["Boss Performance"]["score"])
+
+    def test_an_unusable_weapon_has_no_damage(self):
+        _, rows = self.grade({"right_1": item(requirements={"strength": 50})}, {"right_1": 25})
+        self.assertEqual((rows["Damage"]["letter"], rows["Versatility"]["score"]), ("E", 0))
+        self.assertIn("It needs 50 Strength", rows["Damage"]["reason"])
+
+    def test_versatility_counts_ways_and_stops_at_100(self):
+        mixed = item(base_damage={"physical": 50, "fire": 50, "magic": 50}, status_buildup={"poison": 40, "blood_loss": 40})
+        self.assertEqual(self.grade({"right_1": mixed})[1]["Versatility"]["score"], 100)
+
+    def test_an_empty_build_is_not_graded(self):
+        overall, rows = self.grade({})
+        self.assertEqual((overall["letter"], rows), (None, {}))
 
 
 if __name__ == "__main__":
