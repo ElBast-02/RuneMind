@@ -13,6 +13,10 @@ then repeat the marked ones (📱) at phone width.
 - [ ] Set the weapon's upgrade level and save it.
 - [ ] Open the Item Database, search for an item and compare its numbers with the game.
 
+**Pictures** 📱
+- [ ] In the Item Database, an axe, a bow and a katana each show a different picture that fits the item.
+- [ ] The boss list and boss page show a picture that fits the boss, or the boss icon.
+
 **Boss progress** 📱
 - [ ] Open Bosses. Every boss starts as Not Attempted.
 - [ ] Record a fight without a win. The boss becomes In Progress.

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "equipment-components.html" import catalog_sources, csrf, messages, context, item_stats %}
+{% from "equipment-components.html" import catalog_sources, csrf, messages, context, item_stats, picture %}
 {% from "boss-components.html" import status_badge, day, attempts, rail_nav, readiness, record_fields %}
 {% block title %}{{ boss.name }}{% endblock %}
 {% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bosses.css') }}">{% endblock %}
@@ -16,6 +16,7 @@
       <div>
         {% if character %}{{ readiness(boss, character, builds, assessments) }}{% endif %}
         <section class="frame content-panel boss-section"><h2>Boss facts</h2>
+          {{ picture('boss', boss.name, class='boss-picture') }}
           {{ item_stats(boss) }}
           {% if builds %}<p><a href="{{ url_for('equipment.recommendations', build_id=builds[0].id, boss=boss.id) }}">See build changes for this boss</a></p>{% endif %}
           {% if boss.stats.stat_evidence %}<p><a href="{{ boss.stats.stat_evidence }}">Where these facts come from</a></p>{% endif %}
