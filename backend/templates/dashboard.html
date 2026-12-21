@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "ui.html" import icon %}
 {% from "character-components.html" import card, active_picker %}
 {% from "boss-components.html" import totals_panel %}
 {% macro boss_totals(totals) %}
@@ -6,31 +7,44 @@
   {% elif not totals.bosses %}<p>The boss list has not been imported yet.</p>
   {% else %}
   {{ totals_panel(totals) }}
-  <p>{% if totals.attempts %}{{ totals.Defeated }} of {{ totals.bosses }} bosses defeated.{% else %}No fights recorded yet. Open a boss to add the first one.{% endif %}</p>
   <progress class="progress-meter" max="{{ totals.bosses }}" value="{{ totals.Defeated }}" aria-label="Bosses defeated"></progress>
+  <p>{% if totals.attempts %}{{ totals.Defeated }} of {{ totals.bosses }} bosses defeated.{% else %}No fights recorded yet. Open a boss to add the first one.{% endif %}</p>
   {% endif %}
 {% endmacro %}
 {% macro build_cards(items) %}
   {% if items %}<div class="dashboard-builds">{% for build in items[:3] %}
-    <a class="frame dashboard-build-card" href="{{ url_for('equipment.detail', build_id=build.id) }}">
-      <span class="build-number">Build 0{{ loop.index }}</span><strong>{{ build.name }}</strong><small>{{ build.focus or 'Focus unspecified' }}</small><span class="build-open">Inspect build &#8594;</span>
+    <a class="tile dashboard-build-card build-art-{{ loop.index }}" href="{{ url_for('equipment.detail', build_id=build.id) }}">
+      <strong>{{ build.name }}</strong><small>{{ build.focus or 'No focus set' }}</small>
     </a>{% endfor %}</div>
   {% else %}<p>No builds saved for this character.</p>{% endif %}
 {% endmacro %}
+{% macro quick_tile(address, icon_name, name, text) %}
+<a class="tile quick-tile" href="{{ address }}">{{ icon(icon_name) }}<span><strong>{{ name }}</strong><small>{{ text }}</small></span></a>
+{% endmacro %}
+{% macro planned_tile(icon_name, name) %}
+<div class="tile quick-tile planned">{{ icon(icon_name) }}<span><strong>{{ name }}</strong><small>Coming soon</small></span></div>
+{% endmacro %}
 {% block title %}Home{% endblock %}
-{% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bosses.css') }}">{% endblock %}
+{% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/characters.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bosses.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">{% endblock %}
 {% block body_class %}realm-page dashboard-realm{% endblock %}
 {% block content %}
 <main class="realm-layout" id="main">
   <header class="realm-hero">
-    <div class="hero-copy">
-      <h1>Welcome, {{ current_user.username }}</h1>
-      <p>Manage your Tarnished and their attributes in the Lands Between.</p>
-    </div>
+    <h1><span class="engraved">Welcome to RuneMind</span></h1>
+    <p>Your Elden Ring companion for character management, build optimization, and performance analysis.</p>
   </header>
   <div class="dashboard-grid">
     <section class="frame content-panel active-panel">
-      <h2>Active character</h2>
+      <div class="section-heading"><h2>Active Character</h2>
+        {% if characters %}
+        <details class="change-character"><summary>Change Character</summary>
+          {{ active_picker(characters, active, labels, 'dashboard-character') }}
+        </details>
+        {% else %}<a href="{{ url_for('pages.create_character_page') }}">Create Character</a>{% endif %}
+      </div>
+      <p class="status inline-feedback" id="activation-message" role="status"></p>
       <div data-active-preview aria-live="polite">
         {% if active %}{{ card(active, none, active, {}) }}
         {% else %}<p>{{ 'Choose a character to make it active.' if characters else 'Create your first character to start your roster.' }}</p>{% endif %}
@@ -38,59 +52,42 @@
       {% for character in characters %}
         <template id="active-preview-{{ character.id }}">{{ card(character, none, character, {}) }}</template>
       {% endfor %}
-      {{ active_picker(characters, active, labels, 'dashboard-character') }}
-      <p class="status inline-feedback" id="activation-message" role="status"></p>
     </section>
     <section class="frame content-panel">
       {% if equipment_available %}
-      <div class="section-heading"><h2>Build overview</h2><a href="{{ url_for('equipment.landing') }}">View all builds</a></div>
+      <div class="section-heading"><h2>Build Overview</h2><a href="{{ url_for('equipment.landing') }}">View All Builds &rarr;</a></div>
       <div data-build-preview aria-live="polite">{{ build_cards(build_overview[active.id] if active else []) }}</div>
       {% for character in characters %}<template id="build-preview-{{ character.id }}">{{ build_cards(build_overview[character.id]) }}</template>{% endfor %}
       {% else %}
-      <div class="section-heading">
-        <h2>Character overview</h2>
-        <span>{{ characters|length }} / {{ limit }} saved</span>
-      </div>
+      <div class="section-heading"><h2>Character Overview</h2><span>{{ characters|length }} / {{ limit }} saved</span></div>
       {% if characters %}
-        <div class="roster-cards dashboard-cards">
+        <div class="dashboard-cards">
           {% for character in characters[:3] %}{{ card(character, none, active, {}) }}{% endfor %}
         </div>
       {% else %}<p>Saved characters will appear here.</p>{% endif %}
       {% endif %}
-      <div class="section-actions">
-        <a href="{{ url_for('pages.characters_page') }}">Manage characters</a>
-        {% if characters|length < limit %}
-        <a class="rm-button" href="{{ url_for('pages.create_character_page') }}">Create character</a>
-        {% endif %}
-      </div>
     </section>
   </div>
+  <section class="frame content-panel">
+    <div class="section-heading"><h2>Quick Actions</h2></div>
+    <div class="quick-actions">
+      {{ quick_tile(url_for('pages.characters_page'), 'characters', 'Manage Characters', 'Create, edit, or delete your characters') }}
+      {% if equipment_available %}
+      {{ quick_tile(url_for('equipment.landing'), 'equipment', 'Manage Builds', 'Development preview' if equipment_is_preview else 'Configure equipment and loadouts') }}
+      {% else %}{{ planned_tile('equipment', 'Equipment / Builds') }}{% endif %}
+      {% if analysis_available %}
+      {{ quick_tile(url_for('equipment.analysis'), 'analysis', 'Build Analysis', 'View strengths, limits and advice') }}
+      {{ quick_tile(url_for('equipment.analysis') ~ '#boss-comparison', 'bosses', 'Boss Recommendations', 'Compare a build with a specific boss') }}
+      {% else %}{{ planned_tile('analysis', 'Build Analysis') }}{% endif %}
+    </div>
+  </section>
   {% if equipment_available %}
-  <section class="frame content-panel quick-panel">
-    <div class="section-heading"><h2>Boss progress</h2><a href="{{ url_for('bosses.landing') }}">View all bosses</a></div>
+  <section class="frame content-panel">
+    <div class="section-heading"><h2>Boss Progress</h2><a href="{{ url_for('bosses.landing') }}">View All Bosses &rarr;</a></div>
     <div data-boss-preview aria-live="polite">{{ boss_totals(boss_overview[active.id] if active else none) }}</div>
     {% for character in characters %}<template id="boss-preview-{{ character.id }}">{{ boss_totals(boss_overview[character.id]) }}</template>{% endfor %}
   </section>
   {% endif %}
-  <section class="frame content-panel quick-panel">
-    <h2>Quick actions</h2>
-    <div class="quick-actions">
-      <a class="quick-tile" href="{{ url_for('pages.characters_page') }}">
-        <span class="tile-icon" aria-hidden="true">&#9670;</span><strong>My Characters</strong><span>View your roster and attributes</span>
-      </a>
-      {% if equipment_available %}
-      <a class="quick-tile" href="{{ url_for('equipment.landing') }}"><span class="tile-icon" aria-hidden="true">&#9876;</span><strong>Equipment / Builds</strong><span>{{ 'Development preview' if equipment_is_preview else 'Manage saved builds' }}</span></a>
-      {% else %}
-      <div class="quick-tile planned"><span class="tile-icon" aria-hidden="true">&#9876;</span><strong>Equipment / Builds</strong><span>Coming soon</span></div>
-      {% endif %}
-      {% if analysis_available %}
-      <a class="quick-tile" href="{{ url_for('equipment.analysis') }}"><span class="tile-icon" aria-hidden="true">&#10023;</span><strong>Build Analysis</strong><span>Strengths, limits and advice</span></a>
-      {% else %}
-      <div class="quick-tile planned"><span class="tile-icon" aria-hidden="true">&#10023;</span><strong>Build Analysis</strong><span>Coming soon</span></div>
-      {% endif %}
-      {% if analysis_available %}<a class="quick-tile" href="{{ url_for('equipment.analysis') }}#boss-comparison"><span class="tile-icon" aria-hidden="true">&#9873;</span><strong>Boss comparison</strong><span>Inspect recorded matchups</span></a>{% endif %}
-    </div>
-  </section>
   <p class="dashboard-about"><a href="{{ url_for('pages.about') }}">About RuneMind</a></p>
 </main>
 {% endblock %}
