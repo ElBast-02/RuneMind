@@ -142,12 +142,11 @@ The dashboard and character management page require authentication.
 
 ### Test the full app with private data
 
-This starts the normal website on a separate test database. It creates the database, brings its tables up to
-date and loads the private item data. Your main database is not opened. In Windows CMD, from the project folder:
+Double-click `test-runemind.cmd` in the project folder, or type `test-runemind` there in CMD. It starts the normal
+website on a separate test database, creates that database when needed and loads the private item data.
+Your main database is not opened.
 
-```cmd
-python -m backend.local_test --research "%USERPROFILE%\RuneMind-Research" --mailpit "%USERPROFILE%\OneDrive\Desktop\Mailtip\mailpit.exe"
-```
+It expects the data in `%USERPROFILE%\RuneMind-Research`. Set `RUNEMIND_MAILPIT_EXE` when Mailpit is in another place.
 
 Open the RuneMind address that it prints. Verification codes and password-reset links arrive at the printed Mailpit address.
 Press Ctrl+C to stop. The PostgreSQL role in `.env` needs permission to create databases. Accounts and records stay for the next run.
