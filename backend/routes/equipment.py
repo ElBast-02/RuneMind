@@ -1,6 +1,6 @@
 from dataclasses import replace
 
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_from_directory, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -36,6 +36,15 @@ def feature_access():
 def check_availability():
     if not feature_access()["equipment_available"]:
         abort(404)
+
+
+@bp.get("/pictures/<path:path>")
+@login_required
+def picture(path):
+    """Send a real game picture. They exist only on the owner's computer, next to the private catalog."""
+    if not current_app.config["RESEARCH_CATALOG_ENABLED"]:
+        abort(404)
+    return send_from_directory(current_app.config["PICTURE_FOLDER"], path)
 
 
 def active_character():

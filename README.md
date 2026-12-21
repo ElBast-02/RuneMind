@@ -94,7 +94,8 @@ backend/
   templates/                       Jinja pages
   static/css/                      Shared styles
   static/js/                       Browser scripts for the existing APIs
-  static/images/                   Scenic artwork cropped from approved mockups
+  static/images/                   Scenic artwork cropped from approved mockups, and free item icons
+  item_pictures.py                 Downloads real game pictures to this computer for a private demo
   migrate_character_attributes.py  Explicit SQLite-to-PostgreSQL import utility
 docs/
   architecture.md                  Request flow and database lifecycle
@@ -122,9 +123,22 @@ The default source is `instance/runemind.db`. Use `--sqlite-path PATH` for a dif
 ## Run the Application
 
 From the RuneMind project folder, start the configured application. For an empty
-local database, initialize it explicitly to `0009_login_sessions` before startup.
-Revisions `0010` to `0012` wait for approval, so do not run `alembic upgrade head` on
-the main database. The test commands below upgrade only their own databases.
+local database, run `python -m alembic upgrade head` first. To upgrade a main database
+that already holds accounts, use the command below. It makes a backup in `RuneMind-Backups`
+in your user folder, tests the upgrade on a restored copy, and changes nothing without `--apply`.
+
+```cmd
+python -m backend.upgrade_main
+```
+
+The boss and item pages also need the private catalog. `--main` makes a backup and loads it. Then set
+`EQUIPMENT_ENABLED=1` and `RESEARCH_CATALOG_ENABLED=1` in `.env`. Keep both off on a public server.
+
+```cmd
+python -m backend.research_catalog "%USERPROFILE%\RuneMind-Research" --main
+```
+
+Then start RuneMind:
 
 ```cmd
 python backend/app.py
@@ -151,6 +165,18 @@ It expects the data in `%USERPROFILE%\RuneMind-Research`. Set `RUNEMIND_MAILPIT_
 Open the RuneMind address that it prints. Verification codes and password-reset links arrive at the printed Mailpit address.
 Press Ctrl+C to stop. The PostgreSQL role in `.env` needs permission to create databases. Accounts and records stay for the next run.
 Follow the [manual test checklist](docs/test-checklist.md).
+
+### Show real item and boss pictures (optional)
+
+The website shows free icons unless real pictures are saved on your computer. To download them once, run:
+
+```cmd
+python -m backend.item_pictures "%USERPROFILE%\RuneMind-Research"
+```
+
+They are copyrighted game art. They are saved in the ignored `instance/item-pictures` folder and appear only
+with the private data above. Keep them out of GitHub, public servers and shared screenshots.
+The icons come from game-icons.net under CC BY 3.0. See the [credits](backend/static/images/icons/CREDITS.md).
 
 ### Start the existing fictional Task 3A website and Mailpit
 

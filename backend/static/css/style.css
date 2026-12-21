@@ -773,14 +773,14 @@ details.recommendation-group > summary span { margin-inline-start: .75rem; }
     box-shadow: inset 0 0 0 3px #100a08, inset 0 0 0 4px #91704562, 0 7px 23px #0703039c;
 }
 
-.art-mage { --character-art: url("../images/portrait-mage.webp"); }
+.art-gold-knight { --character-art: url("../images/portrait-gold-knight.webp"); }
 .art-faith { --character-art: url("../images/portrait-faith.webp"); }
 .art-knight { --character-art: url("../images/portrait-knight.webp"); }
-.character-card.art-mage,.character-card.art-faith,.character-card.art-knight {
+.character-card.art-gold-knight,.character-card.art-faith,.character-card.art-knight {
     background: linear-gradient(90deg,transparent 15%,#120a0acb 86%),linear-gradient(0deg,#100909c9 0%,transparent 68%),var(--character-art) 0 30% / auto 100% no-repeat,#140b0b;
 }
-.profile-art.art-mage,.profile-art.art-faith,.profile-art.art-knight,
-.summary-crest.art-mage,.summary-crest.art-faith,.summary-crest.art-knight {
+.profile-art.art-gold-knight,.profile-art.art-faith,.profile-art.art-knight,
+.summary-crest.art-gold-knight,.summary-crest.art-faith,.summary-crest.art-knight {
     background: linear-gradient(0deg,#120a0b48,transparent),var(--character-art) center 35% / cover;
 }
 .realm-page .character-card[aria-current="true"] { border-color:#f78d59; box-shadow: 0 0 14px #f44c258c,inset 0 0 5px #ff6c31; }
@@ -800,15 +800,7 @@ details.recommendation-group > summary span { margin-inline-start: .75rem; }
 .equipment-workbench .build-portrait.samurai { background-image: linear-gradient(0deg,#12090b5e,transparent),url("../images/build-adventurer.webp"); background-size:cover; height:clamp(22rem,35vw,34rem); }
 .equipment-slot { background:linear-gradient(145deg,#272018,#100c0a 82%); border-color:#9a7446; }
 .slot-pick { min-height:5.1rem; border-color:#715032; background:radial-gradient(ellipse at center,#302017,#0e0a09); }
-.slot-art { display:block; width:3.1rem; height:3.1rem; margin-inline:auto; border:1px solid #9f7742; border-radius:4px; background:var(--slot-picture,none) center / contain no-repeat,#12100e; box-shadow:inset 0 0 10px #0007; }
-.category-weapon { --slot-picture:url("../images/slot-weapon.webp"); }
-.category-shield { --slot-picture:url("../images/slot-shield.webp"); }
-.category-catalyst { --slot-picture:url("../images/slot-catalyst.webp"); }
-.category-head { --slot-picture:url("../images/slot-head.webp"); }
-.category-chest { --slot-picture:url("../images/slot-chest.webp"); }
-.category-arms { --slot-picture:url("../images/slot-arms.webp"); }
-.category-legs { --slot-picture:url("../images/slot-legs.webp"); }
-.category-talisman { --slot-picture:url("../images/slot-talisman.webp"); }
+.slot-art { display:block; width:3.1rem; height:3.1rem; margin-inline:auto; border:1px solid #9f7742; border-radius:4px; object-fit:contain; background:#12100e; box-shadow:inset 0 0 10px #0007; }
 .catalog-item-heading { display:flex; align-items:center; gap:.65rem; margin-bottom:.55rem; }
 .catalog-item-heading .slot-art { flex:none; margin:0; }
 .catalog-item-heading h2 { min-width:0; overflow-wrap:anywhere; }
@@ -862,7 +854,7 @@ details.recommendation-group > summary span { margin-inline-start: .75rem; }
     box-shadow:inset 0 0 24px #100705bb;
 }
 .dashboard-build-card:nth-child(2) { --scene:url("../images/portrait-knight.webp"); }
-.dashboard-build-card:nth-child(3) { --scene:url("../images/portrait-mage.webp"); }
+.dashboard-build-card:nth-child(3) { --scene:url("../images/portrait-gold-knight.webp"); }
 .dashboard-build-card:hover,.dashboard-build-card:focus-visible { border-color:#f1c884; box-shadow:inset 0 0 25px #b7662544; }
 .build-number,.duel-label,.build-open { color:#efd39c; letter-spacing:.12em; font-size:.74rem; text-transform:uppercase; }
 .build-number { align-self:start; justify-self:start; background:#160909dc; padding:.28rem .5rem; border:1px solid #896338; }
@@ -892,7 +884,7 @@ details.recommendation-group > summary span { margin-inline-start: .75rem; }
 .simulation-results,.simulation-form { overflow-wrap:anywhere; }
 .build-list { container-type:inline-size; }
 .build-list .build-card-art.scene-2 { background-image:linear-gradient(90deg,transparent,#10090875),url("../images/portrait-knight.webp"); }
-.build-list .build-card-art.scene-3 { background-image:linear-gradient(90deg,transparent,#10090875),url("../images/portrait-mage.webp"); }
+.build-list .build-card-art.scene-3 { background-image:linear-gradient(90deg,transparent,#10090875),url("../images/portrait-gold-knight.webp"); }
 .build-list .build-card-art.scene-4 { background-image:linear-gradient(90deg,transparent,#10090875),url("../images/portrait-faith.webp"); }
 .build-list .build-card-art.scene-5 { background-image:linear-gradient(90deg,transparent,#10090875),url("../images/build-adventurer.webp"); }
 .build-card-meta div { display:grid; align-content:start; gap:.25rem; }
