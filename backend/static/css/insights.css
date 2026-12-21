@@ -2,7 +2,7 @@
 .insight-tags { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0 0; padding: 0; list-style: none; }
 .note-warn :is(.icon, h3) { color: var(--warn); }
 /* The equipment page shows three notes for each build. */
-@media (min-width: 1251px) {
+@media (min-width: 1401px) {
     .build-list .build-card { grid-template-columns: 9.5rem minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)) auto; gap: 1.1rem; }
     .insight-wide { grid-column: span 2; }
 }

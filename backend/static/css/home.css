@@ -37,7 +37,7 @@
 .dashboard-build-card:hover { filter: brightness(1.2); }
 .dashboard-cards .character-card { min-height: 9rem; }
 
-.quick-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.quick-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
 .quick-tile { display: flex; align-items: center; gap: 1rem; padding: .6rem .5rem; border-image-source: url("../images/tile-open.svg"); background: radial-gradient(ellipse at 100% 100%, #7a3a1355, transparent 60%), radial-gradient(circle at 2.2rem 50%, #a8742e40, transparent 4rem), #0f0b0a; background-clip: border-box; background-origin: border-box; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); color: var(--text); text-decoration: none; }
 .quick-tile .icon { width: 2.9rem; height: 2.9rem; }
 .quick-tile strong { display: block; font-size: 1.22rem; }
@@ -46,7 +46,8 @@ a.quick-tile:hover { border-image-source: url("../images/tile-hot.svg"); }
 .planned { opacity: .7; }
 .dashboard-about { margin: 0; text-align: right; }
 
-@media (max-width: 950px) { .dashboard-grid { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; } }
+@media (max-width: 1150px) { .quick-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 950px) { .realm-hero { max-width: 23rem; } .dashboard-grid { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; } }
 @media (max-width: 560px) {
     .realm-hero { min-height: 10rem; }
     .realm-hero h1 { font-size: 2.05rem; }
