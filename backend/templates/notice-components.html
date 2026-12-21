@@ -1,0 +1,16 @@
+{# The bell in the header. The rules are in services/notices.py. #}
+{% macro notice_bell(notices) %}
+<details class="notice-menu">
+  <summary aria-label="Notices, {{ notices|length }} open">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v5l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 20h4"/></svg>
+    {% if notices %}<span class="notice-count" aria-hidden="true">{{ notices|length }}</span>{% endif %}
+  </summary>
+  <div class="notice-list">
+    <strong>{{ 'Needs your attention' if notices else 'Nothing needs your attention' }}</strong>
+    {% if notices %}
+    <ul>{% for notice in notices %}<li>{{ notice.text }} <a href="{{ notice.url }}">{{ notice.action }}</a></li>{% endfor %}</ul>
+    <small>A notice goes away by itself when you fix it.</small>
+    {% endif %}
+  </div>
+</details>
+{% endmacro %}
