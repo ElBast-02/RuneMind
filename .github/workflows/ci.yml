@@ -85,6 +85,12 @@ jobs:
       - name: PostgreSQL integration
         run: python tests/run_required_integration.py test_postgres_milestone.py
 
+      - name: Install backup tools of the same version as the server
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-16
+          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
+
       - name: Required catalog import and rollback integration
         run: |
           docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_task3a_ci
