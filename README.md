@@ -178,6 +178,8 @@ python -m compileall -q backend migrations tests
 
 Tests use isolated SQLite databases and mock email. The migration test uses a temporary database file. Install Ruff with `python -m pip install ruff` to run the lint check locally. See the [milestone review](docs/integrated-milestone.md).
 
+CI also checks that every new commit message contains an issue number, such as `#12`. Merge commits are ignored.
+
 
 ## Integrated development and review
 

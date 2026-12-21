@@ -6,6 +6,36 @@ on:
   pull_request:
 
 jobs:
+  commit-messages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check that new commits have an issue number
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSHED_FROM: ${{ github.event.before }}
+        run: |
+          # Pick only the new commits, so old history is not checked again.
+          if [ -n "$PR_HEAD" ]; then
+            range="$PR_BASE..$PR_HEAD"
+          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            range="$PUSHED_FROM..$GITHUB_SHA"
+          else
+            range="origin/main..$GITHUB_SHA"
+          fi
+          commits=$(git rev-list --no-merges "$range")
+          failed=0
+          for commit in $commits; do
+            if ! git log -1 --format=%B "$commit" | grep -qE '#[0-9]+'; then
+              echo "Missing issue number: $(git log -1 --format='%h %s' "$commit")"
+              failed=1
+            fi
+          done
+          exit $failed
+
   test:
     runs-on: ubuntu-latest
 
