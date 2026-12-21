@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-from flask import Flask, jsonify, redirect, request, session, url_for
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
 # Support direct script execution from a source checkout.
 if __name__ == "__main__" and not __package__:
@@ -56,6 +56,13 @@ def create_app(config=None):
     app.register_blueprint(pages.bp)
     app.jinja_env.globals["csrf_token"] = csrf_token
     app.jinja_env.globals["picture_url"] = picture_url
+
+    @app.errorhandler(404)
+    def missing(error):
+        # The same answer for a wrong address and a private one, so it does not reveal what exists.
+        if request.path.startswith("/api/") or not wants_html():
+            return jsonify(error="Not found."), 404
+        return render_template("missing.html"), 404
 
     @app.after_request
     def secure_response(response):

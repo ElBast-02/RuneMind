@@ -47,7 +47,7 @@ class CharacterTests(AuthFixture, unittest.TestCase):
         characters = self.client.get("/characters")
         self.assertEqual(characters.status_code, 200)
         self.assertIn(b'href="/dashboard"', characters.data)
-        self.assertIn(b'/static/css/character-roster.css', characters.data)
+        self.assertIn(b'/static/css/characters.css', characters.data)
 
         for path in ("/static/css/style.css", "/static/js/characters.js"):
             with self.client.get(path) as response:

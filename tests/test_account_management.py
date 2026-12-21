@@ -173,8 +173,19 @@ class AccountManagementTests(AuthFixture, unittest.TestCase):
         self.assertNotIn("Changed", page)
         self.assertIn("Character deleted", self.client.get("/activity").get_data(as_text=True))
 
-    def test_public_about_holds_only_placeholder_copy(self):
+    def test_about_page_is_public_and_says_it_is_a_fan_project(self):
         page = self.client.get("/about")
         self.assertEqual(page.status_code, 200)
-        self.assertIn("More about RuneMind coming soon.", page.get_data(as_text=True))
+        self.assertIn("Less tab-hopping. More boss-dropping.", page.get_data(as_text=True))
+        self.assertIn("isn't affiliated with FromSoftware or Bandai Namco", page.get_data(as_text=True))
         self.assertIn('href="/about"', self.client.get("/login").get_data(as_text=True))
+
+    def test_missing_page_answers_people_with_a_page_and_programs_with_json(self):
+        page = self.client.get("/no-such-page", headers={"Accept": "text/html"})
+        self.assertEqual(page.status_code, 404)
+        self.assertIn("This page is lost", page.get_data(as_text=True))
+        self.assertIn("Go to Sign in", page.get_data(as_text=True))
+        for path, accept in (("/api/no-such-address", "text/html"), ("/no-such-page", "application/json")):
+            answer = self.client.get(path, headers={"Accept": accept})
+            self.assertEqual(answer.status_code, 404)
+            self.assertEqual(answer.json, {"error": "Not found."})

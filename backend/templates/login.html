@@ -5,8 +5,9 @@
 <main class="auth-layout" id="main">
   <section class="frame auth-panel" aria-labelledby="login-heading">
     <div class="auth-heading">
-      <span class="crest" aria-hidden="true">✧</span>
-      <p class="wordmark">RuneMind</p>
+      <p class="wordmark"><img src="{{ url_for('static', filename='images/wordmark.webp') }}" width="362" height="63" alt="RuneMind"></p>
+      <p class="tagline">Elden Ring Companion</p>
+      <div class="gold-divider" aria-hidden="true"></div>
       <h1 id="login-heading">Sign in to your account</h1>
     </div>
     <form id="login-form" method="post" action="{{ url_for('auth.login') }}">
@@ -19,11 +20,13 @@
           <span aria-hidden="true"></span>
         </button>
       </div>
-      <label class="check-label"><input type="checkbox" name="remember"> Remember this device</label>
+      <div class="form-row">
+        <label class="check-label"><input type="checkbox" name="remember"> Remember this device</label>
+        <a href="{{ url_for('account.forgot_page') }}">Forgot password?</a>
+      </div>
       <p class="status" id="message" role="status"></p>
       <button class="rm-button" type="submit">Sign in</button>
     </form>
-    <p class="account-link"><a href="{{ url_for('account.forgot_page') }}">Forgot Password?</a></p>
     <p class="account-link">Don't have an account? <a href="{{ url_for('pages.register_page') }}">Register</a></p>
   </section>
 </main>

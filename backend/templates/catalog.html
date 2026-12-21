@@ -1,15 +1,17 @@
 {% extends "base.html" %}
-{% from "equipment-components.html" import catalog_sources, csrf, item_stats, picture %}
+{% from "ui.html" import title %}
+{% from "equipment-components.html" import catalog_sources, csrf, item_notes, main_facts, other_facts, picture %}
 {% block title %}Item Database{% endblock %}
+{% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/equipment.css') }}">{% endblock %}
 {% block body_class %}realm-page character-realm equipment-realm{% endblock %}
 {% block content %}
 {% set build_id = build.id if build else none %}
 <main class="realm-layout equipment-catalog" id="main">
-  <header class="equipment-heading"><h1>{{ 'Choose Equipment' if build else 'Item Database' }}</h1>
+  <header class="equipment-heading">{{ title('items', 'Choose Equipment' if build else 'Item Database') }}
   {% if build %}<a href="{{ url_for('equipment.detail', build_id=build.id, _anchor=slot) }}">&larr; Back to {{ build.name }}</a>
   {% else %}<p>Browse the imported Elden Ring base-game catalog.</p>{% endif %}
   </header>
-  <form class="frame content-panel equipment-filter" method="get">
+  <form class="tile equipment-filter" method="get">
     {% if build %}<input type="hidden" name="build" value="{{ build.id }}"><input type="hidden" name="slot" value="{{ slot }}">{% endif %}
     <label>Search items<input type="search" name="q" value="{{ search }}" maxlength="80"></label>
     <label>Category<select name="category"><option value="">All available categories</option>
@@ -23,13 +25,16 @@
   <p role="status">{{ items.total }} {{ 'match' if items.total == 1 else 'matches' }}</p>
   <div class="catalog-grid">
     {% for item in items.items %}
-    <article class="frame content-panel catalog-item">
-      <div class="catalog-item-heading">{{ picture(item.category, item.name, item.item_type) }}<h2>{{ item.name }}</h2></div>
-      <dl><div><dt>Category</dt><dd>{{ categories[item.category] }}</dd></div>
-      {% if item.item_type %}<div><dt>Type</dt><dd>{{ item.item_type }}</dd></div>{% endif %}</dl>
-      {{ item_stats(item) }}
-      {% if item.stats.evidence %}<p><a href="{{ item.stats.evidence }}">Item provenance</a></p>{% endif %}
-      {% if item.stats.stat_evidence and item.stats.stat_evidence != item.stats.evidence %}<p><a href="{{ item.stats.stat_evidence }}">Stat provenance</a></p>{% endif %}
+    <article class="catalog-item">
+      <div class="catalog-item-heading">{{ picture(item.category, item.name, item.item_type) }}<div><h2>{{ item.name }}</h2>
+        <p>{{ categories[item.category] }}{% if item.item_type %} &middot; {{ item.item_type }}{% endif %}{% if 'weight' in item.stats %} &middot; Weight {{ item.stats.weight }}{% endif %}</p></div></div>
+      <dl class="item-stats">{{ main_facts(item) }}</dl>
+      <details><summary>All facts and source</summary>
+        <dl class="item-stats">{{ other_facts(item) }}</dl>
+        {{ item_notes(item) }}
+        {% if item.stats.evidence %}<p><a href="{{ item.stats.evidence }}">Item provenance</a></p>{% endif %}
+        {% if item.stats.stat_evidence and item.stats.stat_evidence != item.stats.evidence %}<p><a href="{{ item.stats.stat_evidence }}">Stat provenance</a></p>{% endif %}
+      </details>
       {% if build %}<form method="post" action="{{ url_for('equipment.update_slot', build_id=build.id, slot=slot) }}">
         {{ csrf() }}<input type="hidden" name="item_id" value="{{ item.id }}">
         {% if 'upgrade_max' in item.stats %}
@@ -38,7 +43,7 @@
         <button class="rm-button" type="submit" aria-label="Equip {{ item.name }}">Equip item</button>
       </form>{% endif %}
     </article>
-    {% else %}<p class="frame content-panel">No items match these filters.</p>{% endfor %}
+    {% else %}<p class="tile">No items match these filters.</p>{% endfor %}
   </div>
   <nav class="section-actions" aria-label="Catalog pages">
     {% if items.has_prev %}<a href="{{ url_for('equipment.catalog', page=items.prev_num, build=build_id, slot=slot, q=search, category=category, reinforcement=reinforcement) }}">Previous</a>{% endif %}

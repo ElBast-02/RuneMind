@@ -2,12 +2,12 @@
 {% from "character-components.html" import profile_fields %}
 {% block title %}{{ 'Edit character' if editing else 'Create character' }}{% endblock %}
 {% block body_class %}realm-page character-realm{% endblock %}
+{% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/characters.css') }}">{% endblock %}
 {% block content %}
 <main class="realm-layout creation-layout" id="main">
   <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('pages.characters_page') }}">Characters</a> <span aria-hidden="true">/</span> <span aria-current="page">{{ 'Edit character' if editing else 'Create character' }}</span></nav>
   <header class="character-heading">
-    <span class="crest" aria-hidden="true">&#10023;</span>
-    <h1>{{ 'Edit character' if editing else 'Create character' }}</h1>
+    <h1 class="engraved">{{ 'Edit character' if editing else 'Create character' }}</h1>
     <p>Enter your base attributes before equipment or temporary bonuses.</p>
   </header>
   {% if not editing and characters|length >= limit %}

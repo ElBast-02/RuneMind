@@ -1,24 +1,19 @@
 {% extends "base.html" %}
-{% from "equipment-components.html" import catalog_sources, item_stats, messages %}
+{% from "equipment-components.html" import build_rail, build_tabs, catalog_sources, item_stats, messages %}
 {% from "recommendation-components.html" import option_heading, option_list, score_breakdown, score_note %}
 {% block title %}Recommendations for {{ build.name }}{% endblock %}
-{% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bosses.css') }}">{% endblock %}
+{% macro build_address(id) %}{{ url_for('equipment.recommendations', build_id=id) }}{% endmacro %}
+{% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/equipment.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bosses.css') }}">{% endblock %}
 {% block body_class %}realm-page character-realm equipment-realm{% endblock %}
 {% block content %}
 <main class="realm-layout equipment-layout" id="main">
-  <aside class="equipment-rail">
-    <a href="{{ url_for('equipment.detail', build_id=build.id) }}">&larr; Back to {{ build.name }}</a>
-    <section class="frame content-panel build-context"><h2>{{ character.name }}</h2>
-      <span>{{ character.starting_class or 'Class unknown' }}{% if character.level is not none %} &middot; Level {{ character.level }}{% endif %}</span>
-      <nav class="rail-nav" aria-label="Character builds">{% for sibling in siblings %}
-        <a href="{{ url_for('equipment.recommendations', build_id=sibling.id) }}"{% if sibling.id == build.id %} aria-current="page"{% endif %}>{{ sibling.name }}</a>
-      {% endfor %}</nav>
-    </section>
-  </aside>
+  {{ build_rail(character, siblings, build, build_address, limit) }}
   <div class="equipment-main">
-    <header class="equipment-heading"><h1>Build Recommendations</h1><p>{{ build.name }} &middot; {{ character.name }}. Nothing here changes your character or build.</p></header>
+    <header class="equipment-heading"><h1 class="engraved">Build Recommendations</h1><p>{{ build.name }} &middot; {{ character.name }}. Nothing here changes your character or build.</p></header>
+    {{ build_tabs(build, 'recommendations') }}
     {{ messages() }}
-    <form class="frame content-panel equipment-filter boss-section" method="get">
+    <form class="tile equipment-filter boss-section" method="get">
       <label>Prepare for <select name="boss"><option value="">Any fight</option>
         {% for option in bosses %}<option value="{{ option.id }}"{% if boss and option.id == boss.id %} selected{% endif %}>{{ option.name }}{% if option.stats.encounter %} ({{ option.stats.encounter.location }}){% endif %}</option>{% endfor %}
       </select></label>

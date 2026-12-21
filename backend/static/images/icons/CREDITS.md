@@ -49,3 +49,26 @@ RuneMind changed their colour to gold. File names match the item type or categor
 | legs | leg-armor | Delapouite |
 | talisman | gem-pendant | Lorc |
 | boss | daemon-skull | Lorc |
+
+## Icons in `ui-icons.svg`
+
+These also come from game-icons.net under the same licence. `add`, `account` and `emblem` were drawn for RuneMind.
+
+| Name | Original icon | Icon made by |
+|---|---|---|
+| home | house | Delapouite |
+| characters | visored-helm | Lorc |
+| equipment | crossed-swords | Lorc |
+| items | open-book | Lorc |
+| bosses | horned-helm | Lorc |
+| analysis | histogram | Delapouite |
+| edit | pencil | Delapouite |
+| delete | trash-can | Delapouite |
+| strength | checked-shield | Lorc |
+| limitation | cracked-shield | Lorc |
+| target | archery-target | Lorc |
+| playstyle | flame | Carl Olsen |
+| attributes | sword-in-stone | Lorc |
+| armor | chest-armor | Delapouite |
+| load | weight | Delapouite |
+| duplicate | scroll-quill | Delapouite |
