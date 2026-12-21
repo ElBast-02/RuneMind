@@ -43,7 +43,7 @@ def picture(path):
     """Send a real game picture. They exist only on the owner's computer, next to the private catalog."""
     if not current_app.config["RESEARCH_CATALOG_ENABLED"]:
         abort(404)
-    return send_from_directory(current_app.config["PICTURE_FOLDER"], path, mimetype="image/png")
+    return send_from_directory(current_app.config["PICTURE_FOLDER"], path)
 
 
 def active_character():

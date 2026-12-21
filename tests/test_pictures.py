@@ -89,20 +89,30 @@ class Download(unittest.TestCase):
         with self.assertRaises(ValueError):
             item_pictures.fetch("https://example.invalid/picture.png")
 
+    def test_a_boss_form_uses_the_picture_of_its_boss(self):
+        find = item_pictures.find_address
+        addresses = {"glass-knight": "knight", "paper-duo": "duo", "erdtree-bow": "wrong"}
+        self.assertEqual(find("boss", "Glass Knight (Shield)", addresses), "knight")
+        self.assertEqual(find("boss", "Someone (Paper Duo)", addresses), "duo")
+        self.assertIsNone(find("head", "Glass Knight (Altered)", addresses))
+        self.assertIsNone(find("weapon", "Erdtree Bow", addresses))
+
     def test_pictures_are_saved_once_and_missing_ones_are_listed(self):
         site = item_pictures.SITE
         rows = [{"name": "Paper Sword", "image": site + "sword.png"}, {"name": "Odd Blade", "image": None},
-                {"name": "Broken Blade", "image": site + "broken.png"}]
+                {"name": "Paper Photo", "image": site + "photo.png"}, {"name": "Broken Blade", "image": site + "broken.png"}]
         answers = {f"{site}api/weapons?limit=100&page=0": json.dumps({"data": rows}).encode(),
                    f"{site}api/weapons?limit=100&page=1": b'{"data": []}',
-                   site + "sword.png": PNG, site + "broken.png": b"<html>"}
-        items = [("weapon", name) for name in ("Paper Sword", "Odd Blade", "Broken Blade")]
+                   site + "sword.png": PNG, site + "broken.png": b"<html>",
+                   site + "photo.png": item_pictures.JPEG_START}
+        items = [("weapon", name) for name in ("Paper Sword", "Odd Blade", "Broken Blade", "Paper Photo")]
         with tempfile.TemporaryDirectory() as folder, patch.object(item_pictures, "fetch", side_effect=answers.__getitem__) as fetch:
             missing = item_pictures.download(items, folder, pause=0)
             self.assertEqual(missing, ["weapon: Odd Blade", "weapon: Broken Blade"])
             self.assertEqual((Path(folder) / "weapon/paper-sword.png").read_bytes(), PNG)
+            self.assertTrue((Path(folder) / "weapon/paper-photo.jpg").is_file())
             fetch.reset_mock()
-            self.assertEqual(item_pictures.download(items[:1], folder, pause=0), [])
+            self.assertEqual(item_pictures.download([items[0], items[3]], folder, pause=0), [])
             fetch.assert_not_called()
 
 
