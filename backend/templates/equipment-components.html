@@ -71,7 +71,7 @@
   {% endif %}
   {% if item.category == 'shield' %}<div><dt>Guard</dt><dd>{{ stat_values(item.stats.get('guard')) }}</dd></div>{% endif %}
   {% if armor %}<div><dt>Defenses</dt><dd>{{ stat_values(item.stats.get('defenses')) }}</dd></div>{% endif %}
-  {% if item.stats.acquisition %}<div><dt>Acquisition</dt><dd>{{ item.stats.acquisition.location }}: {{ item.stats.acquisition.condition }}</dd></div>{% endif %}
+  {% if item.category != 'boss' %}<div><dt>Acquisition</dt><dd>{% if item.stats.acquisition %}{{ item.stats.acquisition.location }}: {{ item.stats.acquisition.condition }}{% else %}Unavailable{% endif %}</dd></div>{% endif %}
 </dl>
 {% for note in item.stats.notes or [] %}<p class="data-note">{{ note }}</p>{% endfor %}
 {% endmacro %}
