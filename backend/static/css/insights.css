@@ -7,15 +7,16 @@
 .insight-box ul { margin: .4rem 0 0; padding-left: 1.1rem; }
 .insight-tags { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0 0; padding: 0; list-style: none; }
 .insight-tags li { padding: .1rem .75rem; border: 1px solid var(--border); border-radius: 1rem; font-size: .85rem; }
-.insight-grades { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem 1.25rem; align-items: center; margin-top: 1rem; }
+/* The grades move under the overall letter when the panel is narrow. */
+.insight-grades { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; justify-content: center; margin-top: 1rem; }
 .insight-overall { text-align: center; }
 .insight-overall strong { display: block; color: var(--gold-bright); font: 3.5rem/1.1 var(--heading); }
-.insight-grades dl { margin: 0; }
-.insight-grades dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; align-items: center; }
+.insight-grades dl { flex: 1 1 13rem; min-width: 0; margin: 0; }
+.insight-grades dl div { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: .75rem; align-items: center; }
 .insight-grades dd { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; margin: 0; }
 .insight-grades progress { width: 100%; min-width: 2rem; height: .5rem; accent-color: var(--gold); }
 .insight-grades b { min-width: 1.6rem; color: var(--gold-bright); }
-.insight-grades details { grid-column: 1 / -1; }
+.insight-grades details { flex: 1 0 100%; }
 .guide-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--space); align-items: start; }
 .guide-layout section { margin-bottom: var(--space); scroll-margin-top: 1rem; }
 .guide-index { position: sticky; top: 1rem; display: grid; gap: .5rem; }
@@ -24,7 +25,7 @@
 .guide-table th { color: var(--gold); font-weight: 500; }
 @media (max-width: 760px) {
     .guide-layout { grid-template-columns: minmax(0, 1fr); }
-    .guide-index { position: static; }
+    .guide-index { position: relative; top: 0; }
 }
 .notice-menu { position: relative; }
 .notice-menu summary { display: flex; align-items: center; gap: .35rem; min-height: 2.75rem; padding: 0 .5rem; color: var(--gold-bright); cursor: pointer; list-style: none; }
