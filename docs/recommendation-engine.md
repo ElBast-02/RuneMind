@@ -40,6 +40,7 @@ strongest saved attribute. Only a recorded comparison is used. A boss-specific
 alternative must improve the known damage or susceptible-status index and remove
 any shared immune status that caused the original limitation. The engine keeps the
 current category so suggestions cannot silently change the slot's equipment role.
+A role check also keeps bows and torches from replacing melee weapons, and seals from replacing staves.
 
 ## Scoring
 
@@ -152,3 +153,28 @@ saved level, it is worked out from the attributes: every starting class has 79 m
 
 **Limits:** the order of the goals is a design choice, not a proven best build. The plan does not
 include Mind for spells, spell requirements, talisman bonuses or two-handing.
+
+## Equipment advice
+
+`backend/services/build_advice.py` prepares the "Equipment changes" part of the recommendations
+page. Every player sees it for their own builds. The older Build Analysis page still explains the
+faults of a build. This page also helps when a build has no fault.
+
+| Slot | What is suggested |
+|---|---|
+| Weapon, shield or catalyst | Usable items of the same role that score higher than the current item. An item the character cannot use scores zero. |
+| Same, with a boss chosen | The score uses the boss's resistances. The item must also improve damage or a status the boss is open to. |
+| Armor, light or medium load | More average defense at the same load class. |
+| Armor, heavy load or worse | Pieces that end the heavy load first, then the best defense. A piece that cannot end it must be at least a third lighter. |
+| Empty armor slot | The best defense that fits. The weight left before a heavy load is shared between the empty armor slots. |
+| Empty hands | Usable melee weapons, by score, without a heavy load. |
+
+Average defense is the mean of the five recorded damage types. Armor does not use the 0 to 100
+score: its load part is so large that the lightest rags always won when tested with real items.
+
+Talisman ideas match a need of the build with words in the talisman's effect, for example a heavy
+load with "raises maximum equipment load". There are at most two ideas for each need and four in total.
+
+**Limits:** each change is judged alone, so check the load again after each one. The catalog does not record which
+damage a boss deals, so armor advice is the same for every boss. Talisman effects are matched by
+words and not by strength.
