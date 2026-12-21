@@ -23,8 +23,9 @@ These images record design intent. The file history determines when each referen
 | [Bosses](17_RuneMind_Crimson_Bosses.jpg) | #84 | Compact boss rows and the boss page |
 | [Sign in](18_RuneMind_Crimson_Sign_In.jpg) | #78 | Centred panel over the full scene |
 | [Missing page](19_RuneMind_Crimson_Missing_Page.jpg) | #85 | Shown for a wrong or private address |
+| [About](20_RuneMind_Crimson_About.jpg) | #22 | What RuneMind is, in the owner's approved tone |
 
-Designs 08 to 19 were drawn before their screens were coded. Their names and numbers are examples, not game data. Designs 12 to 15 and 18 follow references 01 to 07 and leave out what the site does not have, such as ratings, guides and spells. Each one shows the desktop and phone layout.
+Designs 08 to 19 were drawn before their screens were coded. Images 12 to 19 were then replaced with pictures of the finished pages, and image 20 shows the finished About page. Their names and numbers are examples, not game data. Designs 12 to 15 and 18 follow references 01 to 07 and leave out what the site does not have, such as ratings, guides and spells. Each one shows the desktop and phone layout.
 
 Earlier references include [login](login-design.png), [dashboard](dashboard-design.png) and [attributes](character-design.png). AI tools assisted design. The current application persists records in PostgreSQL.
 

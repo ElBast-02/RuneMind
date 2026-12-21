@@ -305,6 +305,10 @@ dialog::backdrop { background: #0b0405d9; }
 .account-layout { display: grid; gap: var(--gap); max-width: 66rem; }
 .account-panel { width: min(100%, 46rem); margin-inline: auto; }
 .account-panel > h1 { text-align: center; }
+#about-content { display: grid; gap: 1rem; font-size: 1.15rem; line-height: 1.55; }
+#about-content p { margin: 0; }
+.about-tagline { color: var(--gold-bright); font-size: 1.5rem; line-height: 1.2; text-align: center; text-wrap: balance; }
+.about-note { padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 1rem; text-align: center; }
 .content-panel > h2 { margin-bottom: .5rem; }
 .account-facts, .admin-metrics { display: grid; gap: 0 var(--gap); }
 .account-facts div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: .5rem 0; border-bottom: 1px solid #3f2c19; }
