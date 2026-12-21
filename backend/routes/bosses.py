@@ -12,19 +12,13 @@ from ..security import csrf_required
 from ..services.activity import record
 from ..services.boss_progress import STATUSES, boss_progress, progress_by_boss, progress_totals, validated_record
 from ..services.readiness import METHOD, assess_readiness
-from .equipment import active_character, assigned_rows, check_availability, visible_source, visible_sources
+from .equipment import active_character, assigned_rows, check_availability, visible_bosses, visible_source, visible_sources
 
 bp = Blueprint("bosses", __name__, url_prefix="/bosses")
 bp.before_request(check_availability)
 
 HISTORY_LIMIT = 10
 STATUS_FILTERS = {status.lower().replace(" ", "-"): status for status in STATUSES}
-
-
-def visible_bosses():
-    return db.session.scalars(select(CatalogItem).join(CatalogSource).where(
-        CatalogItem.category == "boss", visible_source(),
-    ).order_by(CatalogItem.name, CatalogItem.id)).all()
 
 
 def visible_boss(boss_id):

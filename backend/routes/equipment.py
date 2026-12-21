@@ -15,6 +15,7 @@ from ..security import csrf_required
 from ..services.activity import record
 from ..services.combat import Scenario, compare_shortlist
 from ..services.build_advice import slot_advice, talisman_ideas
+from ..services.build_insight import grades, playstyle, strong_and_weak
 from ..services.level_plan import PLAN_LIMIT, plan_levels
 from ..services.recommendations import rank_replacements
 from ..services.equipment import SLOT_LABELS, analyzed_build, boss_comparison, requirements_for, upgrade_valid
@@ -75,6 +76,12 @@ def visible_kinds():
 
 def visible_source():
     return CatalogSource.availability.in_(visible_kinds())
+
+
+def visible_bosses():
+    return db.session.scalars(select(CatalogItem).join(CatalogSource).where(
+        CatalogItem.category == "boss", visible_source(),
+    ).order_by(CatalogItem.name, CatalogItem.id)).all()
 
 
 def visible_sources():
@@ -149,15 +156,19 @@ def landing():
               for build, primary, availability in builds
               if search.casefold() in f"{build.name} {build.focus or ''}".casefold() and
               (state not in {"assigned", "empty"} or (state == "assigned") == bool(primary))]
-    findings = {}
+    findings, insights = {}, {}
     if builds and feature_access()["analysis_available"]:
         grouped = {build.id: {} for build, _ in builds}
         for assignment, item in assigned_rows(grouped):
             grouped[assignment.build_id][assignment.slot] = item
         sources = visible_sources()
         findings = {identifier: analyzed_build(character, items, sources) for identifier, items in grouped.items()}
+        bosses = visible_bosses()
+        insights = {identifier: {"style": playstyle(character, items, sources, bosses),
+                                 "matchups": strong_and_weak(character, items, sources, bosses)}
+                    for identifier, items in grouped.items()}
     return render_template("equipment.html", character=character, builds=builds, count=count, limit=BUILD_LIMIT,
-                           search=search, state=state, findings=findings,
+                           search=search, state=state, findings=findings, insights=insights,
                            fixture=current_app.config.get("CATALOG_TEST_FIXTURES", False))
 
 
@@ -188,11 +199,15 @@ def detail(build_id):
     requirements = {slot: requirements_for(item, character) for slot, item in visible.items()}
     upgrade_issues = {slot for slot, item in visible.items() if not upgrade_valid(item, upgrades[slot])}
     assessment = analyzed_build(character, assigned, sources)
+    bosses = visible_bosses()
     return render_template("build.html", build=build, character=character, siblings=siblings,
                            assigned=visible, unavailable=set(assigned) - visible.keys(), upgrades=upgrades,
                            requirements=requirements, upgrade_issues=upgrade_issues, load=assessment["load"],
                            fixture=any(source.availability == "fixture" for source in sources.values()),
-                           slot_groups=SLOTS, limit=BUILD_LIMIT, assessment=assessment, sources=sources.values())
+                           slot_groups=SLOTS, limit=BUILD_LIMIT, assessment=assessment, sources=sources.values(),
+                           style=playstyle(character, assigned, sources, bosses),
+                           matchups=strong_and_weak(character, assigned, sources, bosses),
+                           grades=grades(character, assigned, upgrades, sources, bosses))
 
 
 @bp.get("/builds/<int:build_id>/recommendations")
@@ -202,9 +217,7 @@ def recommendations(build_id):
     levels = request.args.get("levels", 10, type=lambda value: int(value) if value.isascii() and value.isdecimal() else 0)
     if not 1 <= levels <= PLAN_LIMIT:
         abort(404)
-    bosses = db.session.scalars(select(CatalogItem).join(CatalogSource).where(
-        CatalogItem.category == "boss", visible_source(),
-    ).order_by(CatalogItem.name, CatalogItem.id)).all()
+    bosses = visible_bosses()
     chosen = request.args.get("boss", "")
     boss = next((row for row in bosses if str(row.id) == chosen), None)
     if chosen and boss is None:

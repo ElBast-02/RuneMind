@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "ui.html" import icon, title, card_title %}
 {% from "equipment-components.html" import csrf, messages, context %}
+{% from "build-insight-components.html" import matchup_columns, playstyle_tags %}
 {% block title %}Equipment{% endblock %}
 {% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/equipment.css') }}">{% endblock %}
 {% block body_class %}realm-page character-realm equipment-realm{% endblock %}
@@ -44,11 +45,12 @@
         <div class="build-card-art scene-{{ build.position }}" aria-hidden="true"></div>
         <div class="build-card-name"><h2><a href="{{ url_for('equipment.detail', build_id=build.id) }}">{{ build.name }}</a></h2>
           <p>{{ build.focus or 'No focus set' }}</p>
-          <span class="chip">{{ icon('equipment') }}{{ primary or 'No weapon in hand' }}</span></div>
+          <span class="chip">{{ icon('equipment') }}{{ primary or 'No weapon in hand' }}</span>
+          {{ playstyle_tags(insights[build.id].style) }}</div>
         {% if build.id in findings %}
         {% set notes = findings[build.id] %}
         <div class="build-card-note note-good">{{ card_title('strength', 'Strength') }}<p>{{ notes.strengths|first if notes.strengths else 'No verified strength to report.' }}</p></div>
-        <div class="build-card-note note-bad">{{ card_title('limitation', 'Limitation') }}<p>{{ notes.limitations|first if notes.limitations else 'No limitation established by available data.' }}</p></div>
+        {{ matchup_columns(insights[build.id].matchups) }}
         {% endif %}
         <div class="build-card-actions">
           <a class="rm-button secondary-button icon-button" href="{{ url_for('equipment.detail', build_id=build.id) }}#edit-build" aria-label="Edit {{ build.name }}" title="Edit">{{ icon('edit') }}</a>

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "ui.html" import icon, card_title %}
 {% from "equipment-components.html" import build_rail, build_tabs, catalog_sources, csrf, findings, messages, item_stats, picture %}
+{% from "build-insight-components.html" import grade_panel, matchup_boxes %}
 {% macro build_address(id) %}{{ url_for('equipment.detail', build_id=id) }}{% endmacro %}
 {% block title %}{{ build.name }}{% endblock %}
 {% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/equipment.css') }}">{% endblock %}
@@ -62,6 +63,7 @@
         {% endfor %}</div>
       </section>
       {% endfor %}
+      {% if analysis_available %}{{ grade_panel(grades) }}{% endif %}
       </div>
       <aside class="frame twig-frame content-panel build-analysis">
         {{ card_title('emblem', 'Build Analysis', 2) }}
@@ -78,6 +80,7 @@
         {% if analysis_available %}
         {{ findings('Strengths', 'strength', 'good', assessment.strengths[:3], 'No recorded strength established.') }}
         {{ findings('Limitations', 'limitation', 'bad', assessment.limitations[:3], 'No recorded limitation established.') }}
+        {{ matchup_boxes(matchups) }}
         {% else %}<p>Build strengths and matchups are coming soon.</p>{% endif %}
       </aside>
     </div>

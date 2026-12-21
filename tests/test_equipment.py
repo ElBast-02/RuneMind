@@ -110,6 +110,19 @@ class EquipmentTests(AuthFixture, unittest.TestCase):
         self.assertEqual(self.form("/equipment/builds/1/slots/right_1", item_id=self.sword).status_code, 404)
         self.assertEqual(self.form("/equipment/builds/1", action="delete", confirm="yes").status_code, 404)
 
+    def test_pages_show_what_runemind_works_out(self):
+        self.login()
+        self.form("/equipment/builds", name="First build")
+        self.form("/equipment/builds/1/slots/right_1", item_id=self.sword)
+        for path, texts in {
+            "/equipment": ('aria-label="Playstyle"', "Against", 'class="notice-menu"', 'href="/guides"'),
+            "/equipment/builds/1": ("Against", "Overall Rating", "How grades work"),
+            "/characters": ('aria-label="Playstyle"', "build that fights up close with Sword Fixture"),
+        }.items():
+            page = self.client.get(path).get_data(as_text=True)
+            for text in texts:
+                self.assertIn(text, page)
+
     def test_characters_page_sums_up_the_first_build_of_its_owner_only(self):
         self.login()
         self.assertIn("No build saved yet.", self.client.get("/characters").get_data(as_text=True))
@@ -120,7 +133,8 @@ class EquipmentTests(AuthFixture, unittest.TestCase):
         page = self.client.get("/characters").get_data(as_text=True)
         for text in ("First build", "Quick strikes", "Sword Fixture", "Empty", "1 equipped", "0 equipped"):
             self.assertIn(text, page)
-        self.assertNotIn("Second build", page)
+        # The bell in the header may still name the player's other builds.
+        self.assertNotIn("Second build", page.split('id="main"')[1])
 
         with self.app.app_context():
             stranger = User(username="Stranger", email="stranger@example.invalid", verification_status="legacy")
@@ -198,7 +212,7 @@ class EquipmentTests(AuthFixture, unittest.TestCase):
         self.login()
         self.form("/equipment/builds", name="First")
         self.form("/equipment/builds/1/slots/right_1", item_id=self.sword)
-        self.assertIn(b"unmet base requirements", self.client.get("/equipment").data)
+        self.assertIn(b"Meet the attribute requirements of a weapon first", self.client.get("/equipment").data)
         self.assertNotIn(b"Boss Fixture", self.client.get("/equipment/catalog").data)
         self.assertNotIn(b"Boss Fixture", self.client.get("/equipment/analysis?q=unmatched").data)
         analysis = self.client.get(f"/equipment/analysis?build=1&boss={boss_id}").data

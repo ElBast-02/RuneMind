@@ -45,6 +45,11 @@ def expected_part(name, maximum, actual, expected, stage):
     return part(name, maximum, actual / expected, f"{name} {actual}. RuneMind expects about {expected} for the {stage}.")
 
 
+def expected_upgrade(stage, limit):
+    """Scale the stage's upgrade, which is out of +25, to this weapon's own limit."""
+    return max(1, round(stage["upgrade"] * limit / 25))
+
+
 def upgrade_part(item, level, stage):
     name, limit = "Weapon upgrade", item.stats.get("upgrade_max")
     if stage is None:
@@ -53,7 +58,7 @@ def upgrade_part(item, level, stage):
         return part(name, 20, None, f"{item.name} has no recorded upgrade limit.")
     if level is None:
         return part(name, 20, None, f"Save the upgrade level of {item.name} in your build.")
-    expected = max(1, round(stage["upgrade"] * limit / 25))
+    expected = expected_upgrade(stage, limit)
     return part(name, 20, level / expected, f"{item.name} is +{level}. RuneMind expects about +{expected} for the {stage['name']}.")
 
 
@@ -67,24 +72,35 @@ def requirements_part(item, character):
     return part("Weapon requirements", 15, 1, f"Your attributes meet every requirement of {item.name}.")
 
 
-def matchup_part(item, boss):
-    """How much of the weapon's base damage gets past the boss's damage negation."""
-    name = "Damage matchup"
-    damage = {kind: amount for kind, amount in item.stats["base_damage"].items() if kind in DAMAGE_TYPES and amount > 0}
+def matchup(item, boss):
+    """How much of the weapon's base damage gets past the boss's damage negation, from 0 to 1 or more.
+
+    The share is None when a resistance is not recorded.
+    """
+    damage = {kind: amount for kind, amount in item.stats.get("base_damage", {}).items() if kind in DAMAGE_TYPES and amount > 0}
     negation = boss.stats.get("damage_negation", {})
-    if not damage.keys() <= negation.keys():
-        return part(name, 15, None, f"The damage resistances of {boss.name} are not fully recorded.")
-    share = sum(amount * (100 - negation[kind]) / 100 for kind, amount in damage.items()) / sum(damage.values())
-    reason = ", ".join(f"{negation[kind]:g}% {kind} resistance" for kind in damage)
     buildup, response = item.stats.get("status_buildup", {}), boss.stats.get("status_response", {})
-    working = [kind.replace("_", " ") for kind in STATUS_TYPES if buildup.get(kind) and response.get(kind) == "susceptible"]
-    immune = [kind.replace("_", " ") for kind in STATUS_TYPES if buildup.get(kind) and response.get(kind) == "immune"]
+    working = [kind for kind in STATUS_TYPES if buildup.get(kind) and response.get(kind) == "susceptible"]
+    immune = [kind for kind in STATUS_TYPES if buildup.get(kind) and response.get(kind) == "immune"]
+    share = None
+    if damage and damage.keys() <= negation.keys():
+        share = sum(amount * (100 - negation[kind]) / 100 for kind, amount in damage.items()) / sum(damage.values())
+        share += STATUS_BONUS if working else 0
+    return {"share": share, "damage": list(damage), "working": working, "immune": immune}
+
+
+def matchup_part(item, boss):
+    name, result = "Damage matchup", matchup(item, boss)
+    if result["share"] is None:
+        return part(name, 15, None, f"The damage resistances of {boss.name} are not fully recorded.")
+    working, immune = ([kind.replace("_", " ") for kind in result[key]] for key in ("working", "immune"))
+    reason = ", ".join(f"{boss.stats['damage_negation'][kind]:g}% {kind} resistance" for kind in result["damage"])
     reason = f"{boss.name} has {reason} against {item.name}."
     if working:
         reason += f" Its {' and '.join(working)} buildup works on this boss."
     if immune:
         reason += f" This boss is immune to {' and '.join(immune)}."
-    return part(name, 15, share + (STATUS_BONUS if working else 0), reason)
+    return part(name, 15, result["share"], reason)
 
 
 def weapon_parts(character, assigned, levels, boss, sources, stage):

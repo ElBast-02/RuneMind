@@ -16,10 +16,12 @@ from ..models.character import (
 from ..models.boss import BossEncounter
 from ..models.verification import VerificationChallenge
 from ..models.equipment import SLOTS, Build
-from .bosses import visible_bosses
-from .equipment import assigned_rows, feature_access, visible_sources
+from .equipment import active_character, assigned_rows, feature_access, visible_bosses, visible_sources
 from ..security import wants_html
+from ..services import build_insight, readiness
 from ..services.boss_progress import progress_by_boss, progress_totals
+from ..services.level_plan import SOFT_CAPS
+from ..services.notices import build_problems, character_problems
 from ..services.verification import RESEND_DELAY, now
 
 bp = Blueprint("pages", __name__)
@@ -62,6 +64,36 @@ def verify_page():
     challenge = db.session.get(VerificationChallenge, user.id)
     cooldown = max(0, challenge.issued_at + RESEND_DELAY - now()) if challenge else 0
     return render_template("verify.html", cooldown=cooldown), 200, {"Cache-Control": "no-store"}
+
+
+def open_notices():
+    """Problems of the signed-in player's active character and its builds, each with a link that fixes it."""
+    if not current_user.is_authenticated:
+        return []
+    character = active_character()
+    if character is None:
+        return [{"text": "Choose or create an active character.", "url": url_for("pages.characters_page"), "action": "Open Characters"}]
+    edit = url_for("pages.edit_character_page", character_id=character.id)
+    notices = [{"text": text, "url": edit, "action": "Edit character"} for text in character_problems(character)]
+    if not feature_access()["equipment_available"]:
+        return notices
+    builds = db.session.scalars(select(Build).where(Build.character_id == character.id).order_by(Build.position)).all()
+    if not builds:
+        return notices + [{"text": f"{character.name} has no build yet.", "url": url_for("equipment.landing"), "action": "Create a build"}]
+    rows, sources = assigned_rows([build.id for build in builds]), visible_sources()
+    for build in builds:
+        mine = [(row, item) for row, item in rows if row.build_id == build.id]
+        assigned = {row.slot: item for row, item in mine}
+        levels = {row.slot: row.upgrade_level for row, _ in mine}
+        notices += [{"text": text, "url": url_for("equipment.detail", build_id=build.id), "action": "Open build"}
+                    for text in build_problems(character, build, assigned, levels, sources)]
+    return notices
+
+
+@bp.app_context_processor
+def notice_context():
+    # Templates call this function, so pages without the bell run no extra queries.
+    return {"open_notices": open_notices}
 
 
 @bp.get("/dashboard")
@@ -120,7 +152,7 @@ def character_context():
 
 
 def equipment_summary(character):
-    """The items of the character's first build, in the four rows that the Characters page shows."""
+    """The first build of a character: its items in four rows, and its playstyle."""
     build = db.session.scalar(select(Build).where(Build.character_id == character.id).order_by(Build.position))
     if build is None:
         return None
@@ -131,7 +163,8 @@ def equipment_summary(character):
     for group in ("Armor", "Talismans"):
         items = [worn[slot] for slot in SLOTS[group] if slot in worn]
         rows.append({"label": group, "item": items[0] if items else None, "text": f"{len(items)} equipped"})
-    return {"build": build, "rows": rows}
+    style = build_insight.playstyle(character, worn, sources, visible_bosses())
+    return {"build": build, "rows": rows, "style": style}
 
 
 @bp.get("/characters")
@@ -160,3 +193,18 @@ def edit_character_page(character_id):
 @bp.get("/about")
 def about():
     return render_template("about.html")
+
+
+@bp.get("/guides")
+def guides():
+    """The numbers come from the rules themselves, so this page always matches them."""
+    return render_template(
+        "guides.html",
+        stages=[(name[0].upper() + name[1:], level, vigor, f"+{upgrade}") for _, name, level, vigor, upgrade in readiness.STAGES],
+        ratings=[(readiness.WELL, f"{readiness.WELL_FROM} or more"), (readiness.REASONABLE, f"{readiness.REASONABLE_FROM} or more"),
+                 (readiness.UNDER, f"Below {readiness.REASONABLE_FROM}")],
+        status_bonus=round(readiness.STATUS_BONUS * 100), strong_from=round(build_insight.STRONG_FROM * 100),
+        weak_up_to=round(build_insight.WEAK_UP_TO * 100), way_points=build_insight.WAY_POINTS,
+        grade_limits=[(letter, f"{limit} or more") for limit, letter in build_insight.GRADES],
+        soft_caps=[(name.title(), value) for name, value in SOFT_CAPS.items()],
+    )
