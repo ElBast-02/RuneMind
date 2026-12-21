@@ -178,3 +178,13 @@ class AccountManagementTests(AuthFixture, unittest.TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn("More about RuneMind coming soon.", page.get_data(as_text=True))
         self.assertIn('href="/about"', self.client.get("/login").get_data(as_text=True))
+
+    def test_missing_page_answers_people_with_a_page_and_programs_with_json(self):
+        page = self.client.get("/no-such-page", headers={"Accept": "text/html"})
+        self.assertEqual(page.status_code, 404)
+        self.assertIn("This page is lost", page.get_data(as_text=True))
+        self.assertIn("Go to Sign in", page.get_data(as_text=True))
+        for path, accept in (("/api/no-such-address", "text/html"), ("/no-such-page", "application/json")):
+            answer = self.client.get(path, headers={"Accept": accept})
+            self.assertEqual(answer.status_code, 404)
+            self.assertEqual(answer.json, {"error": "Not found."})

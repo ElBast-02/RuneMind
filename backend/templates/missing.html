@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block content %}
+<main class="realm-layout" id="main">
+  <section class="frame twig-frame content-panel lost-panel">
+    <h1 class="engraved">This page is lost</h1>
+    <div class="gold-divider" aria-hidden="true"></div>
+    <p>The page you asked for does not exist or is not available to you.</p>
+    <p><a class="rm-button" href="{{ url_for('pages.dashboard' if current_user.is_authenticated else 'pages.login_page') }}">{{ 'Return Home' if current_user.is_authenticated else 'Go to Sign in' }}</a></p>
+  </section>
+</main>
+{% endblock %}
