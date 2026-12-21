@@ -1,6 +1,6 @@
 # Canonical PostgreSQL data dictionary
 
-Verified against canonical schema public at 0009_login_sessions on 15 December 2026.
+Verified against canonical schema public at 0012_boss_assessments on 22 December 2026.
 
 The keys in each section define cardinality. A unique FK allows at most one referencing row for the same target; otherwise multiple child rows can reference one parent. A nullable FK is optional. Unique constraints and primary keys are backed by PostgreSQL indexes.
 
@@ -59,6 +59,68 @@ Operation-scoped rate-limit counters and expiration.
 | &#96;count&#96; | &#96;INTEGER&#96; | No | None |
 
 - Primary key: key.
+
+## boss_assessment_parts
+
+The parts that explain one readiness rating.
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| &#96;assessment_id&#96; | &#96;INTEGER&#96; | No | None |
+| &#96;position&#96; | &#96;SMALLINT&#96; | No | None |
+| &#96;name&#96; | &#96;VARCHAR(40)&#96; | No | None |
+| &#96;points&#96; | &#96;SMALLINT&#96; | Yes | None |
+| &#96;maximum&#96; | &#96;SMALLINT&#96; | No | None |
+| &#96;reason&#96; | &#96;TEXT&#96; | No | None |
+
+- Primary key: assessment_id, position.
+- FK boss_assessment_parts_assessment_id_fkey: (assessment_id) → boss_assessments(id). On delete CASCADE. On update NO ACTION.
+- CHECK ck_assessment_part_points: &#96;points >= 0 AND points <= maximum&#96;.
+
+## boss_assessments
+
+One saved readiness rating, kept as it was on that day.
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| &#96;id&#96; | &#96;INTEGER&#96; | No | &#96;nextval('"public".boss_assessments_id_seq'::regclass)&#96; |
+| &#96;character_id&#96; | &#96;INTEGER&#96; | No | None |
+| &#96;boss_id&#96; | &#96;INTEGER&#96; | No | None |
+| &#96;build_id&#96; | &#96;INTEGER&#96; | Yes | None |
+| &#96;build_name&#96; | &#96;VARCHAR(80)&#96; | No | None |
+| &#96;character_level&#96; | &#96;INTEGER&#96; | Yes | None |
+| &#96;rating&#96; | &#96;VARCHAR(20)&#96; | No | None |
+| &#96;score&#96; | &#96;SMALLINT&#96; | No | None |
+| &#96;method&#96; | &#96;VARCHAR(20)&#96; | No | None |
+| &#96;created_at&#96; | &#96;TIMESTAMP WITH TIME ZONE&#96; | No | &#96;now()&#96; |
+
+- Primary key: id.
+- FK boss_assessments_boss_id_fkey: (boss_id) → catalog_items(id). On delete NO ACTION. On update NO ACTION.
+- FK boss_assessments_build_id_fkey: (build_id) → builds(id). On delete SET NULL. On update NO ACTION.
+- FK boss_assessments_character_id_fkey: (character_id) → characters(id). On delete CASCADE. On update NO ACTION.
+- CHECK ck_assessment_rating: &#96;rating::text = ANY (ARRAY['Underprepared'::character varying, 'Reasonably Prepared'::character varying, 'Well Prepared'::character varying]::text[])&#96;.
+- CHECK ck_assessment_score: &#96;score >= 0 AND score <= 100&#96;.
+- Index ix_boss_assessments_history: character_id, boss_id (non-unique).
+
+## boss_encounters
+
+One recorded session of fights between a character and a boss.
+
+| Column | Type | Nullable | Default |
+|---|---|---|---|
+| &#96;id&#96; | &#96;INTEGER&#96; | No | &#96;nextval('"public".boss_encounters_id_seq'::regclass)&#96; |
+| &#96;character_id&#96; | &#96;INTEGER&#96; | No | None |
+| &#96;boss_id&#96; | &#96;INTEGER&#96; | No | None |
+| &#96;attempts&#96; | &#96;SMALLINT&#96; | No | None |
+| &#96;defeated&#96; | &#96;BOOLEAN&#96; | No | None |
+| &#96;fought_on&#96; | &#96;DATE&#96; | No | None |
+| &#96;note&#96; | &#96;VARCHAR(300)&#96; | Yes | None |
+
+- Primary key: id.
+- FK boss_encounters_boss_id_fkey: (boss_id) → catalog_items(id). On delete NO ACTION. On update NO ACTION.
+- FK boss_encounters_character_id_fkey: (character_id) → characters(id). On delete CASCADE. On update NO ACTION.
+- CHECK ck_encounter_attempts: &#96;attempts >= 1 AND attempts <= 999&#96;.
+- Index ix_boss_encounters_progress: character_id, boss_id (non-unique).
 
 ## builds
 
@@ -136,6 +198,14 @@ Owned character identity, attributes and progression.
 
 - Primary key: id.
 - FK characters_user_id_fkey: (user_id) → users(id). On delete NO ACTION. On update NO ACTION.
+- CHECK ck_character_arcane_range: &#96;arcane >= 1 AND arcane <= 99&#96;.
+- CHECK ck_character_dexterity_range: &#96;dexterity >= 1 AND dexterity <= 99&#96;.
+- CHECK ck_character_endurance_range: &#96;endurance >= 1 AND endurance <= 99&#96;.
+- CHECK ck_character_faith_range: &#96;faith >= 1 AND faith <= 99&#96;.
+- CHECK ck_character_intelligence_range: &#96;intelligence >= 1 AND intelligence <= 99&#96;.
+- CHECK ck_character_mind_range: &#96;mind >= 1 AND mind <= 99&#96;.
+- CHECK ck_character_strength_range: &#96;strength >= 1 AND strength <= 99&#96;.
+- CHECK ck_character_vigor_range: &#96;vigor >= 1 AND vigor <= 99&#96;.
 - CHECK ck_character_talisman_slots: &#96;talisman_slots >= 1 AND talisman_slots <= 4&#96;.
 - Index uq_characters_id_user_id: id, user_id (unique).
 

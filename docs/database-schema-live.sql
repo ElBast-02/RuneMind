@@ -1,16 +1,13 @@
--- Canonical PostgreSQL schema at 0009_login_sessions, verified 2026-12-15. Reference only.
+-- Canonical PostgreSQL schema at 0012_boss_assessments, verified 2026-12-22. Reference only.
+-- Written with pg_dump 16 from a test database whose structure checksums match the live one.
 --
 -- PostgreSQL database dump
 --
 
 
--- Dumped from database version 19.0
--- Dumped by pg_dump version 19.0
-
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
-SET transaction_timeout = 0;
 SET client_encoding = 'UTF8';
 SET standard_conforming_strings = on;
 SELECT pg_catalog.set_config('search_path', '', false);
@@ -87,6 +84,97 @@ CREATE TABLE public.auth_rate_limits (
     expires_at bigint NOT NULL,
     count integer NOT NULL
 );
+
+
+--
+-- Name: boss_assessment_parts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.boss_assessment_parts (
+    assessment_id integer NOT NULL,
+    "position" smallint NOT NULL,
+    name character varying(40) NOT NULL,
+    points smallint,
+    maximum smallint NOT NULL,
+    reason text NOT NULL,
+    CONSTRAINT ck_assessment_part_points CHECK (((points >= 0) AND (points <= maximum)))
+);
+
+
+--
+-- Name: boss_assessments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.boss_assessments (
+    id integer NOT NULL,
+    character_id integer NOT NULL,
+    boss_id integer NOT NULL,
+    build_id integer,
+    build_name character varying(80) NOT NULL,
+    character_level integer,
+    rating character varying(20) NOT NULL,
+    score smallint NOT NULL,
+    method character varying(20) NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ck_assessment_rating CHECK (((rating)::text = ANY ((ARRAY['Underprepared'::character varying, 'Reasonably Prepared'::character varying, 'Well Prepared'::character varying])::text[]))),
+    CONSTRAINT ck_assessment_score CHECK (((score >= 0) AND (score <= 100)))
+);
+
+
+--
+-- Name: boss_assessments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.boss_assessments_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: boss_assessments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.boss_assessments_id_seq OWNED BY public.boss_assessments.id;
+
+
+--
+-- Name: boss_encounters; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.boss_encounters (
+    id integer NOT NULL,
+    character_id integer NOT NULL,
+    boss_id integer NOT NULL,
+    attempts smallint NOT NULL,
+    defeated boolean NOT NULL,
+    fought_on date NOT NULL,
+    note character varying(300),
+    CONSTRAINT ck_encounter_attempts CHECK (((attempts >= 1) AND (attempts <= 999)))
+);
+
+
+--
+-- Name: boss_encounters_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.boss_encounters_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: boss_encounters_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.boss_encounters_id_seq OWNED BY public.boss_encounters.id;
 
 
 --
@@ -191,7 +279,15 @@ CREATE TABLE public.characters (
     starting_class character varying(20),
     level integer,
     talisman_slots smallint,
-    CONSTRAINT ck_character_talisman_slots CHECK (((talisman_slots >= 1) AND (talisman_slots <= 4)))
+    CONSTRAINT ck_character_arcane_range CHECK (((arcane >= 1) AND (arcane <= 99))),
+    CONSTRAINT ck_character_dexterity_range CHECK (((dexterity >= 1) AND (dexterity <= 99))),
+    CONSTRAINT ck_character_endurance_range CHECK (((endurance >= 1) AND (endurance <= 99))),
+    CONSTRAINT ck_character_faith_range CHECK (((faith >= 1) AND (faith <= 99))),
+    CONSTRAINT ck_character_intelligence_range CHECK (((intelligence >= 1) AND (intelligence <= 99))),
+    CONSTRAINT ck_character_mind_range CHECK (((mind >= 1) AND (mind <= 99))),
+    CONSTRAINT ck_character_strength_range CHECK (((strength >= 1) AND (strength <= 99))),
+    CONSTRAINT ck_character_talisman_slots CHECK (((talisman_slots >= 1) AND (talisman_slots <= 4))),
+    CONSTRAINT ck_character_vigor_range CHECK (((vigor >= 1) AND (vigor <= 99)))
 );
 
 
@@ -329,6 +425,20 @@ ALTER TABLE ONLY public.activity_events ALTER COLUMN id SET DEFAULT nextval('pub
 
 
 --
+-- Name: boss_assessments id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.boss_assessments ALTER COLUMN id SET DEFAULT nextval('public.boss_assessments_id_seq'::regclass);
+
+
+--
+-- Name: boss_encounters id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.boss_encounters ALTER COLUMN id SET DEFAULT nextval('public.boss_encounters_id_seq'::regclass);
+
+
+--
 -- Name: builds id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -386,6 +496,30 @@ ALTER TABLE ONLY public.alembic_version
 
 ALTER TABLE ONLY public.auth_rate_limits
     ADD CONSTRAINT auth_rate_limits_pkey PRIMARY KEY (key);
+
+
+--
+-- Name: boss_assessment_parts boss_assessment_parts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.boss_assessment_parts
+    ADD CONSTRAINT boss_assessment_parts_pkey PRIMARY KEY (assessment_id, "position");
+
+
+--
+-- Name: boss_assessments boss_assessments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.boss_assessments
+    ADD CONSTRAINT boss_assessments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: boss_encounters boss_encounters_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.boss_encounters
+    ADD CONSTRAINT boss_encounters_pkey PRIMARY KEY (id);
 
 
 --
@@ -532,6 +666,20 @@ CREATE INDEX ix_activity_events_subject_id ON public.activity_events USING btree
 
 
 --
+-- Name: ix_boss_assessments_history; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_boss_assessments_history ON public.boss_assessments USING btree (character_id, boss_id);
+
+
+--
+-- Name: ix_boss_encounters_progress; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_boss_encounters_progress ON public.boss_encounters USING btree (character_id, boss_id);
+
+
+--
 -- Name: ix_catalog_search; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -582,6 +730,54 @@ ALTER TABLE ONLY public.activity_events
 
 ALTER TABLE ONLY public.activity_events
     ADD CONSTRAINT activity_events_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: boss_assessment_parts boss_assessment_parts_assessment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.boss_assessment_parts
+    ADD CONSTRAINT boss_assessment_parts_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES public.boss_assessments(id) ON DELETE CASCADE;
+
+
+--
+-- Name: boss_assessments boss_assessments_boss_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.boss_assessments
+    ADD CONSTRAINT boss_assessments_boss_id_fkey FOREIGN KEY (boss_id) REFERENCES public.catalog_items(id);
+
+
+--
+-- Name: boss_assessments boss_assessments_build_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.boss_assessments
+    ADD CONSTRAINT boss_assessments_build_id_fkey FOREIGN KEY (build_id) REFERENCES public.builds(id) ON DELETE SET NULL;
+
+
+--
+-- Name: boss_assessments boss_assessments_character_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.boss_assessments
+    ADD CONSTRAINT boss_assessments_character_id_fkey FOREIGN KEY (character_id) REFERENCES public.characters(id) ON DELETE CASCADE;
+
+
+--
+-- Name: boss_encounters boss_encounters_boss_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.boss_encounters
+    ADD CONSTRAINT boss_encounters_boss_id_fkey FOREIGN KEY (boss_id) REFERENCES public.catalog_items(id);
+
+
+--
+-- Name: boss_encounters boss_encounters_character_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.boss_encounters
+    ADD CONSTRAINT boss_encounters_character_id_fkey FOREIGN KEY (character_id) REFERENCES public.characters(id) ON DELETE CASCADE;
 
 
 --

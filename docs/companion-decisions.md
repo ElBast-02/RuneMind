@@ -44,9 +44,10 @@ once and sorts them, O(c log c).
 | `0011_boss_encounters` | `boss_encounters`, the fight log |
 | `0012_boss_assessments` | `boss_assessments` and `boss_assessment_parts`, the saved ratings |
 
-The columns, keys and 3NF reasoning are in the [ER diagram page](database-er.md#tables-waiting-for-approval).
-These revisions are in test databases only. The main database stays at `0009_login_sessions` until the owner
-approves the upgrade after a backup.
+The columns, keys and 3NF reasoning are in the [ER diagram page](database-er.md#boss-tables).
+The main database was upgraded on 22 December 2026 with `python -m backend.upgrade_main --apply`. The command makes a
+backup, restores it into a copy, upgrades the copy first and then upgrades the main database in one transaction. It compares
+every existing record before and after.
 
 ## Data sources
 
@@ -57,6 +58,7 @@ The data files are private and are not in this repository.
 
 - Every page and form checks that the character, build or fight belongs to the signed-in player. Others get a 404 page.
 - Every form that changes data needs a CSRF token, and the server checks each value again.
+- `python -m backend.research_catalog FOLDER --main` is the only way to load private items into the main database. It needs the newest revision, makes a backup, and undoes the import if any record outside the catalog changes.
 - The start command accepts only a local database named `runemind_test_*` and refuses the configured main database.
 
 ## How it is tested

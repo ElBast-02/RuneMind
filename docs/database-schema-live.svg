@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1710" height="942" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" width="1710" height="1177" role="img" aria-labelledby="title">
 <title id="title">RuneMind canonical PostgreSQL physical ER diagram</title>
 <style>text{font:14px monospace;fill:#ece7df}.head{font:bold 18px sans-serif;fill:#ffd69a}.title{font:bold 26px sans-serif}</style>
 <rect width="100%" height="100%" fill="#171e28"/>
-<text class="title" x="26" y="42">RuneMind | PostgreSQL physical ER diagram | 0009_login_sessions</text>
+<text class="title" x="26" y="42">RuneMind | PostgreSQL physical ER diagram | 0012_boss_assessments</text>
 <text x="26" y="65">PK = primary key    FK = foreign key    → references the given target columns</text>
 <rect x="22" y="82" width="546" height="133" rx="6" fill="#263546" stroke="#8099b0"/>
 <text class="head" x="34" y="105">active_characters</text>
@@ -31,96 +31,131 @@
 <text x="1158" y="199">key  VARCHAR(64) PK</text>
 <text x="1158" y="217">expires_at  BIGINT</text>
 <text x="1158" y="235">count  INTEGER</text>
-<rect x="22" y="227" width="546" height="151" rx="6" fill="#263546" stroke="#8099b0"/>
-<text class="head" x="34" y="250">builds</text>
-<text x="34" y="271">id  INTEGER PK</text>
-<text x="34" y="289">character_id  INTEGER FK</text>
-<text x="34" y="307">position  INTEGER</text>
-<text x="34" y="325">name  VARCHAR(80)</text>
-<text x="34" y="343">focus  VARCHAR(80)</text>
-<text x="34" y="361">(character_id) → characters(id)</text>
-<rect x="1146" y="264" width="546" height="223" rx="6" fill="#263546" stroke="#8099b0"/>
-<text class="head" x="1158" y="287">catalog_items</text>
+<rect x="22" y="227" width="546" height="169" rx="6" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="34" y="250">boss_assessment_parts</text>
+<text x="34" y="271">assessment_id  INTEGER PK FK</text>
+<text x="34" y="289">position  SMALLINT PK</text>
+<text x="34" y="307">name  VARCHAR(40)</text>
+<text x="34" y="325">points  SMALLINT</text>
+<text x="34" y="343">maximum  SMALLINT</text>
+<text x="34" y="361">reason  TEXT</text>
+<text x="34" y="379">(assessment_id) → boss_assessments(id)</text>
+<rect x="1146" y="264" width="546" height="277" rx="6" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="1158" y="287">boss_assessments</text>
 <text x="1158" y="308">id  INTEGER PK</text>
-<text x="1158" y="326">category  VARCHAR(24) FK</text>
-<text x="1158" y="344">game_id  INTEGER</text>
-<text x="1158" y="362">name  VARCHAR(180)</text>
-<text x="1158" y="380">item_type  VARCHAR(60)</text>
-<text x="1158" y="398">reinforcement  VARCHAR(12)</text>
-<text x="1158" y="416">source_revision  VARCHAR(40) FK</text>
-<text x="1158" y="434">stats  JSON</text>
-<text x="1158" y="452">(category) → item_categories(code)</text>
-<text x="1158" y="470">(source_revision) → catalog_sources(revision)</text>
-<rect x="584" y="317" width="546" height="133" rx="6" fill="#263546" stroke="#8099b0"/>
-<text class="head" x="596" y="340">catalog_sources</text>
-<text x="596" y="361">revision  VARCHAR(40) PK</text>
-<text x="596" y="379">url  VARCHAR(300)</text>
-<text x="596" y="397">digest  VARCHAR(64)</text>
-<text x="596" y="415">availability  VARCHAR(12)</text>
-<text x="596" y="433">provenance  JSON</text>
-<rect x="22" y="390" width="546" height="313" rx="6" fill="#263546" stroke="#8099b0"/>
-<text class="head" x="34" y="413">characters</text>
-<text x="34" y="434">id  INTEGER PK</text>
-<text x="34" y="452">user_id  INTEGER FK</text>
-<text x="34" y="470">name  VARCHAR(100)</text>
-<text x="34" y="488">vigor  INTEGER</text>
-<text x="34" y="506">mind  INTEGER</text>
-<text x="34" y="524">endurance  INTEGER</text>
-<text x="34" y="542">strength  INTEGER</text>
-<text x="34" y="560">dexterity  INTEGER</text>
-<text x="34" y="578">intelligence  INTEGER</text>
-<text x="34" y="596">faith  INTEGER</text>
-<text x="34" y="614">arcane  INTEGER</text>
-<text x="34" y="632">starting_class  VARCHAR(20)</text>
-<text x="34" y="650">level  INTEGER</text>
-<text x="34" y="668">talisman_slots  SMALLINT</text>
-<text x="34" y="686">(user_id) → users(id)</text>
-<rect x="584" y="462" width="546" height="187" rx="6" fill="#263546" stroke="#8099b0"/>
-<text class="head" x="596" y="485">equipment_assignments</text>
-<text x="596" y="506">build_id  INTEGER PK FK</text>
-<text x="596" y="524">slot  VARCHAR(24) PK FK</text>
-<text x="596" y="542">item_id  INTEGER FK</text>
-<text x="596" y="560">category  VARCHAR(24) FK</text>
-<text x="596" y="578">upgrade_level  SMALLINT</text>
-<text x="596" y="596">(build_id) → builds(id)</text>
-<text x="596" y="614">(item_id, category) → catalog_items(id, category)</text>
-<text x="596" y="632">(slot, category) → equipment_slot_categories(slot, category)</text>
-<rect x="1146" y="499" width="546" height="97" rx="6" fill="#263546" stroke="#8099b0"/>
-<text class="head" x="1158" y="522">equipment_slot_categories</text>
-<text x="1158" y="543">slot  VARCHAR(24) PK</text>
-<text x="1158" y="561">category  VARCHAR(24) PK FK</text>
-<text x="1158" y="579">(category) → item_categories(code)</text>
-<rect x="1146" y="608" width="546" height="79" rx="6" fill="#263546" stroke="#8099b0"/>
-<text class="head" x="1158" y="631">item_categories</text>
-<text x="1158" y="652">code  VARCHAR(24) PK</text>
-<text x="1158" y="670">name  VARCHAR(40)</text>
-<rect x="584" y="661" width="546" height="115" rx="6" fill="#263546" stroke="#8099b0"/>
-<text class="head" x="596" y="684">login_sessions</text>
-<text x="596" y="705">digest  VARCHAR(64) PK</text>
-<text x="596" y="723">user_id  INTEGER FK</text>
-<text x="596" y="741">expires_at  BIGINT</text>
-<text x="596" y="759">(user_id) → users(id)</text>
-<rect x="1146" y="699" width="546" height="115" rx="6" fill="#263546" stroke="#8099b0"/>
-<text class="head" x="1158" y="722">password_resets</text>
-<text x="1158" y="743">user_id  INTEGER PK FK</text>
-<text x="1158" y="761">digest  VARCHAR(64)</text>
-<text x="1158" y="779">expires_at  BIGINT</text>
-<text x="1158" y="797">(user_id) → users(id)</text>
-<rect x="22" y="715" width="546" height="187" rx="6" fill="#263546" stroke="#8099b0"/>
-<text class="head" x="34" y="738">users</text>
-<text x="34" y="759">id  INTEGER PK</text>
-<text x="34" y="777">username  VARCHAR(50)</text>
-<text x="34" y="795">email  VARCHAR(120)</text>
-<text x="34" y="813">password_hash  VARCHAR(255)</text>
-<text x="34" y="831">verification_status  VARCHAR(8)</text>
-<text x="34" y="849">role  VARCHAR(8)</text>
-<text x="34" y="867">session_version  INTEGER</text>
-<text x="34" y="885">created_at  TIMESTAMP WITH TIME ZONE</text>
-<rect x="584" y="788" width="546" height="133" rx="6" fill="#263546" stroke="#8099b0"/>
-<text class="head" x="596" y="811">verification_challenges</text>
-<text x="596" y="832">user_id  INTEGER PK FK</text>
-<text x="596" y="850">digest  VARCHAR(64)</text>
-<text x="596" y="868">issued_at  BIGINT</text>
-<text x="596" y="886">attempts  INTEGER</text>
-<text x="596" y="904">(user_id) → users(id)</text>
+<text x="1158" y="326">character_id  INTEGER FK</text>
+<text x="1158" y="344">boss_id  INTEGER FK</text>
+<text x="1158" y="362">build_id  INTEGER FK</text>
+<text x="1158" y="380">build_name  VARCHAR(80)</text>
+<text x="1158" y="398">character_level  INTEGER</text>
+<text x="1158" y="416">rating  VARCHAR(20)</text>
+<text x="1158" y="434">score  SMALLINT</text>
+<text x="1158" y="452">method  VARCHAR(20)</text>
+<text x="1158" y="470">created_at  TIMESTAMP WITH TIME ZONE</text>
+<text x="1158" y="488">(boss_id) → catalog_items(id)</text>
+<text x="1158" y="506">(build_id) → builds(id)</text>
+<text x="1158" y="524">(character_id) → characters(id)</text>
+<rect x="584" y="317" width="546" height="205" rx="6" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="596" y="340">boss_encounters</text>
+<text x="596" y="361">id  INTEGER PK</text>
+<text x="596" y="379">character_id  INTEGER FK</text>
+<text x="596" y="397">boss_id  INTEGER FK</text>
+<text x="596" y="415">attempts  SMALLINT</text>
+<text x="596" y="433">defeated  BOOLEAN</text>
+<text x="596" y="451">fought_on  DATE</text>
+<text x="596" y="469">note  VARCHAR(300)</text>
+<text x="596" y="487">(boss_id) → catalog_items(id)</text>
+<text x="596" y="505">(character_id) → characters(id)</text>
+<rect x="22" y="408" width="546" height="151" rx="6" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="34" y="431">builds</text>
+<text x="34" y="452">id  INTEGER PK</text>
+<text x="34" y="470">character_id  INTEGER FK</text>
+<text x="34" y="488">position  INTEGER</text>
+<text x="34" y="506">name  VARCHAR(80)</text>
+<text x="34" y="524">focus  VARCHAR(80)</text>
+<text x="34" y="542">(character_id) → characters(id)</text>
+<rect x="584" y="534" width="546" height="223" rx="6" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="596" y="557">catalog_items</text>
+<text x="596" y="578">id  INTEGER PK</text>
+<text x="596" y="596">category  VARCHAR(24) FK</text>
+<text x="596" y="614">game_id  INTEGER</text>
+<text x="596" y="632">name  VARCHAR(180)</text>
+<text x="596" y="650">item_type  VARCHAR(60)</text>
+<text x="596" y="668">reinforcement  VARCHAR(12)</text>
+<text x="596" y="686">source_revision  VARCHAR(40) FK</text>
+<text x="596" y="704">stats  JSON</text>
+<text x="596" y="722">(category) → item_categories(code)</text>
+<text x="596" y="740">(source_revision) → catalog_sources(revision)</text>
+<rect x="1146" y="553" width="546" height="133" rx="6" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="1158" y="576">catalog_sources</text>
+<text x="1158" y="597">revision  VARCHAR(40) PK</text>
+<text x="1158" y="615">url  VARCHAR(300)</text>
+<text x="1158" y="633">digest  VARCHAR(64)</text>
+<text x="1158" y="651">availability  VARCHAR(12)</text>
+<text x="1158" y="669">provenance  JSON</text>
+<rect x="22" y="571" width="546" height="313" rx="6" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="34" y="594">characters</text>
+<text x="34" y="615">id  INTEGER PK</text>
+<text x="34" y="633">user_id  INTEGER FK</text>
+<text x="34" y="651">name  VARCHAR(100)</text>
+<text x="34" y="669">vigor  INTEGER</text>
+<text x="34" y="687">mind  INTEGER</text>
+<text x="34" y="705">endurance  INTEGER</text>
+<text x="34" y="723">strength  INTEGER</text>
+<text x="34" y="741">dexterity  INTEGER</text>
+<text x="34" y="759">intelligence  INTEGER</text>
+<text x="34" y="777">faith  INTEGER</text>
+<text x="34" y="795">arcane  INTEGER</text>
+<text x="34" y="813">starting_class  VARCHAR(20)</text>
+<text x="34" y="831">level  INTEGER</text>
+<text x="34" y="849">talisman_slots  SMALLINT</text>
+<text x="34" y="867">(user_id) → users(id)</text>
+<rect x="1146" y="698" width="546" height="187" rx="6" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="1158" y="721">equipment_assignments</text>
+<text x="1158" y="742">build_id  INTEGER PK FK</text>
+<text x="1158" y="760">slot  VARCHAR(24) PK FK</text>
+<text x="1158" y="778">item_id  INTEGER FK</text>
+<text x="1158" y="796">category  VARCHAR(24) FK</text>
+<text x="1158" y="814">upgrade_level  SMALLINT</text>
+<text x="1158" y="832">(build_id) → builds(id)</text>
+<text x="1158" y="850">(item_id, category) → catalog_items(id, category)</text>
+<text x="1158" y="868">(slot, category) → equipment_slot_categories(slot, category)</text>
+<rect x="584" y="769" width="546" height="97" rx="6" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="596" y="792">equipment_slot_categories</text>
+<text x="596" y="813">slot  VARCHAR(24) PK</text>
+<text x="596" y="831">category  VARCHAR(24) PK FK</text>
+<text x="596" y="849">(category) → item_categories(code)</text>
+<rect x="584" y="878" width="546" height="79" rx="6" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="596" y="901">item_categories</text>
+<text x="596" y="922">code  VARCHAR(24) PK</text>
+<text x="596" y="940">name  VARCHAR(40)</text>
+<rect x="22" y="896" width="546" height="115" rx="6" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="34" y="919">login_sessions</text>
+<text x="34" y="940">digest  VARCHAR(64) PK</text>
+<text x="34" y="958">user_id  INTEGER FK</text>
+<text x="34" y="976">expires_at  BIGINT</text>
+<text x="34" y="994">(user_id) → users(id)</text>
+<rect x="1146" y="897" width="546" height="115" rx="6" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="1158" y="920">password_resets</text>
+<text x="1158" y="941">user_id  INTEGER PK FK</text>
+<text x="1158" y="959">digest  VARCHAR(64)</text>
+<text x="1158" y="977">expires_at  BIGINT</text>
+<text x="1158" y="995">(user_id) → users(id)</text>
+<rect x="584" y="969" width="546" height="187" rx="6" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="596" y="992">users</text>
+<text x="596" y="1013">id  INTEGER PK</text>
+<text x="596" y="1031">username  VARCHAR(50)</text>
+<text x="596" y="1049">email  VARCHAR(120)</text>
+<text x="596" y="1067">password_hash  VARCHAR(255)</text>
+<text x="596" y="1085">verification_status  VARCHAR(8)</text>
+<text x="596" y="1103">role  VARCHAR(8)</text>
+<text x="596" y="1121">session_version  INTEGER</text>
+<text x="596" y="1139">created_at  TIMESTAMP WITH TIME ZONE</text>
+<rect x="22" y="1023" width="546" height="133" rx="6" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="34" y="1046">verification_challenges</text>
+<text x="34" y="1067">user_id  INTEGER PK FK</text>
+<text x="34" y="1085">digest  VARCHAR(64)</text>
+<text x="34" y="1103">issued_at  BIGINT</text>
+<text x="34" y="1121">attempts  INTEGER</text>
+<text x="34" y="1139">(user_id) → users(id)</text>
 </svg>
