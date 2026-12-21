@@ -15,8 +15,16 @@ These images record design intent. The file history determines when each referen
 | [Boss detail](09_RuneMind_Boss_Detail.png) | #56, #58 | Fight records, readiness and boss facts |
 | [Boss detail on mobile](10_RuneMind_Boss_Detail_Mobile.png) | #56, #58 | The same page on a phone |
 | [Build recommendations](11_RuneMind_Build_Recommendations.png) | #61, #62 | Level plan and equipment changes |
+| [Home](12_RuneMind_Crimson_Home.jpg) | #77, #79 | Active character, builds, quick actions and boss progress |
+| [Character roster](13_RuneMind_Crimson_Character_Roster.jpg) | #80 | Portrait cards, attributes and equipment summary |
+| [Equipment](14_RuneMind_Crimson_Equipment.jpg) | #81 | One row for each saved build |
+| [Build page](15_RuneMind_Crimson_Build_Page.jpg) | #82 | Slots, build analysis and actions |
+| [Item Database](16_RuneMind_Crimson_Item_Database.jpg) | #83 | Shorter item cards |
+| [Bosses](17_RuneMind_Crimson_Bosses.jpg) | #84 | Compact boss rows and the boss page |
+| [Sign in](18_RuneMind_Crimson_Sign_In.jpg) | #78 | Centred panel over the full scene |
+| [Missing page](19_RuneMind_Crimson_Missing_Page.jpg) | #85 | Shown for a wrong or private address |
 
-Designs 08 to 11 were drawn before their screens were coded. Their numbers are examples, not game data.
+Designs 08 to 19 were drawn before their screens were coded. Their names and numbers are examples, not game data. Designs 12 to 15 and 18 follow references 01 to 07 and leave out what the site does not have, such as ratings, guides and spells. Each one shows the desktop and phone layout.
 
 Earlier references include [login](login-design.png), [dashboard](dashboard-design.png) and [attributes](character-design.png). AI tools assisted design. The current application persists records in PostgreSQL.
 
