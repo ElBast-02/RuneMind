@@ -23,11 +23,12 @@ These images record design intent. The file history determines when each referen
 | [Bosses](17_RuneMind_Crimson_Bosses.jpg) | #84 | Compact boss rows and the boss page |
 | [Sign in](18_RuneMind_Crimson_Sign_In.jpg) | #78 | Centred panel over the full scene |
 | [Missing page](19_RuneMind_Crimson_Missing_Page.jpg) | #85 | Shown for a wrong or private address |
-| [Build insight](20_RuneMind_Build_Insight.jpg) | #89, #90, #91 | Strong and Weak Against, playstyle and grades |
-| [Guides](21_RuneMind_Guides.jpg) | #92 | How the rules work |
-| [Notices](22_RuneMind_Notices.jpg) | #93 | Open problems behind the bell |
+| [About](20_RuneMind_Crimson_About.jpg) | #22 | What RuneMind is, in the owner's approved tone |
+| [Build insight](21_RuneMind_Build_Insight.jpg) | #89, #90, #91 | Strong and Weak Against, playstyle and grades |
+| [Guides](22_RuneMind_Guides.jpg) | #92 | How the rules work |
+| [Notices](23_RuneMind_Notices.jpg) | #93 | Open problems behind the bell |
 
-Designs 08 to 22 were drawn before their screens were coded. Their names and numbers are examples, not game data. Designs 12 to 15 and 18 follow references 01 to 07 and leave out ratings and guides, which designs 20 to 22 add, and spells. Each one shows the desktop and phone layout.
+Designs 08 to 19 and 21 to 23 were drawn before their screens were coded. Images 12 to 19 were then replaced with pictures of the finished pages, and image 20 shows the finished About page. Their names and numbers are examples, not game data. Designs 12 to 15 and 18 follow references 01 to 07 and leave out ratings and guides, which designs 21 to 23 add, and spells. Each one shows the desktop and phone layout.
 
 Earlier references include [login](login-design.png), [dashboard](dashboard-design.png) and [attributes](character-design.png). AI tools assisted design. The current application persists records in PostgreSQL.
 
