@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "equipment-components.html" import csrf, messages, item_stats %}
+{% from "equipment-components.html" import catalog_sources, csrf, messages, item_stats %}
 {% block title %}{{ build.name }}{% endblock %}
 {% block body_class %}realm-page character-realm equipment-realm{% endblock %}
 {% block content %}
@@ -106,6 +106,7 @@
         </form>
       </details>
     </div>
+    {{ catalog_sources(sources) }}
   </div>
 </main>
 {% endblock %}

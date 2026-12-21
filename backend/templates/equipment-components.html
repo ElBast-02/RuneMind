@@ -15,47 +15,79 @@
 </div>
 {% endmacro %}
 
+{% set stat_order = ('physical', 'strike', 'slash', 'pierce', 'magic', 'fire', 'lightning', 'holy', 'boost',
+    'immunity', 'robustness', 'focus', 'vitality', 'poise', 'strength', 'dexterity', 'intelligence', 'faith', 'arcane',
+    'blood_loss', 'frostbite', 'poison', 'scarlet_rot', 'sleep', 'madness', 'death_blight') %}
+{% macro stat_name(key) %}{{ key|replace('_', ' ')|title }}{% endmacro %}
+
+{# Zero means "none" in the game data, so it is left out. A missing group still says Unavailable. #}
+{% macro stat_values(values) %}
+{% if values is not defined or values is none %}Unavailable{% else %}
+{% set shown = [] %}
+{% for key in stat_order if values.get(key) not in (none, 0, '-') %}{% set _ = shown.append(stat_name(key)|trim ~ ' ' ~ ('%g'|format(values[key]) if values[key] is number else values[key])) %}{% endfor %}
+{{ shown|join(', ') or 'None' }}{% endif %}
+{% endmacro %}
+
+{% macro boss_stats(stats) %}
+{% set negation = stats.get('damage_negation') %}
+{% set response = stats.get('status_response') %}
+<div><dt>Encounter location</dt><dd>{{ stats.encounter.location if stats.encounter else 'Unavailable' }}</dd></div>
+{% if stats.encounter and stats.encounter.phase %}<div><dt>Phase</dt><dd>{{ stats.encounter.phase }}</dd></div>{% endif %}
+<div><dt>Health{% if stats.encounter %} (journey {{ stats.encounter.cycle }}){% endif %}</dt><dd>{{ '{:,}'.format(stats.health) if stats.health else 'Unavailable' }}</dd></div>
+{% if negation %}
+{% for title, low, high in (('Weak to', -1000, 0), ('No resistance to', 0, 1), ('Resists', 1, 1000)) %}
+{% set found = [] %}
+{% for key in stat_order if key in negation and low <= negation[key] < high %}{% set _ = found.append(stat_name(key)|trim ~ ('' if title == 'No resistance to' else ' %g%%'|format(negation[key]|abs))) %}{% endfor %}
+{% if found %}<div><dt>{{ title }}</dt><dd>{{ found|join(', ') }}</dd></div>{% endif %}
+{% endfor %}
+{% else %}<div><dt>Damage resistances</dt><dd>Unavailable</dd></div>{% endif %}
+{% if response %}
+{% for title, mode in (('Status effects that work', 'susceptible'), ('Immune to', 'immune')) %}
+{% set found = [] %}
+{% for key in stat_order if response.get(key) == mode %}{% set _ = found.append(stat_name(key)|trim ~ (' (%d buildup)'|format(stats.status_threshold[key]) if stats.status_threshold and key in stats.status_threshold else '')) %}{% endfor %}
+<div><dt>{{ title }}</dt><dd>{{ found|join(', ') or 'None recorded' }}</dd></div>
+{% endfor %}
+{% else %}<div><dt>Status effects</dt><dd>Unavailable</dd></div>{% endif %}
+<div><dt>Flat defense</dt><dd>{{ stat_values(stats.get('flat_defense')) }}</dd></div>
+{% endmacro %}
+
 {% macro item_stats(item) %}
+{% set hand = item.category in ('weapon', 'shield', 'catalyst') %}
+{% set armor = item.category in ('head', 'chest', 'arms', 'legs') %}
 <dl class="item-stats">
-  {% if item.category in ('weapon', 'shield', 'catalyst', 'head', 'chest', 'arms', 'legs', 'talisman') %}
+  {% if item.category == 'boss' %}{{ boss_stats(item.stats) }}{% endif %}
+  {% if item.category == 'talisman' %}<div><dt>Effect</dt><dd>{{ item.stats.effect|default('Unavailable') }}</dd></div>{% endif %}
+  {% if hand or armor or item.category == 'talisman' %}
   <div><dt>Weight</dt><dd>{{ item.stats.weight if 'weight' in item.stats else 'Unavailable' }}</dd></div>
   {% endif %}
-  {% if item.category in ('weapon', 'shield', 'catalyst', 'sorcery', 'incantation') %}
-  <div><dt>Requirements</dt><dd>
-    {% if 'requirements' not in item.stats %}Unavailable
-    {% else %}{% for key, val in item.stats.requirements.items() %}{{ key|title }} {{ val }}{% if not loop.last %}, {% endif %}{% else %}None{% endfor %}{% endif %}
-  </dd></div>
+  {% if hand or item.category in ('sorcery', 'incantation') %}
+  <div><dt>Requirements</dt><dd>{{ stat_values(item.stats.get('requirements')) }}</dd></div>
   {% endif %}
-  {% for key, title, categories in [
-      ('base_damage', 'Base damage', ('weapon', 'shield', 'catalyst')),
-      ('scaling', 'Base scaling', ('weapon', 'shield', 'catalyst')),
-      ('scaling_coefficients', 'Base scaling coefficients', ('weapon', 'shield', 'catalyst')),
-      ('guard', 'Guard properties', ('shield',)),
-      ('status_buildup', 'Status buildup', ('weapon', 'shield', 'catalyst')),
-      ('defenses', 'Defenses', ('head', 'chest', 'arms', 'legs'))] %}
-  {% if item.category in categories %}
-  <div><dt>{{ title }}</dt><dd>
-    {% for label, value in item.stats.get(key, {}).items() %}{{ label|title }} {{ value }}{% if not loop.last %}, {% endif %}{% else %}Unavailable{% endfor %}
-  </dd></div>
+  {% if hand %}
+  <div><dt>Base damage</dt><dd>{{ stat_values(item.stats.get('base_damage')) }}</dd></div>
+  <div><dt>Scaling</dt><dd>{{ stat_values(item.stats.get('scaling') or item.stats.get('scaling_coefficients')) }}</dd></div>
+  <div><dt>Status buildup</dt><dd>{{ stat_values(item.stats.get('status_buildup')) }}</dd></div>
+  <div><dt>Upgrades</dt><dd>{% if item.reinforcement == 'none' %}Not reinforceable{% elif 'upgrade_max' in item.stats %}{{ item.reinforcement|title if item.reinforcement }} up to +{{ item.stats.upgrade_max }}{% else %}Unavailable{% endif %}</dd></div>
   {% endif %}
-  {% endfor %}
-  {% if item.category in ('weapon', 'shield', 'catalyst') %}
-  <div><dt>Reinforcement</dt><dd>{{ item.reinforcement|title if item.reinforcement else 'Unavailable' }}</dd></div>
-  <div><dt>Upgrade limit</dt><dd>{{ item.stats.upgrade_max if 'upgrade_max' in item.stats else 'Not reinforceable' if item.reinforcement == 'none' else 'Unavailable' }}</dd></div>
-  {% endif %}
-  {% if item.category == 'talisman' %}
-  <div><dt>Effect</dt><dd>{{ item.stats.effect|default('Unavailable') }}</dd></div>
-  {% endif %}
-  {% if item.category != 'boss' %}
-  <div><dt>Acquisition</dt><dd>{% if item.stats.acquisition %}{{ item.stats.acquisition.location }} — {{ item.stats.acquisition.condition }}{% else %}Unavailable{% endif %}</dd></div>
-  {% else %}
-  <div><dt>Encounter location</dt><dd>{{ item.stats.encounter.location if item.stats.encounter else 'Unavailable' }}</dd></div>
-  <div><dt>Journey</dt><dd>{{ item.stats.encounter.cycle if item.stats.encounter else 'Unavailable' }}</dd></div>
-  <div><dt>Phase</dt><dd>{{ item.stats.encounter.phase|default('Unavailable') if item.stats.encounter else 'Unavailable' }}</dd></div>
-  <div><dt>Health</dt><dd>{{ item.stats.health|default('Unavailable') }}</dd></div>
-  {% for key, title in [('flat_defense', 'Flat defense'), ('damage_negation', 'Damage negation (%)'), ('status_response', 'Status response')] %}
-  <div><dt>{{ title }}</dt><dd>{% for label, value in item.stats.get(key, {}).items() %}{{ label|replace('_', ' ')|title }} {{ value }}{% if not loop.last %}, {% endif %}{% else %}Unavailable{% endfor %}</dd></div>
-  {% endfor %}
-  {% endif %}
+  {% if item.category == 'shield' %}<div><dt>Guard</dt><dd>{{ stat_values(item.stats.get('guard')) }}</dd></div>{% endif %}
+  {% if armor %}<div><dt>Defenses</dt><dd>{{ stat_values(item.stats.get('defenses')) }}</dd></div>{% endif %}
+  {% if item.stats.acquisition %}<div><dt>Acquisition</dt><dd>{{ item.stats.acquisition.location }}: {{ item.stats.acquisition.condition }}</dd></div>{% endif %}
 </dl>
+{% for note in item.stats.notes or [] %}<p class="data-note">{{ note }}</p>{% endfor %}
+{% endmacro %}
+
+{# Every page that shows catalog facts says what kind of data it is and where it comes from. #}
+{% macro catalog_sources(sources) %}
+{% for source in sources %}
+{% if source.availability == 'fixture' %}
+<p class="equipment-note">Synthetic test catalog. These items and numbers are not Elden Ring data.</p>
+{% elif source.availability == 'research' %}
+<details class="equipment-note"><summary>Private research data for game version {{ source.provenance.patch }}. Not for publication. See the sources.</summary>
+  <ul>{% for fact in source.provenance.facts or [] %}<li>{{ fact.facts }}: <a href="{{ fact.url }}">{{ fact.from }}</a>. {{ fact.terms }}.</li>{% endfor %}</ul>
+</details>
+{% else %}
+<p class="equipment-note"><a href="{{ source.url }}">Catalog revision {{ source.revision }}</a> / <a href="{{ source.provenance.license_url }}">{{ source.provenance.license }}</a> / Patch {{ source.provenance.patch }}</p>
+{% endif %}
+{% else %}<p class="equipment-note">No reviewed catalog is available.</p>
+{% endfor %}
 {% endmacro %}

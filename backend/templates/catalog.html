@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "equipment-components.html" import csrf, item_stats %}
+{% from "equipment-components.html" import catalog_sources, csrf, item_stats %}
 {% block title %}Item Database{% endblock %}
 {% block body_class %}realm-page character-realm equipment-realm{% endblock %}
 {% block content %}
@@ -26,11 +26,10 @@
     <article class="frame content-panel catalog-item">
       <div class="catalog-item-heading">{% if item.category in ("weapon","shield","catalyst","head","chest","arms","legs","talisman") %}<span class="slot-art category-{{ item.category }}" aria-hidden="true"></span>{% endif %}<h2>{{ item.name }}</h2></div>
       <dl><div><dt>Category</dt><dd>{{ categories[item.category] }}</dd></div>
-      {% if item.item_type %}<div><dt>Type</dt><dd>{{ item.item_type }}</dd></div>{% endif %}
-      {% if item.reinforcement %}<div><dt>Reinforcement</dt><dd>{{ item.reinforcement | capitalize }}</dd></div>{% endif %}</dl>
+      {% if item.item_type %}<div><dt>Type</dt><dd>{{ item.item_type }}</dd></div>{% endif %}</dl>
       {{ item_stats(item) }}
       {% if item.stats.evidence %}<p><a href="{{ item.stats.evidence }}">Item provenance</a></p>{% endif %}
-      {% if item.stats.stat_evidence %}<p><a href="{{ item.stats.stat_evidence }}">Stat provenance</a></p>{% endif %}
+      {% if item.stats.stat_evidence and item.stats.stat_evidence != item.stats.evidence %}<p><a href="{{ item.stats.stat_evidence }}">Stat provenance</a></p>{% endif %}
       {% if build %}<form method="post" action="{{ url_for('equipment.update_slot', build_id=build.id, slot=slot) }}">
         {{ csrf() }}<input type="hidden" name="item_id" value="{{ item.id }}">
         {% if 'upgrade_max' in item.stats %}
@@ -46,12 +45,6 @@
     {% if items.pages %}<span>Page {{ items.page }} of {{ items.pages }}</span>{% endif %}
     {% if items.has_next %}<a href="{{ url_for('equipment.catalog', page=items.next_num, build=build_id, slot=slot, q=search, category=category, reinforcement=reinforcement) }}">Next</a>{% endif %}
   </nav>
-  {% for source in sources %}
-  <p class="equipment-note">
-    {% if source.availability == 'fixture' %}Synthetic test catalog. These items and numbers are not Elden Ring data.
-    {% else %}<a href="{{ source.url }}">Catalog revision {{ source.revision }}</a> /
-    <a href="{{ source.provenance.license_url }}">{{ source.provenance.license }}</a> / Patch {{ source.provenance.patch }}{% endif %}
-  </p>
-  {% else %}<p class="equipment-note">No reviewed catalog is available.</p>{% endfor %}
+  {{ catalog_sources(sources) }}
 </main>
 {% endblock %}

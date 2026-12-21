@@ -181,7 +181,7 @@ def detail(build_id):
                            assigned=visible, unavailable=set(assigned) - visible.keys(), upgrades=upgrades,
                            requirements=requirements, upgrade_issues=upgrade_issues, load=assessment["load"],
                            fixture=any(source.availability == "fixture" for source in sources.values()),
-                           slot_groups=SLOTS, limit=BUILD_LIMIT, assessment=assessment)
+                           slot_groups=SLOTS, limit=BUILD_LIMIT, assessment=assessment, sources=sources.values())
 
 
 @bp.get("/analysis")
