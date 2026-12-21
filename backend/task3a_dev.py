@@ -117,22 +117,28 @@ def mailpit_service(binary, web, smtp):
                 process.wait(timeout=5)
 
 
-def local_settings(url, app_port, smtp_port):
-    """Settings for a website that runs only on this computer and sends mail to a local inbox."""
+def local_mail(app_port, smtp_port):
+    """Send every message to the inbox on this computer, and point its links at this website."""
     return {
-        "SQLALCHEMY_DATABASE_URI": url,
-        "CREATE_TEST_SCHEMA": False,
-        "SESSION_COOKIE_SECURE": False,
-        "EQUIPMENT_ENABLED": True,
-        "EQUIPMENT_PREVIEW_ENABLED": False,
         "MAIL_MODE": "smtp",
         "SMTP_HOST": HOST,
         "SMTP_PORT": smtp_port,
         "SMTP_SECURITY": "local",
-        "SMTP_FROM": "task3a@example.invalid",
+        "SMTP_FROM": "runemind@example.invalid",
         "SMTP_USERNAME": None,
         "SMTP_PASSWORD": None,
         "PUBLIC_BASE_URL": f"http://{HOST}:{app_port}",
+        "SESSION_COOKIE_SECURE": False,
+    }
+
+
+def local_settings(url, app_port, smtp_port):
+    """Settings for a test website that runs only on this computer."""
+    return local_mail(app_port, smtp_port) | {
+        "SQLALCHEMY_DATABASE_URI": url,
+        "CREATE_TEST_SCHEMA": False,
+        "EQUIPMENT_ENABLED": True,
+        "EQUIPMENT_PREVIEW_ENABLED": False,
     }
 
 

@@ -137,11 +137,11 @@ The boss and item pages also need the private catalog. `--main` makes a backup a
 python -m backend.research_catalog "%USERPROFILE%\RuneMind-Research" --main
 ```
 
-Then start RuneMind:
+Then double-click `start-runemind.cmd`, or type `start-runemind` in CMD. It opens the main website and a local
+Mailpit inbox, and prints both addresses. Verification codes and password-reset links arrive in that inbox,
+whatever email address an account has. Set `RUNEMIND_MAILPIT_EXE` when Mailpit is in another place.
 
-```cmd
-python backend/app.py
-```
+To send real email instead, fill in the [mail settings](#email-delivery) and start `python backend/app.py`.
 
 Open the following pages:
 
