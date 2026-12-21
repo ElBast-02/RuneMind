@@ -12,7 +12,7 @@
   {{ build_tabs(build, 'simulation') }}
   <section class="frame content-panel simulation-notice">
     <h2>Synthetic scenario</h2>
-    <p>Uses recorded base damage and target properties where available, with your explicit assumptions for timing, scaling, stamina, upgrades and status procs. The default comparison uses the three highest suitability options. Other eligible candidates can be inspected individually. This is not an Elden Ring damage or win prediction.</p>
+    <p>Compares your weapon with up to three better options, or one you pick, using their base damage and the boss's resistances. You choose the timing, stamina, upgrades and status effects below. It is a rough comparison, not a prediction of real Elden Ring damage or wins.</p>
   </section>
   {% if not hands or not bosses %}
     <p class="frame content-panel">Equip a hand item and select a matching reviewed boss profile before running a simulation.</p>
@@ -90,11 +90,11 @@
           {% if result.time_delta is defined %}<br>Defeat time <strong class="{{ 'loss' if result.time_delta > 0 else 'gain' }}">{{ '%+.1f'|format(result.time_delta) }}%</strong> (lower is faster){% endif %}</p>
         {% endif %}
         <dl class="simulation-metrics">
-          <div><dt>Median DPS</dt><dd>{{ data.dps.median }}</dd><small>Range {{ data.dps.minimum }}–{{ data.dps.maximum }}</small></div>
-          <div><dt>Median defeat time</dt><dd>{{ data.defeat.median ~ ' s' if data.defeat else 'Unreached' }}</dd><small>{{ data.completed }} / {{ data.trials }} trials completed within duration</small></div>
-          <div><dt>Median damage dealt</dt><dd>{{ data.damage.median }}</dd><small>Range {{ data.damage.minimum }}–{{ data.damage.maximum }}</small></div>
+          <div><dt>Median DPS</dt><dd>{{ data.dps.median }}<small>Range {{ data.dps.minimum }}–{{ data.dps.maximum }}</small></dd></div>
+          <div><dt>Median defeat time</dt><dd>{{ data.defeat.median ~ ' s' if data.defeat else 'Unreached' }}<small>{{ data.completed }} / {{ data.trials }} trials completed within duration</small></dd></div>
+          <div><dt>Median damage dealt</dt><dd>{{ data.damage.median }}<small>Range {{ data.damage.minimum }}–{{ data.damage.maximum }}</small></dd></div>
           <div><dt>Median attacks / procs</dt><dd>{{ data.attacks.median }} / {{ data.procs.median }}</dd></div>
-          <div><dt>Median stamina spent</dt><dd>{{ data.stamina_spent.median }}</dd><small>Remaining {{ data.remaining_stamina.median }}</small></div>
+          <div><dt>Median stamina spent</dt><dd>{{ data.stamina_spent.median }}<small>Remaining {{ data.remaining_stamina.median }}</small></dd></div>
           {% if result.comparison is defined %}<div><dt>Projected load</dt><dd>{{ result.comparison.projected_load }}</dd></div>{% endif %}
         </dl>
         <p>Modeled damage per hit: {% for key,value in data.channels.items() %}{{ key|title }} {{ value }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
