@@ -1,3 +1,5 @@
+{% from "ui.html" import icon, card_title %}
+{% from "character-components.html" import art %}
 {% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% endmacro %}
 {# The name is always written next to the picture, so screen readers can skip it. #}
 {% macro picture(category, name, item_type=none, class='slot-art') %}
@@ -6,18 +8,51 @@
 {% endmacro %}
 {% macro messages() %}
 {% for category, message in get_flashed_messages(with_categories=true) %}
-<p class="frame equipment-notice{% if category == 'error' %} status-error{% endif %}" role="status">{{ message }}</p>
+<p class="equipment-notice{% if category == 'error' %} status-error{% endif %}" role="status">{{ message }}</p>
 {% endfor %}
 {% endmacro %}
+{# The box at the top of the left column: who this page is about. #}
 {% macro context(character) %}
-<div class="frame content-panel build-context">
-  <h2>Active character</h2>
-  {% if character %}<strong>{{ character.name }}</strong>
-    {% if character.starting_class %}<span>{{ character.starting_class }}</span>{% endif %}
-    {% if character.level is not none %}<span>Level {{ character.level }}</span>{% endif %}
+<section class="build-context" aria-label="Active character">
+  {% if character %}
+  <span class="context-art {{ art(character) }}" aria-hidden="true"></span>
+  <div><small>Active character</small><strong>{{ character.name }}</strong>
+    <small>{% if character.level is not none %}Lv. {{ character.level }} | {% endif %}{{ character.starting_class or 'Class unknown' }}</small></div>
   {% else %}<p>Choose an active character to manage their builds.</p>{% endif %}
-  <a href="{{ url_for('pages.characters_page') }}">Go to Characters</a>
-</div>
+  <a href="{{ url_for('pages.characters_page') }}">Change</a>
+</section>
+{% endmacro %}
+
+{# The left column of the pages about one build: every build of the character. #}
+{% macro build_rail(character, siblings, current, address, limit) %}
+<aside class="equipment-rail">
+  <a class="back-link" href="{{ url_for('equipment.landing') }}">&larr; Back to Builds</a>
+  {{ context(character) }}
+  <h2 class="rail-title">Character builds ({{ siblings|length }}/{{ limit }})</h2>
+  <nav class="rail-nav build-nav" aria-label="Character builds">
+    {% for sibling in siblings %}
+    <a href="{{ address(sibling.id) }}"{% if sibling.id == current.id %} aria-current="page"{% endif %}>{{ icon(('equipment', 'armor', 'attributes', 'playstyle', 'target')[loop.index0 % 5]) }}<span>{{ sibling.name }}<small>{{ sibling.focus or 'No focus set' }}</small></span></a>
+    {% endfor %}
+    {% if siblings|length < limit %}<a href="{{ url_for('equipment.landing') }}#create-build">{{ icon('add') }}<span>Create New Build</span></a>{% endif %}
+  </nav>
+</aside>
+{% endmacro %}
+
+{# The four pages about one build. #}
+{% macro build_tabs(build, current) %}
+<nav class="build-tabs" aria-label="Build pages">
+  <a href="{{ url_for('equipment.detail', build_id=build.id) }}"{% if current == 'equipment' %} aria-current="page"{% endif %}>{{ icon('equipment') }}Equipment</a>
+  <a href="{{ url_for('equipment.analysis', build=build.id) }}"{% if current == 'analysis' %} aria-current="page"{% endif %}>{{ icon('analysis') }}Analysis</a>
+  <a href="{{ url_for('equipment.simulation', build_id=build.id) }}"{% if current == 'simulation' %} aria-current="page"{% endif %}>{{ icon('target') }}Combat Simulation</a>
+  <a href="{{ url_for('equipment.recommendations', build_id=build.id) }}"{% if current == 'recommendations' %} aria-current="page"{% endif %}>{{ icon('bosses') }}Recommendations</a>
+</nav>
+{% endmacro %}
+
+{# Up to three findings in a coloured box. "tone" is good or bad. #}
+{% macro findings(title, icon_name, tone, notes, empty) %}
+<section class="fact-box fact-{{ tone }}">{{ card_title(icon_name, title) }}
+  {% if notes %}<ul>{% for note in notes %}<li>{{ note }}</li>{% endfor %}</ul>{% else %}<p>{{ empty }}</p>{% endif %}
+</section>
 {% endmacro %}
 
 {% set stat_order = ('physical', 'strike', 'slash', 'pierce', 'magic', 'fire', 'lightning', 'holy', 'boost',
@@ -40,45 +75,55 @@
 {% if stats.encounter and stats.encounter.phase %}<div><dt>Phase</dt><dd>{{ stats.encounter.phase }}</dd></div>{% endif %}
 <div><dt>Health{% if stats.encounter %} (journey {{ stats.encounter.cycle }}){% endif %}</dt><dd>{{ '{:,}'.format(stats.health) if stats.health else 'Unavailable' }}</dd></div>
 {% if negation %}
-{% for title, low, high in (('Weak to', -1000, 0), ('No resistance to', 0, 1), ('Resists', 1, 1000)) %}
+{% for title, low, high, tone in (('Weak to', -1000, 0, 'good'), ('No resistance to', 0, 1, 'neutral'), ('Resists', 1, 1000, 'bad')) %}
 {% set found = [] %}
 {% for key in stat_order if key in negation and low <= negation[key] < high %}{% set _ = found.append(stat_name(key)|trim ~ ('' if title == 'No resistance to' else ' %g%%'|format(negation[key]|abs))) %}{% endfor %}
-{% if found %}<div><dt>{{ title }}</dt><dd>{{ found|join(', ') }}</dd></div>{% endif %}
+{% if found %}<div class="fact-box fact-{{ tone }}"><dt>{{ title }}</dt><dd>{{ found|join(', ') }}</dd></div>{% endif %}
 {% endfor %}
 {% else %}<div><dt>Damage resistances</dt><dd>Unavailable</dd></div>{% endif %}
 {% if response %}
-{% for title, mode in (('Status effects that work', 'susceptible'), ('Immune to', 'immune')) %}
+{% for title, mode, tone in (('Status effects that work', 'susceptible', 'good'), ('Immune to', 'immune', 'bad')) %}
 {% set found = [] %}
 {% for key in stat_order if response.get(key) == mode %}{% set _ = found.append(stat_name(key)|trim ~ (' (%d buildup)'|format(stats.status_threshold[key]) if stats.status_threshold and key in stats.status_threshold else '')) %}{% endfor %}
-<div><dt>{{ title }}</dt><dd>{{ found|join(', ') or 'None recorded' }}</dd></div>
+<div class="fact-box fact-{{ tone }}"><dt>{{ title }}</dt><dd>{{ found|join(', ') or 'None recorded' }}</dd></div>
 {% endfor %}
 {% else %}<div><dt>Status effects</dt><dd>Unavailable</dd></div>{% endif %}
 <div><dt>Flat defense</dt><dd>{{ stat_values(stats.get('flat_defense')) }}</dd></div>
 {% endmacro %}
 
+{# The facts people compare first. #}
+{% macro main_facts(item) %}
+{% if item.category == 'talisman' %}<div><dt>Effect</dt><dd>{{ item.stats.effect|default('Unavailable') }}</dd></div>{% endif %}
+{% if item.category in ('weapon', 'shield', 'catalyst', 'sorcery', 'incantation') %}
+<div><dt>Requirements</dt><dd>{{ stat_values(item.stats.get('requirements')) }}</dd></div>
+{% endif %}
+{% if item.category in ('weapon', 'shield', 'catalyst') %}
+<div><dt>Base damage</dt><dd>{{ stat_values(item.stats.get('base_damage')) }}</dd></div>
+<div><dt>Scaling</dt><dd>{{ stat_values(item.stats.get('scaling') or item.stats.get('scaling_coefficients')) }}</dd></div>
+{% endif %}
+{% if item.category in ('head', 'chest', 'arms', 'legs') %}<div><dt>Defenses</dt><dd>{{ stat_values(item.stats.get('defenses')) }}</dd></div>{% endif %}
+{% endmacro %}
+
+{% macro other_facts(item) %}
+{% if item.category not in ('boss', 'sorcery', 'incantation') %}
+<div><dt>Weight</dt><dd>{{ item.stats.weight if 'weight' in item.stats else 'Unavailable' }}</dd></div>
+{% endif %}
+{% if item.category in ('weapon', 'shield', 'catalyst') %}
+<div><dt>Status buildup</dt><dd>{{ stat_values(item.stats.get('status_buildup')) }}</dd></div>
+<div><dt>Upgrades</dt><dd>{% if item.reinforcement == 'none' %}Not reinforceable{% elif 'upgrade_max' in item.stats %}{{ item.reinforcement|title if item.reinforcement }} up to +{{ item.stats.upgrade_max }}{% else %}Unavailable{% endif %}</dd></div>
+{% endif %}
+{% if item.category == 'shield' %}<div><dt>Guard</dt><dd>{{ stat_values(item.stats.get('guard')) }}</dd></div>{% endif %}
+{% if item.category != 'boss' %}<div><dt>Acquisition</dt><dd>{% if item.stats.acquisition %}{{ item.stats.acquisition.location }}: {{ item.stats.acquisition.condition }}{% else %}Unavailable{% endif %}</dd></div>{% endif %}
+{% endmacro %}
+
+{% macro item_notes(item) %}{% for note in item.stats.notes or [] %}<p class="data-note">{{ note }}</p>{% endfor %}{% endmacro %}
+
 {% macro item_stats(item) %}
-{% set hand = item.category in ('weapon', 'shield', 'catalyst') %}
-{% set armor = item.category in ('head', 'chest', 'arms', 'legs') %}
 <dl class="item-stats">
   {% if item.category == 'boss' %}{{ boss_stats(item.stats) }}{% endif %}
-  {% if item.category == 'talisman' %}<div><dt>Effect</dt><dd>{{ item.stats.effect|default('Unavailable') }}</dd></div>{% endif %}
-  {% if hand or armor or item.category == 'talisman' %}
-  <div><dt>Weight</dt><dd>{{ item.stats.weight if 'weight' in item.stats else 'Unavailable' }}</dd></div>
-  {% endif %}
-  {% if hand or item.category in ('sorcery', 'incantation') %}
-  <div><dt>Requirements</dt><dd>{{ stat_values(item.stats.get('requirements')) }}</dd></div>
-  {% endif %}
-  {% if hand %}
-  <div><dt>Base damage</dt><dd>{{ stat_values(item.stats.get('base_damage')) }}</dd></div>
-  <div><dt>Scaling</dt><dd>{{ stat_values(item.stats.get('scaling') or item.stats.get('scaling_coefficients')) }}</dd></div>
-  <div><dt>Status buildup</dt><dd>{{ stat_values(item.stats.get('status_buildup')) }}</dd></div>
-  <div><dt>Upgrades</dt><dd>{% if item.reinforcement == 'none' %}Not reinforceable{% elif 'upgrade_max' in item.stats %}{{ item.reinforcement|title if item.reinforcement }} up to +{{ item.stats.upgrade_max }}{% else %}Unavailable{% endif %}</dd></div>
-  {% endif %}
-  {% if item.category == 'shield' %}<div><dt>Guard</dt><dd>{{ stat_values(item.stats.get('guard')) }}</dd></div>{% endif %}
-  {% if armor %}<div><dt>Defenses</dt><dd>{{ stat_values(item.stats.get('defenses')) }}</dd></div>{% endif %}
-  {% if item.category != 'boss' %}<div><dt>Acquisition</dt><dd>{% if item.stats.acquisition %}{{ item.stats.acquisition.location }}: {{ item.stats.acquisition.condition }}{% else %}Unavailable{% endif %}</dd></div>{% endif %}
+  {{ main_facts(item) }}{{ other_facts(item) }}
 </dl>
-{% for note in item.stats.notes or [] %}<p class="data-note">{{ note }}</p>{% endfor %}
+{{ item_notes(item) }}
 {% endmacro %}
 
 {# Every page that shows catalog facts says what kind of data it is and where it comes from. #}

@@ -146,6 +146,7 @@ class Task3ABrowserTests(unittest.TestCase):
             owner.locator("#right_1").get_by_role("link").click()
             if self.task in {"3b", "4"}:
                 glass = owner.locator(".catalog-item").filter(has_text="Fictional Glass Blade")
+                glass.get_by_text("All facts and source", exact=True).click()
                 expect(glass.get_by_text("Acquisition", exact=True)).to_be_visible()
                 expect(glass.locator("dl > div").filter(has_text="Acquisition")).to_contain_text("Unavailable")
             owner.get_by_role("searchbox", name="Search items").fill("Copper")
@@ -172,7 +173,7 @@ class Task3ABrowserTests(unittest.TestCase):
                     with self.subTest(width=width, expanded=expanded):
                         if (details.get_attribute("open") is not None) != expanded:
                             details.locator("summary").click()
-                        heading = owner.locator(".build-analysis h2")
+                        heading = owner.locator(".build-analysis h3").first
                         expect(heading).to_have_text("Equipment load")
                         expect(heading).to_have_css("overflow-wrap", "normal")
                         expect(owner.locator(".load-band")).to_be_visible()
@@ -181,7 +182,7 @@ class Task3ABrowserTests(unittest.TestCase):
                         self.assertTrue(heading.evaluate("""element => {
                             const range = document.createRange();
                             const panel = element.closest('.build-analysis').getBoundingClientRect();
-                            const text = element.firstChild;
+                            const text = element.lastChild;
                             range.setStart(text, 0);
                             range.setEnd(text, 'Equipment'.length);
                             const boxes = [...range.getClientRects()];
@@ -191,7 +192,7 @@ class Task3ABrowserTests(unittest.TestCase):
                         self.assertTrue(owner.evaluate("""() => {
                             const panel = document.querySelector('.build-analysis');
                             const bounds = panel.getBoundingClientRect();
-                            const contents = [...panel.querySelectorAll('h2, p, a')];
+                            const contents = [...panel.querySelectorAll('h2, h3, p, a')];
                             // The decorative frame has intentional 2px corner
                             // overhangs. Check actual text and viewport instead.
                             return document.documentElement.scrollWidth <= innerWidth &&
@@ -314,7 +315,7 @@ class Task3ABrowserTests(unittest.TestCase):
                         if screenshots:
                             dashboard.screenshot(path=destination / f"dashboard-{width}.png", full_page=True)
                     dashboard.goto(root + "/equipment")
-                    expect(dashboard.locator(".build-card-meta").first).to_be_visible()
+                    expect(dashboard.locator(".build-card-name").first).to_be_visible()
                     for width in (360, 768, 1080, 1366, 1920):
                         dashboard.set_viewport_size({"width": width, "height": 900})
                         self.assertTrue(dashboard.evaluate("document.documentElement.scrollWidth <= innerWidth"), width)

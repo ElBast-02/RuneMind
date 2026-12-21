@@ -15,7 +15,7 @@ from ..models.character import (
 )
 from ..models.boss import BossEncounter
 from ..models.verification import VerificationChallenge
-from ..models.equipment import Build
+from ..models.equipment import SLOTS, Build
 from .equipment import active_character, assigned_rows, feature_access, visible_bosses, visible_sources
 from ..security import wants_html
 from ..services import build_insight, readiness
@@ -151,22 +151,28 @@ def character_context():
     )
 
 
+def equipment_summary(character):
+    """The first build of a character: its items in four rows, and its playstyle."""
+    build = db.session.scalar(select(Build).where(Build.character_id == character.id).order_by(Build.position))
+    if build is None:
+        return None
+    sources = visible_sources()
+    worn = {fitted.slot: item for fitted, item in assigned_rows([build.id]) if item.source_revision in sources}
+    rows = [{"label": label, "item": worn.get(slot), "text": worn[slot].name if slot in worn else "Empty"}
+            for slot, label in (("right_1", "Right hand"), ("left_1", "Left hand"))]
+    for group in ("Armor", "Talismans"):
+        items = [worn[slot] for slot in SLOTS[group] if slot in worn]
+        rows.append({"label": group, "item": items[0] if items else None, "text": f"{len(items)} equipped"})
+    style = build_insight.playstyle(character, worn, sources, visible_bosses())
+    return {"build": build, "rows": rows, "style": style}
+
+
 @bp.get("/characters")
 @login_required
 def characters_page():
     context = character_context()
-    return render_template("characters.html", **first_build_style(context["selected"]), **context)
-
-
-def first_build_style(character):
-    """The Playstyle box describes the character's first build."""
-    build = None
-    if character and feature_access()["equipment_available"]:
-        build = db.session.scalar(select(Build).where(Build.character_id == character.id).order_by(Build.position).limit(1))
-    if build is None:
-        return {"style_build": None, "style": None}
-    assigned = {row.slot: item for row, item in assigned_rows([build.id])}
-    return {"style_build": build, "style": build_insight.playstyle(character, assigned, visible_sources(), visible_bosses())}
+    shown = context["selected"] and feature_access()["equipment_available"]
+    return render_template("characters.html", summary=equipment_summary(context["selected"]) if shown else None, **context)
 
 
 @bp.get("/characters/new")
