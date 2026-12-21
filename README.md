@@ -31,10 +31,18 @@ Maintain the reference and provenance registers when introducing new data, resea
 - Restrict character management to authenticated users.
 - Ensure users can retrieve only their own characters.
 
-### Build Advisor (planned beyond the local preview)
-- Character attribute and leveling recommendations.
-- Weapon and equipment recommendations.
-- Boss preparation assistance.
+### Bosses and readiness (Implemented)
+- Record fights for each character: attempts, date, result and note.
+- See each boss as Not Attempted, In Progress or Defeated, with totals on the dashboard.
+- Rate a build against a boss as Underprepared, Reasonably Prepared or Well Prepared, with a reason for every point.
+
+### Build Advisor (Implemented)
+- Attribute plan for the next levels.
+- Better weapons, armor and talisman ideas for a saved build.
+- Advice for a chosen boss, using its resistances and immunities.
+
+The boss and build features need catalog data. The real item data is private and is not in this repository.
+The [decisions and limits](docs/companion-decisions.md) page explains the design.
 
 ### Gameplay Analyzer (Planned)
 - Machine learning-based gameplay analysis.
@@ -115,9 +123,8 @@ The default source is `instance/runemind.db`. Use `--sqlite-path PATH` for a dif
 
 From the RuneMind project folder, start the configured application. For an empty
 local database, initialize it explicitly to `0009_login_sessions` before startup.
-Revision `0010_character_attributes` is under isolated review. The development
-launcher can upgrade its named database to head, so use it only with a
-disposable target when testing 0010.
+Revisions `0010` to `0012` wait for approval, so do not run `alembic upgrade head` on
+the main database. The test commands below upgrade only their own databases.
 
 ```cmd
 python backend/app.py
@@ -132,6 +139,18 @@ Open the following pages:
 - Health-check API: http://127.0.0.1:5000/api/health
 
 The dashboard and character management page require authentication.
+
+### Test the full app with private data
+
+Double-click `test-runemind.cmd` in the project folder, or type `test-runemind` there in CMD. It starts the normal
+website on a separate test database, creates that database when needed and loads the private item data.
+Your main database is not opened.
+
+It expects the data in `%USERPROFILE%\RuneMind-Research`. Set `RUNEMIND_MAILPIT_EXE` when Mailpit is in another place.
+
+Open the RuneMind address that it prints. Verification codes and password-reset links arrive at the printed Mailpit address.
+Press Ctrl+C to stop. The PostgreSQL role in `.env` needs permission to create databases. Accounts and records stay for the next run.
+Follow the [manual test checklist](docs/test-checklist.md).
 
 ### Start the existing fictional Task 3A website and Mailpit
 
@@ -202,4 +221,4 @@ The development launcher creates or upgrades only the named local `runemind_dev_
 
 The development administrator is separate from any canonical account. Check for conflicts and obtain explicit approval before provisioning a canonical administrator. Role changes revoke existing sessions.
 
-Equipment and build analysis are local previews using synthetic fixtures. Keep public Equipment disabled. See the [review](docs/integrated-milestone.md) and [database diagrams](docs/database-er.md). Use a fresh development database for setup. Upgrading an existing canonical database requires separate approval.
+Boss, equipment and recommendation pages run on test databases. Keep `EQUIPMENT_ENABLED` and `RESEARCH_CATALOG_ENABLED` off on a public server. See the [review](docs/integrated-milestone.md) and [database diagrams](docs/database-er.md). Use a fresh development database for setup. Upgrading an existing canonical database requires separate approval.
