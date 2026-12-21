@@ -15,8 +15,11 @@ These images record design intent. The file history determines when each referen
 | [Boss detail](09_RuneMind_Boss_Detail.png) | #56, #58 | Fight records, readiness and boss facts |
 | [Boss detail on mobile](10_RuneMind_Boss_Detail_Mobile.png) | #56, #58 | The same page on a phone |
 | [Build recommendations](11_RuneMind_Build_Recommendations.png) | #61, #62 | Level plan and equipment changes |
+| [Build insight](20_RuneMind_Build_Insight.jpg) | #89, #90, #91 | Strong and Weak Against, playstyle and grades |
+| [Guides](21_RuneMind_Guides.jpg) | #92 | How the rules work |
+| [Notices](22_RuneMind_Notices.jpg) | #93 | Open problems behind the bell |
 
-Designs 08 to 11 were drawn before their screens were coded. Their numbers are examples, not game data.
+Designs 08 to 11 and 20 to 22 were drawn before their screens were coded. Their numbers are examples, not game data.
 
 Earlier references include [login](login-design.png), [dashboard](dashboard-design.png) and [attributes](character-design.png). AI tools assisted design. The current application persists records in PostgreSQL.
 
