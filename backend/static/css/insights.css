@@ -46,3 +46,5 @@
 }
 /* On a small laptop the menu names need the room of their icons. */
 @media (min-width: 1241px) and (max-width: 1410px) { .site-header nav > a .icon { display: none; } }
+/* A long player name gives way before the menu gets wider than the window. */
+@media (min-width: 1241px) { .site-header nav, .account-menu { min-width: 0; } .site-header nav > :not(.account-menu) { flex: none; } }
