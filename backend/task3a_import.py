@@ -11,7 +11,7 @@ from .config import get_database_url
 from .import_equipment import ARMOR, HAND, read_catalog, write_catalog
 from .models.equipment import SLOT_CATEGORIES
 
-SCHEMA_REVISION = "0010_character_attributes"
+SCHEMA_REVISION = "0011_boss_encounters"
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 ASSIGNABLE = frozenset(category for categories in SLOT_CATEGORIES.values() for category in categories)
 # The generic catalog permits incomplete research entries. These are the
@@ -78,7 +78,7 @@ def verify_target(connection, target, *, task="3a"):
     if connection.exec_driver_sql("SELECT current_database()").scalar_one() != target:
         raise ValueError("Connected database differs from the requested Task 3A target.")
     if connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one() != SCHEMA_REVISION:
-        raise ValueError("The isolated task database must be migrated through 0010.")
+        raise ValueError(f"The isolated task database must be migrated to {SCHEMA_REVISION}.")
 
 
 def populate(engine, target, path, digest):
