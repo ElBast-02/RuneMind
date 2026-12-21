@@ -26,6 +26,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from .config import PROJECT_ROOT, get_database_url
 
 MAIN = "runemind"
+BACKUPS = "~/RuneMind-Backups"
 LOCAL = {"127.0.0.1", "localhost", "::1"}
 COLUMNS = """SELECT table_name, column_name, data_type, character_maximum_length, is_nullable, column_default
     FROM information_schema.columns WHERE table_schema = 'public' ORDER BY table_name, ordinal_position"""
@@ -36,6 +37,16 @@ INDEXES = "SELECT tablename, indexname, indexdef FROM pg_indexes WHERE schemanam
 
 def alembic_config():
     return Config(str(PROJECT_ROOT / "alembic.ini"))
+
+
+def newest_revision():
+    return ScriptDirectory.from_config(alembic_config()).get_current_head()
+
+
+def check_main(url):
+    if url.database != MAIN or url.host not in LOCAL or url.get_backend_name() != "postgresql":
+        raise ValueError("The settings must point to the local main database named runemind.")
+    return url
 
 
 def digest(rows):
@@ -131,7 +142,7 @@ def rehearse(url, backup):
 
 
 def upgrade_main(url, folder, apply=False):
-    head = ScriptDirectory.from_config(alembic_config()).get_current_head()
+    head = newest_revision()
     engine = create_engine(url, hide_parameters=True)
     try:
         with engine.connect() as connection:
@@ -170,14 +181,11 @@ def upgrade_main(url, folder, apply=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--apply", action="store_true", help="Upgrade the main database after the rehearsal")
-    parser.add_argument("--backups", default="~/RuneMind-Backups", help="Backup folder outside the project")
+    parser.add_argument("--backups", default=BACKUPS, help="Backup folder outside the project")
     parser.add_argument("--schema", type=Path, help="Write the new structure, without records, to this file")
     args = parser.parse_args()
-    url = get_database_url()
-    if url.database != MAIN or url.host not in LOCAL or url.get_backend_name() != "postgresql":
-        parser.error("The settings must point to the local main database named runemind.")
     try:
-        schema = upgrade_main(url, args.backups, args.apply)
+        schema = upgrade_main(check_main(get_database_url()), args.backups, args.apply)
     except ValueError as error:
         parser.error(str(error))
     except (SQLAlchemyError, subprocess.CalledProcessError, OSError) as error:

@@ -130,6 +130,13 @@ in your user folder, tests the upgrade on a restored copy, and changes nothing w
 python -m backend.upgrade_main
 ```
 
+The boss and item pages also need the private catalog. `--main` makes a backup and loads it. Then set
+`EQUIPMENT_ENABLED=1` and `RESEARCH_CATALOG_ENABLED=1` in `.env`. Keep both off on a public server.
+
+```cmd
+python -m backend.research_catalog "%USERPROFILE%\RuneMind-Research" --main
+```
+
 Then start RuneMind:
 
 ```cmd

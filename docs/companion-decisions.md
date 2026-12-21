@@ -58,6 +58,7 @@ The data files are private and are not in this repository.
 
 - Every page and form checks that the character, build or fight belongs to the signed-in player. Others get a 404 page.
 - Every form that changes data needs a CSRF token, and the server checks each value again.
+- `python -m backend.research_catalog FOLDER --main` is the only way to load private items into the main database. It needs the newest revision, makes a backup, and undoes the import if any record outside the catalog changes.
 - The start command accepts only a local database named `runemind_test_*` and refuses the configured main database.
 
 ## How it is tested
