@@ -6,6 +6,8 @@ from unittest.mock import patch
 
 from sqlalchemy.engine import make_url
 
+from backend.local_main import main_app
+from backend.local_test import local_app
 from backend.task3a_dev import HOST, choose_ports, development_app, verify_catalog
 
 
@@ -42,3 +44,28 @@ class Task3AStartupTests(unittest.TestCase):
         self.assertTrue(app.config["CATALOG_TEST_FIXTURES"])
         self.assertFalse(app.config["CREATE_TEST_SCHEMA"])
         self.assertEqual(app.test_client().get("/api/health").status_code, 200)
+
+    def test_the_test_website_uses_the_normal_app_with_private_data(self):
+        url = make_url("postgresql://localhost/runemind_test_app")
+        with patch.dict("os.environ", {"SECRET_KEY": "saved-key"}):
+            app = local_app(url, 5100, 1125)
+        self.assertEqual(app.config["SQLALCHEMY_DATABASE_URI"], url)
+        self.assertEqual(app.config["SECRET_KEY"], "saved-key")
+        self.assertTrue(app.config["RESEARCH_CATALOG_ENABLED"])
+        self.assertFalse(app.config.get("CATALOG_TEST_FIXTURES"))
+
+    def test_the_main_website_sends_mail_only_to_the_local_inbox(self):
+        url = make_url("postgresql+psycopg://localhost/runemind")
+        with patch.dict("os.environ", {"SECRET_KEY": "saved-key", "SMTP_HOST": "mail.example", "SMTP_PASSWORD": "x"}):
+            app = main_app(url, 5100, 1125)
+        self.assertEqual(app.config["SQLALCHEMY_DATABASE_URI"], url)
+        self.assertEqual((app.config["MAIL_MODE"], app.config["SMTP_SECURITY"]), ("smtp", "local"))
+        self.assertEqual((app.config["SMTP_HOST"], app.config["SMTP_PORT"]), (HOST, 1125))
+        self.assertIsNone(app.config["SMTP_PASSWORD"])
+        self.assertEqual(app.config["PUBLIC_BASE_URL"], "http://127.0.0.1:5100")
+        self.assertFalse(app.config["CREATE_TEST_SCHEMA"])
+
+    def test_the_main_website_refuses_every_other_database(self):
+        for address in ("postgresql://localhost/runemind_test_app", "postgresql://db.example/runemind"):
+            with self.subTest(address=address), self.assertRaises(ValueError):
+                main_app(make_url(address), 5100, 1125)

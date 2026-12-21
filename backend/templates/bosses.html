@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "ui.html" import title %}
+{% from "equipment-components.html" import catalog_sources, messages, context, picture %}
+{% from "boss-components.html" import status_badge, day, attempts, totals_panel, rail_nav %}
+{% block title %}Bosses{% endblock %}
+{% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/equipment.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bosses.css') }}">{% endblock %}
+{% block body_class %}realm-page character-realm equipment-realm{% endblock %}
+{% block content %}
+<main class="realm-layout equipment-layout" id="main">
+  <aside class="equipment-rail">{{ context(character) }}{{ rail_nav('bosses') }}</aside>
+  <div class="equipment-main">
+    <header class="equipment-heading">{{ title('bosses', 'Bosses') }}<p>Track every fight and see what to prepare for next.</p></header>
+    {{ messages() }}
+    {% if character and totals.bosses %}{{ totals_panel(totals) }}{% endif %}
+    {% if not character %}<p class="equipment-notice">Choose an active character to track their fights.</p>{% endif %}
+    <form class="equipment-filter boss-section" method="get">
+      <label>Search bosses or places <input type="search" name="q" maxlength="80" value="{{ search }}"></label>
+      <label>Status <select name="status"><option value="">All statuses</option>
+        {% for code, label in status_filters.items() %}<option value="{{ code }}"{% if status == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></label>
+      <button class="rm-button secondary-button" type="submit">Filter</button>
+    </form>
+    <ul class="boss-list">
+      {% for boss in bosses %}
+      {% set row = progress[boss.id] %}
+      <li class="boss-row">
+        {{ picture('boss', boss.name, class='boss-picture') }}
+        <div><h2><a href="{{ url_for('bosses.detail', boss_id=boss.id) }}">{{ boss.name }}</a></h2><p>{{ boss.stats.encounter.location if boss.stats.encounter else 'Location unavailable' }}</p></div>
+        {{ status_badge(row.status) }}
+        <p>{% if row.attempts %}{{ attempts(row.attempts) }} &middot; {% if row.first_win %}first win {{ day(row.first_win) }}{% else %}last fought {{ day(row.last_fought) }}{% endif %}{% else %}No fights recorded{% endif %}</p>
+        <a class="rm-button secondary-button" href="{{ url_for('bosses.detail', boss_id=boss.id) }}" aria-label="Open {{ boss.name }}">Open</a>
+      </li>
+      {% else %}
+      <li class="tile">{{ 'No bosses match these filters.' if totals.bosses else 'The boss list has not been imported yet.' }}</li>
+      {% endfor %}
+    </ul>
+    {{ catalog_sources(sources) }}
+  </div>
+</main>
+{% endblock %}

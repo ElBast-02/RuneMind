@@ -11,6 +11,24 @@ These images record design intent. The file history determines when each referen
 | [Overview](05_RuneMind_UI_Overview.png) | #13, #15 | Navigation and creation |
 | [Build](06_RuneMind_Crimson_Samurai_Build.png) | #26, #27 | Saved builds |
 | [Equipment](07_RuneMind_Equipment_Builds.png) | #30, #31 | Equipment slots and catalog |
+| [Boss list](08_RuneMind_Boss_List.png) | #56, #57 | Progress for each boss and totals |
+| [Boss detail](09_RuneMind_Boss_Detail.png) | #56, #58 | Fight records, readiness and boss facts |
+| [Boss detail on mobile](10_RuneMind_Boss_Detail_Mobile.png) | #56, #58 | The same page on a phone |
+| [Build recommendations](11_RuneMind_Build_Recommendations.png) | #61, #62 | Level plan and equipment changes |
+| [Home](12_RuneMind_Crimson_Home.jpg) | #77, #79 | Active character, builds, quick actions and boss progress |
+| [Character roster](13_RuneMind_Crimson_Character_Roster.jpg) | #80 | Portrait cards, attributes and equipment summary |
+| [Equipment](14_RuneMind_Crimson_Equipment.jpg) | #81 | One row for each saved build |
+| [Build page](15_RuneMind_Crimson_Build_Page.jpg) | #82 | Slots, build analysis and actions |
+| [Item Database](16_RuneMind_Crimson_Item_Database.jpg) | #83 | Shorter item cards |
+| [Bosses](17_RuneMind_Crimson_Bosses.jpg) | #84 | Compact boss rows and the boss page |
+| [Sign in](18_RuneMind_Crimson_Sign_In.jpg) | #78 | Centred panel over the full scene |
+| [Missing page](19_RuneMind_Crimson_Missing_Page.jpg) | #85 | Shown for a wrong or private address |
+| [About](20_RuneMind_Crimson_About.jpg) | #22 | What RuneMind is, in the owner's approved tone |
+| [Build insight](21_RuneMind_Build_Insight.jpg) | #89, #90, #91 | Strong and Weak Against, playstyle and grades |
+| [Guides](22_RuneMind_Guides.jpg) | #92 | How the rules work |
+| [Notices](23_RuneMind_Notices.jpg) | #93 | Open problems behind the bell |
+
+Designs 08 to 19 and 21 to 23 were drawn before their screens were coded. Images 12 to 19 were then replaced with pictures of the finished pages, and image 20 shows the finished About page. Their names and numbers are examples, not game data. Designs 12 to 15 and 18 follow references 01 to 07 and leave out ratings and guides, which designs 21 to 23 add, and spells. Each one shows the desktop and phone layout.
 
 Earlier references include [login](login-design.png), [dashboard](dashboard-design.png) and [attributes](character-design.png). AI tools assisted design. The current application persists records in PostgreSQL.
 

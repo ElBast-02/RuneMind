@@ -71,6 +71,15 @@ The versioned fixtures are hand-authored, deterministic fictional JSON. Equipmen
 
 The seven owner-supplied Crimson mockups and bundled design brief were verified against the original Windows-fixed archive during Task 5G and reviewed again at Task 5J. Existing local cinematic art and isolated crops from references 04 and 06 support the character portraits and generic slot imagery. Their original production prompts, model versions and exact generation dates were not retained. The mockups establish project design intent. They do not provide game statistics, item identities or third-party game-art reuse permissions. See [UI reconstruction](ui-reconstruction.md). The user supplied the design direction and independent ChatGPT review packages. Codex inspected, integrated, corrected and tested the implementation locally. Both tools may contribute text, code and original fictional values. Cite them as tools used with human supervision and reproducible verification. No AI-generated statement is itself an independently verified game-data observation. Exact model versions and historical session transcripts are unavailable in this register.
 
+## Item and boss pictures
+
+| Picture | Source | Terms | Where it is kept |
+|---|---|---|---|
+| Icons for item types, armor, talismans and bosses | game-icons.net, from the npm package `game-icons-transparent` 1.0.2 | CC BY 3.0, [authors credited](../backend/static/images/icons/CREDITS.md) | In this repository |
+| Real item and boss pictures | Elden Ring Fan API [11], downloaded by `backend/item_pictures.py` | Game art owned by the game's publisher or its licensors. The API grants no rights to it. | Only on the owner's computer, in `instance/item-pictures` |
+
+`backend/services/pictures.py` picks the picture. The Item Database, build page, recommendations and boss pages use the real picture when it is on the computer and the private catalog is on. Otherwise they use the icon. Real pictures must not be committed, published or shown in screenshots that are shared.
+
 ## Maintenance requirement
 
 For each new source, record bibliography key and date of actual acquisition, author/provider, original item identity, exact versioned URL or local acquisition method, commit or publication date, SHA-256 of raw bytes, game patch/platform/scope, file size and processed counts. For each normalized field retain raw locator and value in private storage, units, conversion/version, status, independently checked evidence and applicable permissions. Retain separate private and public approval decisions. Record evidence gaps and failed retrievals. Link feature changes and algorithms to original implementation or the specific external reference. Update this register and BibTeX together as part of each milestone; retain old revisions instead of overwriting history. The bibliography records software dependencies and AI assistance separately from dataset sources. Neither attribution nor a successful validation run is approval to activate or redistribute game data.
@@ -237,3 +246,23 @@ Evaluation source files (original RuneMind):
 - `minimum-viable.private.json` — SHA-256 `6460ca0d2840ee3e3eda03cb3be65c8bfa5eaaa2e5efa1c53484c3ddbc785305`; private values excluded from the review package.
 - `pilot-worksheet.private.json` — SHA-256 `b1daa5f7e7e810f81622d39202b229832a2f4cc17e25c3a99befc0504d1e31c3`; private values excluded from the review package.
 - `activation-matrix.private.json` — SHA-256 `de94e078dac88098a4301b9b6909951c075f413a73c693d679ef1c3c5f758e89`; private values excluded from the review package.
+
+## Private catalog for the test database
+
+`backend/research_catalog.py` joins four reviewed research files into one private catalog of 1,016 items
+and 59 base-game boss fights, revision `research-1.17.3-1`. It refuses a file whose SHA-256 differs from
+the pinned value. The files and their contents are not in this repository.
+
+| Facts | Source | Terms |
+|---|---|---|
+| Names, weight, requirements, base damage, scaling, guard, defenses | Owner's installed game files, 1.17.3 | Private use only |
+| Status buildup, upgrade limits, scaling grades, weapon types | Elden Ring Weapon Calculator, 1.17 | MIT for its code; game data belongs to FromSoftware |
+| Talisman effects | Elden Ring Fan API | No licence stated |
+| Boss health, defense, resistances, immunities | Elden Ring Infusion Calculator, taken from Fextralife | No licence stated |
+| Load limit for each Endurance level | Owner's game files | Checked against [Eldenpedia](https://eldenring.wiki.gg/wiki/Equipment_Load), CC BY-SA 4.0 |
+
+- Because two sources state no licence, the catalog has its own `research` label. It is hidden unless `RESEARCH_CATALOG_ENABLED=1`, and it must stay off on any public server.
+- All 368 weapons, shields and spell tools match between the game files and the weapon calculator by name and scaling. Base damage differs for some shields and crossbows. RuneMind shows the value from the newer game files with a note, or leaves it out when the worksheet had already marked it as disputed.
+- The load limits match Eldenpedia at every Endurance level that was compared: 8, 9, 10, 20, 25, 30, 40, 50, 60, 70, 80 and 99.
+- Boss facts come from one source family, so they are not cross-checked. The boss page links to the original page.
+- Five talismans change the load limit or Endurance. RuneMind reports the load of a build that wears one as unavailable instead of guessing.

@@ -1,0 +1,50 @@
+/* Playstyle, grades, notices and guides. */
+.insight-tags { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0 0; padding: 0; list-style: none; }
+.note-warn :is(.icon, h3) { color: var(--warn); }
+/* The equipment page shows three notes for each build. */
+@media (min-width: 1251px) {
+    .build-list .build-card { grid-template-columns: 9.5rem minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)) auto; gap: 1.1rem; }
+    .insight-wide { grid-column: span 2; }
+}
+/* The grades move under the overall letter when the panel is narrow. */
+.insight-grades { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; justify-content: center; margin-top: 1rem; }
+.insight-overall { text-align: center; }
+.insight-overall strong { display: block; color: var(--gold-bright); font-size: 3.6rem; line-height: 1.1; }
+.insight-grades dl { flex: 1 1 13rem; min-width: 0; margin: 0; }
+.insight-grades dl div { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: .75rem; align-items: center; }
+.insight-grades dd { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; margin: 0; }
+.insight-grades progress { width: 100%; min-width: 2rem; height: .5rem; accent-color: var(--gold); }
+.insight-grades b { min-width: 1.6rem; color: var(--gold-bright); }
+.insight-grades details { flex: 1 0 100%; }
+.guides-realm .character-heading { padding-bottom: 1.2rem; }
+.guide-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--gap); align-items: start; }
+.guide-layout section { margin-bottom: var(--gap); scroll-margin-top: 1rem; }
+.guide-index { position: sticky; top: 1rem; display: grid; gap: .5rem; }
+.guide-table { width: 100%; margin: .75rem 0; border-collapse: collapse; }
+.guide-table th, .guide-table td { padding: .4rem .5rem; border-bottom: 1px solid #4a2f1a; text-align: left; }
+.guide-table th { color: var(--gold); font-weight: 500; }
+@media (max-width: 760px) {
+    .guide-layout { grid-template-columns: minmax(0, 1fr); }
+    .guide-index { position: relative; top: 0; }
+}
+.notice-menu { position: relative; display: flex; }
+.notice-menu summary { display: flex; align-items: center; gap: .35rem; padding: 0 .5rem; color: var(--text); font-size: 1.13rem; list-style: none; }
+.notice-menu summary::-webkit-details-marker, .notice-word { display: none; }
+.notice-count { min-width: 1.25rem; margin-left: -.75rem; align-self: start; margin-top: 1.1rem; border-radius: 1rem; color: #fff; background: #b3201c; font-size: .8rem; line-height: 1.25rem; text-align: center; }
+.notice-list { position: absolute; z-index: 5; top: calc(100% + 1px); right: 0; width: 24rem; max-height: 70vh; overflow-y: auto; padding: 1rem; border: 1px solid var(--border); background: #100b0a; box-shadow: 0 10px 26px #000c; }
+.notice-list ul { margin: .5rem 0; padding: 0; list-style: none; }
+.notice-list li { padding: .5rem 0; border-bottom: 1px solid #4a2f1a; overflow-wrap: anywhere; }
+.notice-list a { white-space: nowrap; }
+/* In the phone menu, the notices open below their own row. */
+@media (max-width: 1240px) {
+    .notice-menu { display: block; }
+    .notice-menu[open] { grid-column: 1 / -1; }
+    .notice-menu summary { min-height: 44px; }
+    .notice-word { display: inline; }
+    .notice-count { align-self: center; margin: 0; }
+    .notice-list { position: static; width: auto; }
+}
+/* On a small laptop the menu names need the room of their icons. */
+@media (min-width: 1241px) and (max-width: 1410px) { .site-header nav > a .icon { display: none; } }
+/* A long player name gives way before the menu gets wider than the window. */
+@media (min-width: 1241px) { .site-header nav, .account-menu { min-width: 0; } .site-header nav > :not(.account-menu) { flex: none; } }

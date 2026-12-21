@@ -48,6 +48,10 @@ def configure_app(app, overrides=None):
         PUBLIC_BASE_URL=os.environ.get("PUBLIC_BASE_URL"),
         EQUIPMENT_ENABLED=os.environ.get("EQUIPMENT_ENABLED", "0") == "1",
         EQUIPMENT_PREVIEW_ENABLED=os.environ.get("EQUIPMENT_PREVIEW_ENABLED", "0") == "1",
+        # Shows private, unapproved game data. Keep it off on any public server.
+        RESEARCH_CATALOG_ENABLED=os.environ.get("RESEARCH_CATALOG_ENABLED", "0") == "1",
+        # Real game pictures are copyrighted. This folder is ignored by Git.
+        PICTURE_FOLDER=PROJECT_ROOT / "instance" / "item-pictures",
         CREATE_TEST_SCHEMA=True,
     )
     if overrides is not None:

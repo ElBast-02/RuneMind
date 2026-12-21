@@ -1,30 +1,31 @@
 {% extends "base.html" %}
+{% from "ui.html" import icon, title, card_title %}
 {% from "equipment-components.html" import csrf, messages, context %}
+{% from "build-insight-components.html" import matchup_columns, playstyle_tags %}
 {% block title %}Equipment{% endblock %}
+{% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/equipment.css') }}">{% endblock %}
 {% block body_class %}realm-page character-realm equipment-realm{% endblock %}
 {% block content %}
 <main class="realm-layout equipment-layout" id="main">
   <aside class="equipment-rail">
     {{ context(character) }}
-    <nav class="frame rail-nav" aria-label="Equipment navigation">
-      <a aria-current="page" href="{{ url_for('equipment.landing') }}">Builds</a>
-      <a href="{{ url_for('equipment.catalog') }}">Item Database</a>
-      {% if analysis_available %}<a href="{{ url_for('equipment.analysis') }}">Analysis preview</a>{% endif %}
+    <nav class="rail-nav" aria-label="Equipment navigation">
+      <a aria-current="page" href="{{ url_for('equipment.landing') }}">{{ icon('equipment') }}Builds</a>
+      <a href="{{ url_for('equipment.catalog') }}">{{ icon('items') }}Item Database</a>
+      {% if analysis_available %}<a href="{{ url_for('equipment.analysis') }}">{{ icon('analysis') }}Build Analysis</a>{% endif %}
     </nav>
   </aside>
   <div class="equipment-main">
-    <header class="equipment-heading"><h1>Equipment</h1><p>Manage builds and equipment for your active character.</p></header>
-    {{ messages() }}
-    {% if fixture %}<p class="frame equipment-notice">Synthetic test catalog. These items and numbers are not Elden Ring data.</p>{% endif %}
-    {% if character %}
     <div class="equipment-toolbar">
+      <header class="equipment-heading">{{ title('equipment', 'Equipment') }}<div class="gold-divider" aria-hidden="true"></div><p>Manage builds and equipment for your active character.</p></header>
+      {% if character %}
       <form class="equipment-filter" method="get">
         <label>Search builds <input name="q" maxlength="80" value="{{ search }}"></label>
         <label>Primary hand <select name="state"><option value="">All builds</option><option value="assigned"{% if state == 'assigned' %} selected{% endif %}>Assigned</option><option value="empty"{% if state == 'empty' %} selected{% endif %}>Empty</option></select></label>
         <button class="rm-button secondary-button" type="submit">Filter</button>
       </form>
       {% if count < limit %}
-      <details class="build-create"><summary id="create-build" class="rm-button">Create Build</summary>
+      <details class="build-create" id="create-build"><summary class="rm-button" data-open-build>{{ icon('add') }}Create Build</summary>
         <form class="frame content-panel" method="post" action="{{ url_for('equipment.create_build') }}">
           {{ csrf() }}<label for="build-name">Build name</label>
           <input id="build-name" name="name" maxlength="80" required>
@@ -33,30 +34,34 @@
         </form>
       </details>
       {% endif %}
+      {% endif %}
     </div>
+    {{ messages() }}
+    {% if fixture %}<p class="equipment-notice">Synthetic test catalog. These items and numbers are not Elden Ring data.</p>{% endif %}
+    {% if character %}
     <div class="build-list">
       {% for build, primary in builds %}
       <article class="frame build-card">
-        <div class="build-card-art scene-{{ build.position }}{% if character.starting_class == 'Samurai' %} samurai{% endif %}" aria-hidden="true"></div>
-        <div><h2><a href="{{ url_for('equipment.detail', build_id=build.id) }}">{{ build.name }}</a></h2><p>{{ build.focus or character.starting_class or 'Focus unspecified' }}{% if character.level is not none %} &middot; Level {{ character.level }}{% endif %}</p></div>
-        <div class="build-card-meta{% if build.id in findings %} has-findings{% endif %}">
-          <div><strong>Primary hand</strong><span>{{ primary or 'Empty' }}</span></div>
-          {% if build.id in findings %}
-          {% set notes = findings[build.id] %}
-          <div><strong class="finding-positive">Strength</strong><small>{{ notes.strengths|first if notes.strengths else 'No verified strength to report.' }}</small></div>
-          <div><strong class="finding-risk">Limitation</strong><small>{{ notes.limitations|first if notes.limitations else 'No limitation established by available data.' }}</small></div>
-          {% endif %}
+        <div class="build-card-art scene-{{ build.position }}" aria-hidden="true"></div>
+        <div class="build-card-name"><h2><a href="{{ url_for('equipment.detail', build_id=build.id) }}">{{ build.name }}</a></h2>
+          <p>{{ build.focus or 'No focus set' }}</p>
+          <span class="chip">{{ icon('equipment') }}{{ primary or 'No weapon in hand' }}</span>
+          {{ playstyle_tags(insights[build.id].style) }}</div>
+        {% if build.id in findings %}
+        {% set notes = findings[build.id] %}
+        <div class="build-card-note note-good">{{ card_title('strength', 'Strength') }}<p>{{ notes.strengths|first if notes.strengths else 'No verified strength to report.' }}</p></div>
+        {{ matchup_columns(insights[build.id].matchups) }}
+        {% endif %}
+        <div class="build-card-actions">
+          <a class="rm-button secondary-button icon-button" href="{{ url_for('equipment.detail', build_id=build.id) }}#edit-build" aria-label="Edit {{ build.name }}" title="Edit">{{ icon('edit') }}</a>
+          <a class="rm-button danger-button icon-button" href="{{ url_for('equipment.detail', build_id=build.id) }}#delete-build" aria-label="Delete {{ build.name }}" title="Delete">{{ icon('delete') }}</a>
         </div>
-        <a class="rm-button secondary-button" href="{{ url_for('equipment.detail', build_id=build.id) }}">Manage build</a>
       </article>
       {% else %}
       <p class="frame content-panel">{{ 'No builds match these filters.' if count else 'Create a build to start assigning equipment.' }}</p>
       {% endfor %}
-      {% if count < limit %}
-      <a class="frame build-card add-build-card" href="#create-build" data-open-build><span aria-hidden="true">+</span> Create a build</a>
-      {% endif %}
     </div>
-    <p class="equipment-count">{{ count }} / {{ limit }} builds{% if count == limit %} &middot; Limit reached{% endif %}</p>
+    <p class="equipment-count"><span>{{ count }} / {{ limit }} Builds{% if count == limit %} &middot; Limit reached{% endif %}</span></p>
     {% endif %}
     {% if not analysis_available %}<p class="equipment-note">Build analysis is coming soon.</p>{% endif %}
   </div>

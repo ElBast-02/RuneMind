@@ -1,6 +1,6 @@
 from dataclasses import replace
 
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_from_directory, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -14,6 +14,9 @@ from ..models.equipment import (
 from ..security import csrf_required
 from ..services.activity import record
 from ..services.combat import Scenario, compare_shortlist
+from ..services.build_advice import slot_advice, talisman_ideas
+from ..services.build_insight import grades, playstyle, strong_and_weak
+from ..services.level_plan import PLAN_LIMIT, plan_levels
 from ..services.recommendations import rank_replacements
 from ..services.equipment import SLOT_LABELS, analyzed_build, boss_comparison, requirements_for, upgrade_valid
 
@@ -26,13 +29,22 @@ def feature_access():
     preview = admin and current_app.config.get("EQUIPMENT_PREVIEW_ENABLED", False)
     published = current_app.config["EQUIPMENT_ENABLED"]
     return {"equipment_available": published or preview, "equipment_is_preview": preview and not published,
-            "analysis_available": admin and (published or preview)}
+            "analysis_available": published or preview}
 
 
 @bp.before_request
 def check_availability():
     if not feature_access()["equipment_available"]:
         abort(404)
+
+
+@bp.get("/pictures/<path:path>")
+@login_required
+def picture(path):
+    """Send a real game picture. They exist only on the owner's computer, next to the private catalog."""
+    if not current_app.config["RESEARCH_CATALOG_ENABLED"]:
+        abort(404)
+    return send_from_directory(current_app.config["PICTURE_FOLDER"], path)
 
 
 def active_character():
@@ -53,10 +65,23 @@ def owned_build(build_id, lock=False):
     return row
 
 
+def visible_kinds():
+    kinds = {"approved"}
+    if current_app.config.get("CATALOG_TEST_FIXTURES"):
+        kinds.add("fixture")
+    if current_app.config.get("RESEARCH_CATALOG_ENABLED"):
+        kinds.add("research")
+    return kinds
+
+
 def visible_source():
-    return CatalogSource.availability.in_(
-        ("approved", "fixture") if current_app.config.get("CATALOG_TEST_FIXTURES") else ("approved",)
-    )
+    return CatalogSource.availability.in_(visible_kinds())
+
+
+def visible_bosses():
+    return db.session.scalars(select(CatalogItem).join(CatalogSource).where(
+        CatalogItem.category == "boss", visible_source(),
+    ).order_by(CatalogItem.name, CatalogItem.id)).all()
 
 
 def visible_sources():
@@ -126,20 +151,24 @@ def landing():
             CatalogSource, CatalogSource.revision == CatalogItem.source_revision,
         ).where(Build.character_id == character.id).order_by(Build.position)).all()
     count = len(builds)
-    permitted = {"approved", "fixture"} if current_app.config.get("CATALOG_TEST_FIXTURES") else {"approved"}
+    permitted = visible_kinds()
     builds = [(build, primary if availability in permitted else "Unavailable" if primary else None)
               for build, primary, availability in builds
               if search.casefold() in f"{build.name} {build.focus or ''}".casefold() and
               (state not in {"assigned", "empty"} or (state == "assigned") == bool(primary))]
-    findings = {}
+    findings, insights = {}, {}
     if builds and feature_access()["analysis_available"]:
         grouped = {build.id: {} for build, _ in builds}
         for assignment, item in assigned_rows(grouped):
             grouped[assignment.build_id][assignment.slot] = item
         sources = visible_sources()
         findings = {identifier: analyzed_build(character, items, sources) for identifier, items in grouped.items()}
+        bosses = visible_bosses()
+        insights = {identifier: {"style": playstyle(character, items, sources, bosses),
+                                 "matchups": strong_and_weak(character, items, sources, bosses)}
+                    for identifier, items in grouped.items()}
     return render_template("equipment.html", character=character, builds=builds, count=count, limit=BUILD_LIMIT,
-                           search=search, state=state, findings=findings,
+                           search=search, state=state, findings=findings, insights=insights,
                            fixture=current_app.config.get("CATALOG_TEST_FIXTURES", False))
 
 
@@ -170,11 +199,44 @@ def detail(build_id):
     requirements = {slot: requirements_for(item, character) for slot, item in visible.items()}
     upgrade_issues = {slot for slot, item in visible.items() if not upgrade_valid(item, upgrades[slot])}
     assessment = analyzed_build(character, assigned, sources)
+    bosses = visible_bosses()
     return render_template("build.html", build=build, character=character, siblings=siblings,
                            assigned=visible, unavailable=set(assigned) - visible.keys(), upgrades=upgrades,
                            requirements=requirements, upgrade_issues=upgrade_issues, load=assessment["load"],
                            fixture=any(source.availability == "fixture" for source in sources.values()),
-                           slot_groups=SLOTS, limit=BUILD_LIMIT, assessment=assessment)
+                           slot_groups=SLOTS, limit=BUILD_LIMIT, assessment=assessment, sources=sources.values(),
+                           style=playstyle(character, assigned, sources, bosses),
+                           matchups=strong_and_weak(character, assigned, sources, bosses),
+                           grades=grades(character, assigned, upgrades, sources, bosses))
+
+
+@bp.get("/builds/<int:build_id>/recommendations")
+@login_required
+def recommendations(build_id):
+    build, character = owned_build(build_id)
+    levels = request.args.get("levels", 10, type=lambda value: int(value) if value.isascii() and value.isdecimal() else 0)
+    if not 1 <= levels <= PLAN_LIMIT:
+        abort(404)
+    bosses = visible_bosses()
+    chosen = request.args.get("boss", "")
+    boss = next((row for row in bosses if str(row.id) == chosen), None)
+    if chosen and boss is None:
+        abort(404)
+    sources = visible_sources()
+    rows = assigned_rows([build.id])
+    assigned = {assignment.slot: item for assignment, item in rows}
+    upgrades = {assignment.slot: assignment.upgrade_level for assignment, _ in rows}
+    items = db.session.scalars(select(CatalogItem).where(
+        CatalogItem.category.in_({category for group in SLOT_CATEGORIES.values() for category in group}),
+        CatalogItem.source_revision.in_(sources),
+    )).all()
+    siblings = db.session.scalars(select(Build).where(Build.character_id == character.id).order_by(Build.position)).all()
+    return render_template("build-recommendations.html", build=build, character=character, siblings=siblings,
+                           limit=BUILD_LIMIT, bosses=bosses, boss=boss, levels=levels, plan_limit=PLAN_LIMIT, sources=sources.values(),
+                           plan=plan_levels(character, assigned, sources, levels, boss=boss, focus=build.focus),
+                           advice=slot_advice(character, assigned, sources, items, levels=upgrades, boss=boss, focus=build.focus),
+                           ideas=talisman_ideas(character, assigned, sources, [row for row in items if row.category == "talisman"]),
+                           advice_ready=bool(items))
 
 
 @bp.get("/analysis")
@@ -224,7 +286,7 @@ def analysis():
                          per_page=24, error_out=False)
     comparison = (boss_comparison(character, assigned, boss, sources, alternatives, levels=levels, focus=build.focus)
                   if build is not None and boss else None)
-    return render_template("gameplay-analysis.html", build=build, character=character, builds=builds,
+    return render_template("gameplay-analysis.html", limit=BUILD_LIMIT, build=build, character=character, builds=builds,
                            assessment=assessment, boss=boss, bosses=bosses, comparison=comparison,
                            search=search, slot_labels=SLOT_LABELS,
                            fixture=any(source.availability == "fixture" for source in sources.values()))

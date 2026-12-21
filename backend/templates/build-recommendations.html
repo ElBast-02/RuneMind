@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "equipment-components.html" import build_rail, build_tabs, catalog_sources, item_stats, messages %}
+{% from "recommendation-components.html" import option_heading, option_list, score_breakdown, score_note %}
+{% block title %}Recommendations for {{ build.name }}{% endblock %}
+{% macro build_address(id) %}{{ url_for('equipment.recommendations', build_id=id) }}{% endmacro %}
+{% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/equipment.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bosses.css') }}">{% endblock %}
+{% block body_class %}realm-page character-realm equipment-realm{% endblock %}
+{% block content %}
+<main class="realm-layout equipment-layout" id="main">
+  {{ build_rail(character, siblings, build, build_address, limit) }}
+  <div class="equipment-main">
+    <header class="equipment-heading"><h1 class="engraved">Build Recommendations</h1><p>{{ build.name }} &middot; {{ character.name }}. Nothing here changes your character or build.</p></header>
+    {{ build_tabs(build, 'recommendations') }}
+    {{ messages() }}
+    <form class="tile equipment-filter boss-section" method="get">
+      <label>Prepare for <select name="boss"><option value="">Any fight</option>
+        {% for option in bosses %}<option value="{{ option.id }}"{% if boss and option.id == boss.id %} selected{% endif %}>{{ option.name }}{% if option.stats.encounter %} ({{ option.stats.encounter.location }}){% endif %}</option>{% endfor %}
+      </select></label>
+      <label>Levels to plan <input name="levels" type="number" min="1" max="{{ plan_limit }}" value="{{ levels }}" required></label>
+      <button class="rm-button" type="submit">Update</button>
+    </form>
+    <section class="frame content-panel boss-section"><h2>Next {{ plan.points }} {{ 'level' if plan.points == 1 else 'levels' }}</h2>
+      {% if plan.steps %}
+      <ol class="score-parts">
+        {% for step in plan.steps %}
+        <li><div class="score-line"><span>{{ step.attribute }} {{ step.before }} &rarr; {{ step.after }}</span><strong>+{{ step.after - step.before }}</strong></div><p>{{ step.reason }}</p></li>
+        {% endfor %}
+      </ol>
+      <p>This takes {{ character.name }} to level {{ plan.level }}.</p>
+      {% else %}<p>Every attribute is already at its highest value.</p>{% endif %}
+      {% for note in plan.notes %}<p class="data-note">{{ note }}</p>{% endfor %}
+    </section>
+    <section class="frame content-panel boss-section"><h2>Equipment changes{% if boss %} for {{ boss.name }}{% endif %}</h2>
+      {{ score_note() }}
+      <p>Armor is compared by its average defense. Heavy builds see the best defense among lighter pieces.</p>
+      {% if boss %}<p>Weapon advice uses this boss's resistances and immunities. Armor advice stays general, because the catalog does not record which damage a boss deals.</p>{% endif %}
+      {% for entry in advice %}
+      <details class="recommendation-group" id="advice-{{ entry.slot }}"{% if loop.first %} open{% endif %}>
+        <summary><strong>{{ entry.label }} &middot; {{ entry.item.name if entry.item else 'Empty' }}</strong> <span>Best option: {{ entry.options[0].name }}</span></summary>
+        {% if entry.item %}{{ option_list(entry.options, entry.item.name, build, entry.slot, boss) }}
+        {% else %}
+        <ol class="recommendation-list">{% for option in entry.options %}
+          <li class="recommendation-option">{{ option_heading(option) }}
+            <p>Your character can use it. Load with it: {{ option.projected_load }}.</p>
+            {{ item_stats(option) }}{{ score_breakdown(option) }}
+            <a class="rm-button secondary-button" href="{{ url_for('equipment.catalog', build=build.id, slot=entry.slot, q=option.name) }}" aria-label="Open {{ option.name }} in the catalog">Open in catalog</a></li>
+        {% endfor %}</ol>
+        {% endif %}
+      </details>
+      {% else %}
+      <p>{% if advice_ready %}No compatible item scores better than what this build already has.{% else %}The item catalog is not available, so there is nothing to compare.{% endif %}</p>
+      {% endfor %}
+    </section>
+    {% if ideas %}
+    <section class="frame content-panel boss-section"><h2>Talisman ideas</h2>
+      <p>These match a need of this build. RuneMind does not score how strong an effect is.</p>
+      <ul class="score-parts">{% for idea in ideas %}
+        <li><div class="score-line"><strong>{{ idea.item.name }}</strong><a href="{{ url_for('equipment.catalog', q=idea.item.name, category='talisman') }}">Open in catalog</a></div><p>{{ idea.item.stats.effect }}. {{ idea.reason }}</p></li>
+      {% endfor %}</ul>
+    </section>
+    {% endif %}
+    {{ catalog_sources(sources) }}
+  </div>
+</main>
+{% endblock %}

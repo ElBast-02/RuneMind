@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "equipment-components.html" import catalog_sources, csrf, messages, context, item_stats, picture %}
+{% from "boss-components.html" import status_badge, day, attempts, rail_nav, readiness, record_fields %}
+{% block title %}{{ boss.name }}{% endblock %}
+{% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/equipment.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bosses.css') }}">{% endblock %}
+{% block body_class %}realm-page character-realm equipment-realm{% endblock %}
+{% block content %}
+<main class="realm-layout equipment-layout" id="main">
+  <aside class="equipment-rail">{{ context(character) }}{{ rail_nav() }}</aside>
+  <div class="equipment-main">
+    <header class="equipment-heading boss-heading">{{ picture('boss', boss.name, class='boss-picture') }}
+      <h1><span class="engraved">{{ boss.name }}</span></h1>
+      <p>{{ boss.stats.encounter.location if boss.stats.encounter else 'Location unavailable' }}{% if character %} &middot; {{ status_badge(progress.status) }}{% endif %}</p>
+    </header>
+    {{ messages() }}
+    <div class="boss-columns">
+      <div>
+        {% if character %}{{ readiness(boss, character, builds, assessments) }}{% endif %}
+        <section class="frame content-panel boss-section"><h2>Boss facts</h2>
+          {{ item_stats(boss) }}
+          {% if builds %}<p><a href="{{ url_for('equipment.recommendations', build_id=builds[0].id, boss=boss.id) }}">See build changes for this boss</a></p>{% endif %}
+          {% if boss.stats.stat_evidence %}<p><a href="{{ boss.stats.stat_evidence }}">Where these facts come from</a></p>{% endif %}
+        </section>
+      </div>
+      <div>
+        {% if character %}
+        <section class="frame content-panel boss-section"><h2>Record a fight</h2>
+          <form method="post" action="{{ url_for('bosses.add_record', boss_id=boss.id) }}">
+            {{ csrf() }}<input type="hidden" name="character_id" value="{{ character.id }}">
+            {{ record_fields('new', today, attempt_limit, note_limit) }}
+            <button class="rm-button" type="submit">Save record</button>
+          </form>
+        </section>
+        <section class="frame content-panel boss-section" id="records"><h2>{{ character.name }}&rsquo;s records</h2>
+          {% if records %}
+          <p>{{ attempts(progress.attempts) }} in total{% if progress.first_win %} &middot; first win {{ day(progress.first_win) }}{% endif %}</p>
+          <ul class="record-list">
+            {% for record in records %}
+            <li>
+              <div class="score-line"><span>{{ day(record.fought_on) }} &middot; {{ attempts(record.attempts) }}</span><strong>{{ 'Defeated' if record.defeated else 'Not defeated' }}</strong></div>
+              {% if record.note %}<p>{{ record.note }}</p>{% endif %}
+              <details><summary>Edit or delete</summary>
+                <form method="post" action="{{ url_for('bosses.change_record', encounter_id=record.id) }}">
+                  {{ csrf() }}{{ record_fields('record-%d' % record.id, today, attempt_limit, note_limit, record) }}
+                  <button class="rm-button secondary-button" name="action" value="edit">Save changes</button>
+                </form>
+                <form method="post" action="{{ url_for('bosses.change_record', encounter_id=record.id) }}">
+                  {{ csrf() }}<label class="check-label"><input type="checkbox" name="confirm" value="yes" required> Permanently delete this record</label>
+                  <button class="rm-button danger-button" name="action" value="delete">Delete record</button>
+                </form>
+              </details>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}<p>No fights recorded for this character.</p>{% endif %}
+        </section>
+        {% else %}
+        <p class="frame content-panel">Choose an active character to record fights.</p>
+        {% endif %}
+      </div>
+    </div>
+    {{ catalog_sources(sources) }}
+  </div>
+</main>
+{% endblock %}

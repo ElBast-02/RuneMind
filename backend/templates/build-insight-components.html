@@ -1,0 +1,41 @@
+{# What RuneMind works out about a saved build. The rules are in services/build_insight.py. #}
+{% from "ui.html" import card_title %}
+{% from "equipment-components.html" import findings %}
+{% macro matchup_columns(insight) %}
+{% if insight.missing %}
+<div class="build-card-note note-warn insight-wide">{{ card_title('target', 'Strong and Weak Against') }}<p>{{ insight.missing }}</p></div>
+{% else %}
+<div class="build-card-note note-warn">{{ card_title('target', 'Strong Against') }}<p>{{ insight.strong.summary }}</p></div>
+<div class="build-card-note note-bad">{{ card_title('limitation', 'Weak Against') }}<p>{{ insight.weak.summary }}</p></div>
+{% endif %}
+{% endmacro %}
+
+{% macro matchup_boxes(insight) %}
+{% if insight.missing %}
+{{ findings('Strong and Weak Against', 'target', 'warn', [], insight.missing) }}
+{% else %}
+{{ findings('Strong Against', 'target', 'warn', [insight.strong.summary] + insight.strong.facts) }}
+{{ findings('Weak Against', 'limitation', 'bad', [insight.weak.summary] + insight.weak.facts) }}
+{% endif %}
+{% endmacro %}
+
+{% macro playstyle_tags(style) %}
+{% if style.tags %}<ul class="insight-tags" aria-label="Playstyle">{% for tag in style.tags %}<li class="chip">{{ tag }}</li>{% endfor %}</ul>{% endif %}
+{% endmacro %}
+
+{% macro grade_panel(grades) %}
+<section class="frame content-panel insight-grades" aria-label="Build grades">
+  <div class="insight-overall"><span>Overall Rating</span><strong>{{ grades.overall.letter or '&ndash;'|safe }}</strong>
+    {% if not grades.overall.letter %}<small>{{ grades.overall.reason }}</small>{% endif %}</div>
+  {% if grades.rows %}
+  <dl>{% for row in grades.rows %}
+    <div><dt>{{ row.name }}</dt>
+      <dd>{% if row.letter %}<progress max="100" value="{{ row.score }}" aria-hidden="true"></progress><b>{{ row.letter }}</b>{% else %}No grade{% endif %}</dd></div>
+  {% endfor %}</dl>
+  <details><summary>Why these grades?</summary>
+    <ul>{% for row in grades.rows %}<li><strong>{{ row.name }}{% if row.score is not none %} {{ row.score }} / 100{% endif %}.</strong> {{ row.reason }}</li>{% endfor %}</ul>
+    <a href="{{ url_for('pages.guides') }}#grades">How grades work</a>
+  </details>
+  {% endif %}
+</section>
+{% endmacro %}

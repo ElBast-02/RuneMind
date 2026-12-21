@@ -117,27 +117,57 @@ def mailpit_service(binary, web, smtp):
                 process.wait(timeout=5)
 
 
-def development_app(url, app_port, smtp_port):
-    task = task_for_target(url.database)
-    check_address(url, url.database, task=task)
-    return create_app({
-        "SQLALCHEMY_DATABASE_URI": url,
-        "SECRET_KEY": secrets.token_hex(32),
-        "CREATE_TEST_SCHEMA": False,
-        "SESSION_COOKIE_NAME": f"runemind_task{task}_session",
-        "SESSION_COOKIE_SECURE": False,
-        "EQUIPMENT_ENABLED": True,
-        "EQUIPMENT_PREVIEW_ENABLED": False,
-        "CATALOG_TEST_FIXTURES": True,
+def local_mail(app_port, smtp_port):
+    """Send every message to the inbox on this computer, and point its links at this website."""
+    return {
         "MAIL_MODE": "smtp",
         "SMTP_HOST": HOST,
         "SMTP_PORT": smtp_port,
         "SMTP_SECURITY": "local",
-        "SMTP_FROM": "task3a@example.invalid",
+        "SMTP_FROM": "runemind@example.invalid",
         "SMTP_USERNAME": None,
         "SMTP_PASSWORD": None,
         "PUBLIC_BASE_URL": f"http://{HOST}:{app_port}",
+        "SESSION_COOKIE_SECURE": False,
+    }
+
+
+def local_settings(url, app_port, smtp_port):
+    """Settings for a test website that runs only on this computer."""
+    return local_mail(app_port, smtp_port) | {
+        "SQLALCHEMY_DATABASE_URI": url,
+        "CREATE_TEST_SCHEMA": False,
+        "EQUIPMENT_ENABLED": True,
+        "EQUIPMENT_PREVIEW_ENABLED": False,
+    }
+
+
+def development_app(url, app_port, smtp_port):
+    task = task_for_target(url.database)
+    check_address(url, url.database, task=task)
+    return create_app(local_settings(url, app_port, smtp_port) | {
+        "SECRET_KEY": secrets.token_hex(32),
+        "SESSION_COOKIE_NAME": f"runemind_task{task}_session",
+        "CATALOG_TEST_FIXTURES": True,
     })
+
+
+def serve(make_app, url, binary, label):
+    """Run the website and its own local inbox until Ctrl+C."""
+    app_port, mail_web, smtp = choose_ports()
+    for original, selected in zip(PREFERRED_PORTS, (app_port, mail_web, smtp)):
+        if original != selected:
+            print(f"Port {original} unavailable; using {selected}. Existing services were left running.", flush=True)
+    app = make_app(url, app_port, smtp)
+    with make_server(HOST, app_port, app, threaded=True) as server, mailpit_service(binary, mail_web, smtp):
+        print(f"Database: {url.database} ({label})", flush=True)
+        print(f"RuneMind: http://{HOST}:{app_port}", flush=True)
+        print(f"Mailpit: http://{HOST}:{mail_web} | SMTP: {HOST}:{smtp}", flush=True)
+        print("Press Ctrl+C to stop this RuneMind instance and its dedicated Mailpit.", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
 
 
 def main():
@@ -151,20 +181,7 @@ def main():
         binary = find_mailpit(args.mailpit)
     except (ValueError, OSError) as error:
         parser.error(str(error))
-    app_port, mail_web, smtp = choose_ports()
-    for original, selected in zip(PREFERRED_PORTS, (app_port, mail_web, smtp)):
-        if original != selected:
-            print(f"Port {original} unavailable; using {selected}. Existing services were left running.", flush=True)
-    app = development_app(url, app_port, smtp)
-    with make_server(HOST, app_port, app, threaded=True) as server, mailpit_service(binary, mail_web, smtp):
-        print(f"Database: {args.database} (fictional pilot)", flush=True)
-        print(f"RuneMind: http://{HOST}:{app_port}", flush=True)
-        print(f"Mailpit: http://{HOST}:{mail_web} | SMTP: {HOST}:{smtp}", flush=True)
-        print("Press Ctrl+C to stop this RuneMind instance and its dedicated Mailpit.", flush=True)
-        try:
-            server.serve_forever()
-        except KeyboardInterrupt:
-            pass
+    serve(development_app, url, binary, "fictional pilot")
 
 
 if __name__ == "__main__":

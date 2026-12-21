@@ -1,0 +1,76 @@
+{% from "ui.html" import icon %}
+{% from "equipment-components.html" import csrf %}
+{% macro status_badge(label, kind=none) %}<span class="status-badge {{ kind or label|lower|replace(' ', '-') }}">{{ label }}</span>{% endmacro %}
+{% macro day(value) %}<time datetime="{{ value.isoformat() }}">{{ value.day }} {{ value.strftime('%b %Y') }}</time>{% endmacro %}
+{% macro attempts(count) %}{{ count }} {{ 'attempt' if count == 1 else 'attempts' }}{% endmacro %}
+
+{% macro totals_panel(totals) %}
+<div class="progress-totals">
+  {% for label in ('Defeated', 'In Progress', 'Not Attempted') %}
+  <div class="progress-total"><strong>{{ totals[label] }}</strong><span>{{ label }}</span></div>
+  {% endfor %}
+  <div class="progress-total"><strong>{{ totals.attempts }}</strong><span>Total attempts</span></div>
+</div>
+{% endmacro %}
+
+{% macro rail_nav(current=none) %}
+<nav class="rail-nav" aria-label="Boss navigation">
+  <a href="{{ url_for('bosses.landing') }}"{% if current == 'bosses' %} aria-current="page"{% endif %}>{{ icon('bosses') }}All bosses</a>
+  <a href="{{ url_for('equipment.landing') }}">{{ icon('equipment') }}Builds</a>
+  <a href="{{ url_for('equipment.catalog') }}">{{ icon('items') }}Item Database</a>
+</nav>
+{% endmacro %}
+
+{% macro record_fields(prefix, today, attempt_limit, note_limit, record=none) %}
+<label for="{{ prefix }}-attempts">Attempts</label>
+<input id="{{ prefix }}-attempts" name="attempts" type="number" min="1" max="{{ attempt_limit }}" value="{{ record.attempts if record else 1 }}" required>
+<label for="{{ prefix }}-date">Date</label>
+<input id="{{ prefix }}-date" name="fought_on" type="date" min="2022-02-25" value="{{ record.fought_on if record else today }}" required>
+<label for="{{ prefix }}-result">Result</label>
+<select id="{{ prefix }}-result" name="result">
+  <option value="not_defeated">Not defeated yet</option>
+  <option value="defeated"{% if record and record.defeated %} selected{% endif %}>Defeated the boss</option>
+</select>
+<label for="{{ prefix }}-note">Note (optional)</label>
+<textarea id="{{ prefix }}-note" name="note" maxlength="{{ note_limit }}">{{ record.note or '' if record else '' }}</textarea>
+{% endmacro %}
+
+
+{% macro rating_badge(rating) %}{{ status_badge(rating, {'Well Prepared': 'well', 'Reasonably Prepared': 'reasonable'}.get(rating, 'underprepared')) }}{% endmacro %}
+
+{% macro score_parts(parts) %}
+<ul class="score-parts">
+  {% for row in parts %}
+  <li><div class="score-line"><span>{{ row.name }}</span><strong>{% if row.points is none %}No data{% else %}{{ row.points }} / {{ row.maximum }}{% endif %}</strong></div><p>{{ row.reason }}</p></li>
+  {% endfor %}
+</ul>
+{% if parts|selectattr('points', 'none')|list %}<p>Parts without data are left out of the score.</p>{% endif %}
+{% endmacro %}
+
+{% macro readiness(boss, character, builds, assessments) %}
+<section class="frame content-panel boss-section" id="readiness"><h2>Readiness</h2>
+  {% if builds %}
+  <form class="equipment-filter" method="post" action="{{ url_for('bosses.rate_readiness', boss_id=boss.id) }}">
+    {{ csrf() }}<label>Saved build <select name="build_id">{% for build in builds %}<option value="{{ build.id }}"{% if assessments and assessments[0].build_id == build.id %} selected{% endif %}>{{ build.name }}</option>{% endfor %}</select></label>
+    <button class="rm-button" type="submit">Rate my readiness</button>
+  </form>
+  {% else %}<p>Save a build for {{ character.name }} to rate readiness. <a href="{{ url_for('equipment.landing') }}">Go to Builds</a></p>{% endif %}
+  {% if assessments %}
+  {% set latest = assessments[0] %}
+  <div class="readiness-result"><span class="score">{{ latest.score }} / 100</span>{{ rating_badge(latest.rating) }}</div>
+  <p>{{ latest.build_name }}{% if latest.character_level is not none %} &middot; Level {{ latest.character_level }}{% endif %} &middot; {{ day(latest.created_at) }}</p>
+  {{ score_parts(latest.parts) }}
+  <p class="equipment-note">This is RuneMind's guideline, not a prediction that you will win. Method {{ latest.method }}.</p>
+  {% endif %}
+</section>
+{% if assessments|length > 1 %}
+<section class="frame content-panel boss-section"><h2>Past ratings</h2>
+  <ul class="record-list">
+    {% for past in assessments[1:] %}
+    <li><div class="score-line"><span>{{ day(past.created_at) }} &middot; {{ past.build_name }}{% if past.character_level is not none %} &middot; Level {{ past.character_level }}{% endif %}</span>{{ rating_badge(past.rating) }}</div>
+      <details><summary>{{ past.score }} / 100, see why</summary>{{ score_parts(past.parts) }}</details></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endmacro %}

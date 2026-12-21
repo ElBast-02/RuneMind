@@ -17,6 +17,10 @@ EVENT_LABELS = {
     "build_create": "Build created",
     "build_update": "Build updated",
     "build_delete": "Build deleted",
+    "boss_record_create": "Boss fight recorded",
+    "boss_record_edit": "Boss fight record updated",
+    "boss_record_delete": "Boss fight record deleted",
+    "boss_readiness": "Boss readiness rated",
     "admin_revoke": "Administrator role revoked through management CLI",
     "admin_promote": "Administrator role granted through management CLI",
 }

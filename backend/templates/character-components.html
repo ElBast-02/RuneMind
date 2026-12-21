@@ -1,3 +1,4 @@
+{% from "ui.html" import icon %}
 {% macro profile_fields(classes, max_level, character=none, optional=false) %}
 <label for="starting-class">Starting class</label>
 <select id="starting-class" name="starting_class"{% if not optional %} required{% endif %}>
@@ -12,8 +13,8 @@
 {% endmacro %}
 
 {% macro art(character) -%}
-{{ {'Samurai':'art-samurai','Astrologer':'art-mage','Prisoner':'art-mage',
-    'Prophet':'art-faith','Confessor':'art-faith','Vagabond':'art-knight','Hero':'art-knight',
+{{ {'Samurai':'art-samurai','Astrologer':'art-faith','Prisoner':'art-faith',
+    'Prophet':'art-faith','Confessor':'art-faith','Vagabond':'art-gold-knight','Hero':'art-knight',
     'Warrior':'art-knight','Bandit':'art-faith','Wretch':'art-neutral'}.get(character.starting_class,'art-neutral') }}
 {%- endmacro %}
 
@@ -25,7 +26,7 @@
 {% endmacro %}
 
 {% macro card(character, selected, active, labels) %}
-<a class="frame character-card {{ art(character) }}" href="{{ url_for('pages.characters_page', selected=character.id) }}#character-detail"
+<a class="tile character-card {{ art(character) }}" href="{{ url_for('pages.characters_page', selected=character.id) }}#character-detail"
    data-character="{{ character.id }}" {% if character == selected %}aria-current="true"{% endif %}>
   <span class="card-indicators">
     <span class="state-tag" data-active-badge="{{ character.id }}"{% if character != active %} hidden{% endif %}>Active</span>

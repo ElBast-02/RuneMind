@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-from flask import Flask, jsonify, redirect, request, session, url_for
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
 # Support direct script execution from a source checkout.
 if __name__ == "__main__" and not __package__:
@@ -12,9 +12,10 @@ from .config import PROJECT_ROOT, configure_app
 from .extensions import db, login_manager
 from .management import register_commands
 from .models import User
-from .routes import account, auth, characters, equipment, pages
+from .routes import account, auth, bosses, characters, equipment, pages
 from .security import csrf_token, wants_html
 from .services import login_sessions
+from .services.pictures import picture_url
 
 
 @login_manager.user_loader
@@ -51,8 +52,17 @@ def create_app(config=None):
     register_commands(app)
     app.register_blueprint(characters.bp)
     app.register_blueprint(equipment.bp)
+    app.register_blueprint(bosses.bp)
     app.register_blueprint(pages.bp)
     app.jinja_env.globals["csrf_token"] = csrf_token
+    app.jinja_env.globals["picture_url"] = picture_url
+
+    @app.errorhandler(404)
+    def missing(error):
+        # The same answer for a wrong address and a private one, so it does not reveal what exists.
+        if request.path.startswith("/api/") or not wants_html():
+            return jsonify(error="Not found."), 404
+        return render_template("missing.html"), 404
 
     @app.after_request
     def secure_response(response):

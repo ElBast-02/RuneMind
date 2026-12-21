@@ -146,6 +146,7 @@ class Task3ABrowserTests(unittest.TestCase):
             owner.locator("#right_1").get_by_role("link").click()
             if self.task in {"3b", "4"}:
                 glass = owner.locator(".catalog-item").filter(has_text="Fictional Glass Blade")
+                glass.get_by_text("All facts and source", exact=True).click()
                 expect(glass.get_by_text("Acquisition", exact=True)).to_be_visible()
                 expect(glass.locator("dl > div").filter(has_text="Acquisition")).to_contain_text("Unavailable")
             owner.get_by_role("searchbox", name="Search items").fill("Copper")
@@ -156,7 +157,7 @@ class Task3ABrowserTests(unittest.TestCase):
             if self.task in {"3b", "4"}:
                 expect(owner.locator(".catalog-item")).to_contain_text("Fictional Workshop")
                 expect(owner.locator(".catalog-item")).to_contain_text("Synthetic test reward")
-                expect(owner.locator(".catalog-item")).to_contain_text("Dexterity 0")
+                expect(owner.locator(".catalog-item")).not_to_contain_text("Dexterity 0")
             item_id = owner.locator(".catalog-item input[name=item_id]").input_value()
             owner.get_by_role("button", name="Equip Fictional Copper Blade", exact=True).click()
             slot = owner.locator("#right_1")
@@ -172,7 +173,7 @@ class Task3ABrowserTests(unittest.TestCase):
                     with self.subTest(width=width, expanded=expanded):
                         if (details.get_attribute("open") is not None) != expanded:
                             details.locator("summary").click()
-                        heading = owner.locator(".build-analysis h2")
+                        heading = owner.locator(".build-analysis h3").first
                         expect(heading).to_have_text("Equipment load")
                         expect(heading).to_have_css("overflow-wrap", "normal")
                         expect(owner.locator(".load-band")).to_be_visible()
@@ -181,7 +182,7 @@ class Task3ABrowserTests(unittest.TestCase):
                         self.assertTrue(heading.evaluate("""element => {
                             const range = document.createRange();
                             const panel = element.closest('.build-analysis').getBoundingClientRect();
-                            const text = element.firstChild;
+                            const text = element.lastChild;
                             range.setStart(text, 0);
                             range.setEnd(text, 'Equipment'.length);
                             const boxes = [...range.getClientRects()];
@@ -191,7 +192,7 @@ class Task3ABrowserTests(unittest.TestCase):
                         self.assertTrue(owner.evaluate("""() => {
                             const panel = document.querySelector('.build-analysis');
                             const bounds = panel.getBoundingClientRect();
-                            const contents = [...panel.querySelectorAll('h2, p, a')];
+                            const contents = [...panel.querySelectorAll('h2, h3, p, a')];
                             // The decorative frame has intentional 2px corner
                             // overhangs. Check actual text and viewport instead.
                             return document.documentElement.scrollWidth <= innerWidth &&
@@ -254,21 +255,23 @@ class Task3ABrowserTests(unittest.TestCase):
                 owner.locator("#analysis-boss").select_option(label="Fictional Quarry Sentinel (Quarry Gate, New Game)")
                 owner.get_by_role("button", name="Compare build").click()
                 expect(owner.get_by_text("Fictional Quarry Gate", exact=True)).to_be_visible()
-                expect(owner.get_by_text("Health", exact=True)).to_be_visible()
-                expect(owner.get_by_text("1000", exact=True)).to_be_visible()
-                self.assertEqual(other.request.get(root + "/equipment/analysis").status, 404)
+                expect(owner.get_by_text("Health (journey 1)", exact=True)).to_be_visible()
+                expect(owner.get_by_text("1,000", exact=True)).to_be_visible()
+                # Every player can open their own analysis, but not one for somebody else's build.
+                self.assertEqual(other.request.get(root + "/equipment/analysis").status, 200)
+                self.assertEqual(other.request.get(root + "/equipment/analysis?build=" + build.rsplit("/", 1)[-1]).status, 404)
                 if self.task == "4":
                     boss_group = owner.locator(".recommendation-group").last
                     expect(owner.get_by_role("heading", name="Boss-specific alternatives")).to_be_visible()
                     expect(boss_group.locator(".recommendation-option").first).to_contain_text("Fictional Glass Blade")
                     expect(boss_group.locator(".recommendation-option").first).to_contain_text("Recorded".lower(), ignore_case=True)
                     option = boss_group.locator(".recommendation-option").first
-                    option.get_by_text("Score breakdown", exact=True).click()
+                    option.get_by_text("How the score adds up", exact=True).click()
                     expect(option.get_by_text(re.compile(r"^Damage:"))).to_be_visible()
                     for width in (360, 768, 1080, 1366, 1920):
                         owner.set_viewport_size({"width": width, "height": 900})
                         self.assertTrue(owner.evaluate("document.documentElement.scrollWidth <= innerWidth"), width)
-                        expect(option.get_by_role("link", name="Inspect alternative")).to_be_visible()
+                        expect(option.get_by_role("link", name=re.compile("Open .* in the catalog"))).to_be_visible()
                         if screenshots := os.environ.get("RUNEMIND_BROWSER_SCREENSHOTS"):
                             destination = Path(screenshots)
                             destination.mkdir(parents=True, exist_ok=True)
@@ -277,7 +280,7 @@ class Task3ABrowserTests(unittest.TestCase):
                     expect(owner.locator("#sim-alt option:checked")).to_have_text("Fictional Glass Blade")
                     expect(owner.locator("#sim-boss option:checked")).to_contain_text("Quarry Gate")
                     owner.go_back()
-                    option.get_by_role("link", name="Inspect alternative").click()
+                    option.get_by_role("link", name=re.compile("Open .* in the catalog")).click()
                     expect(owner.locator(".catalog-item")).to_contain_text("Fictional Glass Blade")
                     owner.goto(build + "/simulation")
                     expect(owner.get_by_role("heading", name="Combat simulation")).to_be_visible()
@@ -312,7 +315,7 @@ class Task3ABrowserTests(unittest.TestCase):
                         if screenshots:
                             dashboard.screenshot(path=destination / f"dashboard-{width}.png", full_page=True)
                     dashboard.goto(root + "/equipment")
-                    expect(dashboard.locator(".build-card-meta").first).to_be_visible()
+                    expect(dashboard.locator(".build-card-name").first).to_be_visible()
                     for width in (360, 768, 1080, 1366, 1920):
                         dashboard.set_viewport_size({"width": width, "height": 900})
                         self.assertTrue(dashboard.evaluate("document.documentElement.scrollWidth <= innerWidth"), width)

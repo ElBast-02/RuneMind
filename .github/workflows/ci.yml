@@ -96,11 +96,14 @@ jobs:
       RUNEMIND_TEST_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_ci
       RUNEMIND_TASK3A_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task3a_ci
       RUNEMIND_TASK5_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task5_ci
+      RUNEMIND_RESEARCH_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_research_ci
+      RUNEMIND_UPGRADE_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_upgrade_ci
       RUNEMIND_TASK3B_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task3b_ci
       RUNEMIND_BROWSER_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_browser
       RUNEMIND_TASK3A_BROWSER_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task3a_browser
       RUNEMIND_TASK3B_BROWSER_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task3b_browser
       RUNEMIND_TASK4_BROWSER_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task4_browser
+      RUNEMIND_COMPANION_BROWSER_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_companion_browser
       RUNEMIND_BROWSER_MAILPIT: http://127.0.0.1:8025
       RUNEMIND_BROWSER_SCREENSHOTS: browser-evidence
     steps:
@@ -112,6 +115,12 @@ jobs:
       - name: PostgreSQL integration
         run: python tests/run_required_integration.py test_postgres_milestone.py
 
+      - name: Install backup tools of the same version as the server
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-16
+          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
+
       - name: Required catalog import and rollback integration
         run: |
           docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_task3a_ci
@@ -120,6 +129,10 @@ jobs:
           python tests/run_required_integration.py test_task3b_import.py
           docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_task5_ci
           python tests/run_required_integration.py test_task5_import.py
+          docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_research_ci
+          python tests/run_required_integration.py test_research_import.py
+          docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_upgrade_ci
+          python tests/run_required_integration.py test_upgrade_main.py
 
       - name: Rehearse PostgreSQL backup restore
         run: |
@@ -138,6 +151,7 @@ jobs:
           docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_task3a_browser
           docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_task3b_browser
           docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_task4_browser
+          docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_companion_browser
 
       - name: Install Chromium
         run: python -m playwright install --with-deps chromium
@@ -149,6 +163,7 @@ jobs:
           python tests/run_required_integration.py test_task3a_browser.py
           python tests/run_required_integration.py test_task3b_browser.py
           python tests/run_required_integration.py test_task4_browser.py
+          python tests/run_required_integration.py test_companion_browser.py
 
       - name: Save browser evidence
         if: always()

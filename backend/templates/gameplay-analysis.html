@@ -1,91 +1,18 @@
 {% extends "base.html" %}
-{% from "equipment-components.html" import item_stats %}
-{% macro recorded_values(values) %}
-  {% if values is none %}Unavailable{% elif not values %}None recorded
-  {% else %}{% for key, value in values.items() %}{{ key|replace('_', ' ')|title }} {{ value }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
-{% endmacro %}
-{% macro ranked_options(tips, build, slot_labels, target=none) %}
-  {% if tips %}
-  <p class="equipment-note">Scores (0–100) combine load, scaling, damage-channel suitability, status and defense where applicable. Missing evidence earns no credit. These are base-property heuristics; upgrades, buffs and exact combat damage are outside the score.</p>
-  {% for tip in tips %}
-  <section class="recommendation-group">
-    <h3>{{ slot_labels[tip.slot] }} | {{ tip.item }}</h3>
-    {% for reason in tip.reasons %}<p>{{ reason }}</p>{% endfor %}
-    {% if tip.recommendations %}
-    <ol class="recommendation-list">
-      {% for option in tip.recommendations %}
-      <li class="recommendation-option">
-        <h4>{{ option.name }} <span>{{ option.score }} / 100</span></h4>
-        <meter class="fit-meter" min="0" max="100" value="{{ option.score }}" aria-label="Suitability score"></meter>
-        <div class="recommendation-comparison">
-          <section><span class="slot-art category-{{ option.category }}" aria-hidden="true"></span><h5>Current · {{ tip.item }}</h5>
-            <p>Weight: {{ option.current_weight if option.current_weight is not none else 'Unavailable' }}</p>
-            <p>Load: {{ option.current_load }}</p>
-            {% if option.category in ('weapon', 'shield', 'catalyst') %}
-            <p>Requirements: {{ recorded_values(option.current_requirements) }}</p>
-            <p>Base damage: {{ recorded_values(option.current_damage) }}</p>
-            <p>Scaling: {{ recorded_values(option.current_scaling) }}</p>
-            <p>Status buildup: {{ recorded_values(option.current_status) }}</p>
-            <p>Saved upgrade: {{ option.current_upgrade if option.current_upgrade is not none else 'Unspecified' }}</p>
-            {% endif %}
-            {% if option.category in ('head', 'chest', 'arms', 'legs', 'shield') %}
-            <p>Defensive properties: {{ recorded_values(option.current_defense) }}</p>
-            {% endif %}
-          </section>
-          <section><span class="slot-art category-{{ option.category }}" aria-hidden="true"></span><h5>Proposed · {{ option.name }}</h5>
-            <p>Weight: {{ option.weight if option.weight is not none else 'Unavailable' }}</p>
-            <p>Load: {{ option.projected_load }}</p>
-            {% if option.category in ('weapon', 'shield', 'catalyst') %}
-            <p>Requirements: {{ recorded_values(option.requirements) }}</p>
-            <p>Base damage: {{ recorded_values(option.damage) }}</p>
-            <p>Scaling: {{ recorded_values(option.scaling) }}</p>
-            <p>Status buildup: {{ recorded_values(option.status) }}</p>
-            <p>Upgrade maximum: {{ option.upgrade_max if option.upgrade_max is not none else 'Unavailable or not reinforceable' }}</p>
-            {% endif %}
-            {% if option.category in ('head', 'chest', 'arms', 'legs', 'shield') %}
-            <p>Defensive properties: {{ recorded_values(option.defense) }}</p>
-            {% endif %}
-          </section>
-        </div>
-        <h5>Expected benefits</h5><ul>{% for reason in option.benefits %}<li>{{ reason }}</li>{% endfor %}</ul>
-        {% if option.disadvantages %}<h5>Trade-offs</h5><ul>{% for reason in option.disadvantages %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}
-        {% if option.missing %}<details><summary>Unavailable data</summary><ul>{% for reason in option.missing %}<li>{{ reason }}</li>{% endfor %}</ul></details>{% endif %}
-        <details><summary>Score breakdown</summary><ul>{% for key, points in option.components.items() %}<li>{{ key|title }}: {{ points }} points</li>{% endfor %}</ul></details>
-        <p>Catalog revision: {{ option.revision }}{% if option.evidence %} · <a href="{{ option.evidence }}">Statistic evidence</a>{% endif %}</p>
-        {% if option.current_evidence %}<p><a href="{{ option.current_evidence }}">Current item evidence</a></p>{% endif %}
-        {% if target and option.category in ('weapon','shield','catalyst') %}
-        <a class="rm-button" href="{{ url_for('equipment.simulation', build_id=build.id, boss=target.id, slot=tip.slot, alternative=option.id) }}">Compare in simulator</a>
-        {% endif %}
-        <a class="rm-button secondary-button" href="{{ url_for('equipment.catalog', build=build.id, slot=tip.slot, q=option.name) }}">Inspect alternative</a>
-      </li>
-      {% endfor %}
-    </ol>
-    {% else %}<p>No suitable alternative with the available catalog evidence.</p>{% endif %}
-    <a href="{{ url_for('equipment.catalog', build=build.id, slot=tip.slot) }}">Review compatible items</a>
-  </section>
-  {% endfor %}
-  {% endif %}
-{% endmacro %}
+{% from "equipment-components.html" import build_rail, build_tabs, catalog_sources, context, findings, item_stats %}
+{% from "recommendation-components.html" import ranked_options %}
 {% block title %}Build Analysis{% endblock %}
+{% macro build_address(id) %}{{ url_for('equipment.analysis', build=id) }}{% endmacro %}
+{% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/equipment.css') }}">{% endblock %}
 {% block body_class %}realm-page character-realm equipment-realm{% endblock %}
 {% block content %}
 <main class="realm-layout equipment-layout" id="main">
-  <aside class="equipment-rail">
-    <a href="{{ url_for('equipment.landing') }}">Back to Builds</a>
-    {% if character %}
-    <section class="frame content-panel build-context">
-      <h2>{{ character.name }}</h2>
-      <nav class="rail-nav" aria-label="Builds to analyze">
-        {% for option in builds %}
-        <a href="{{ url_for('equipment.analysis', build=option.id) }}"{% if build and build.id == option.id %} aria-current="page"{% endif %}>{{ option.name }}</a>
-        {% endfor %}
-      </nav>
-    </section>
-    {% endif %}
-  </aside>
+  {% if build %}{{ build_rail(character, builds, build, build_address, limit) }}
+  {% else %}<aside class="equipment-rail"><a class="back-link" href="{{ url_for('equipment.landing') }}">&larr; Back to Builds</a>{{ context(character) }}</aside>{% endif %}
   <div class="equipment-main">
-    <header class="equipment-heading"><h1>Build Analysis</h1><p>Administrator preview &middot; Gameplay video analysis is planned separately.</p></header>
-    {% if fixture %}<p class="frame equipment-notice">Synthetic test catalog. These items and numbers are not Elden Ring data.</p>{% endif %}
+    <header class="equipment-heading"><h1 class="engraved">Build Analysis</h1><p>Strengths, limits and boss matchups of a saved build. </p></header>
+    {% if build %}{{ build_tabs(build, 'analysis') }}{% endif %}
+    {% if fixture %}<p class="equipment-notice">Synthetic test catalog. These items and numbers are not Elden Ring data.</p>{% endif %}
     {% if not build %}
     <p class="frame content-panel">{{ 'Create a build to review its saved equipment.' if character else 'Choose an active character to see its builds.' }}</p>
     {% else %}
@@ -93,15 +20,10 @@
       <h2>{{ build.name }}</h2>
       <p>Based on saved base attributes and recorded equipment. Upgrades, buffs, and two-handing can affect in-game outcomes.</p>
       <div class="analysis-findings">
-        <section><h3>Strengths</h3>
-          {% if assessment.strengths %}<ul>{% for finding in assessment.strengths %}<li>{{ finding }}</li>{% endfor %}</ul>
-          {% else %}<p>Available data does not establish a strength.</p>{% endif %}
-        </section>
-        <section><h3>Limitations</h3>
-          {% if assessment.limitations %}<ul>{% for finding in assessment.limitations %}<li>{{ finding }}</li>{% endfor %}</ul>
-          {% else %}<p>Available data does not establish a limitation.</p>{% endif %}
-        </section>
+        {{ findings('Strengths', 'strength', 'good', assessment.strengths, 'Available data does not establish a strength.') }}
+        {{ findings('Limitations', 'limitation', 'bad', assessment.limitations, 'Available data does not establish a limitation.') }}
       </div>
+      <p><a class="rm-button" href="{{ url_for('equipment.recommendations', build_id=build.id) }}">Get recommendations</a></p>
       {% if assessment.tips %}
       <h3>Review equipment options</h3>
       {{ ranked_options(assessment.tips, build, slot_labels) }}
@@ -147,14 +69,8 @@
       <p>This compares recorded damage types and status responses. It does not estimate exact damage or predict a win.</p>
       {% if boss.stats.stat_evidence %}<p><a href="{{ boss.stats.stat_evidence }}">Boss data evidence</a></p>{% endif %}
       <div class="analysis-findings">
-        <section><h4>Favorable observations</h4>
-          {% if comparison.advantages %}<ul>{% for finding in comparison.advantages %}<li>{{ finding }}</li>{% endfor %}</ul>
-          {% else %}<p>None established by the available data.</p>{% endif %}
-        </section>
-        <section><h4>Unfavorable observations</h4>
-          {% if comparison.risks %}<ul>{% for finding in comparison.risks %}<li>{{ finding }}</li>{% endfor %}</ul>
-          {% else %}<p>None established by the available data.</p>{% endif %}
-        </section>
+        {{ findings('Favorable observations', 'strength', 'good', comparison.advantages, 'None established by the available data.') }}
+        {{ findings('Unfavorable observations', 'limitation', 'bad', comparison.risks, 'None established by the available data.') }}
       </div>
       {% if comparison.missing %}<details><summary>Unavailable matchup data</summary><ul>{% for reason in comparison.missing %}<li>{{ reason }}</li>{% endfor %}</ul></details>{% endif %}
       {% if comparison.tips %}

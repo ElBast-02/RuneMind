@@ -5,7 +5,10 @@ from .equipment_facts import equipment_load, requirements_for
 
 HAND = {"weapon", "shield", "catalyst"}
 ARMOR = {"head", "chest", "arms", "legs"}
+RANGED = {"Light Bow", "Bow", "Greatbow", "Crossbow", "Ballista"}
 LOAD_BANDS = {"Light": 0, "Medium": 1, "Heavy": 2, "Overloaded": 3}
+GAINS = {"damage": "Higher base damage", "scaling": "Better scaling for this character's attributes",
+         "status": "More status buildup", "defense": "Better guard"}
 GRADE = {"S": 1, "A": .8, "B": .6, "C": .4, "D": .2, "E": .1, "-": 0}
 
 
@@ -173,8 +176,23 @@ def missing_evidence(item, boss, load):
     return missing
 
 
+def role(item):
+    """Items of one category can still do different jobs. A bow is not a replacement for a sword."""
+    kind = getattr(item, "item_type", None)
+    if item.category == "weapon":
+        return "ranged" if kind in RANGED else kind if kind == "Torch" else "melee"
+    return kind if item.category == "catalyst" else None
+
+
+def current_score(character, item, load, boss=None, focus=None):
+    """An item the character cannot use scores zero, so any usable item is an improvement."""
+    if item.category in HAND and requirements_for(item, character):
+        return 0
+    return score_candidate(character, item, load, boss, focus)[0]
+
+
 def rank_replacements(character, assigned, sources, alternatives, slot, *,
-                      load_problem=False, scaling_problem=False, boss=None, focus=None, level=None, limit=3):
+                      load_problem=False, scaling_problem=False, boss=None, focus=None, level=None, limit=3, better_only=False):
     """Only propose compatible replacements for a known saved slot; never write."""
     current = assigned.get(slot)
     if (current is None or current.source_revision not in sources
@@ -187,11 +205,12 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
         return []
     focus = (focus or "").strip().casefold()
     original_load = equipment_load(character, assigned, sources)
+    score_now = current_score(character, current, original_load, boss, focus)
     results = []
     for candidate in alternatives:
         if (candidate.id == current.id or candidate.category != current.category
                 or candidate.source_revision != current.source_revision
-                or candidate.category not in SLOT_CATEGORIES[slot]):
+                or candidate.category not in SLOT_CATEGORIES[slot] or role(candidate) != role(current)):
             continue
         if candidate.category in HAND and requirements_for(candidate, character) != []:
             continue
@@ -219,7 +238,14 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
                 continue
 
         score, contributions = score_candidate(character, candidate, projected, boss, focus)
+        if better_only and not load_problem and score <= score_now:
+            continue
         benefits = ["Fits the saved slot and matching catalog revision."]
+        if better_only:
+            old_values, new_values = (components(character, item, load, boss, focus)
+                                      for item, load in ((current, original_load), (candidate, projected)))
+            benefits = [f"{text}{' against this boss' if boss is not None and key in ('damage', 'status') else ''}."
+                        for key, text in GAINS.items() if new_values[key] > old_values[key]]
         disadvantages = []
         if candidate.category in HAND:
             benefits.append("Saved base attributes meet the recorded requirements.")
@@ -241,11 +267,12 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
                 disadvantages.append("Lower recorded base damage-channel index.")
             if scaling_change is not None and scaling_change < 0:
                 disadvantages.append("Lower recorded scaling alignment with the saved attributes.")
-        if boss is not None:
+        if boss is not None and not better_only:
             if damage > old_damage:
                 benefits.append("Improves the recorded damage-channel suitability index for this boss.")
             if status > old_status:
                 benefits.append("Improves the recorded susceptible-status index for this boss.")
+        if boss is not None:
             if immune_statuses(candidate, boss):
                 disadvantages.append("Some recorded status buildup targets an immune response.")
         if level is not None and level > 0:
@@ -258,11 +285,13 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
             if components(character, candidate, projected)["defense"] < old_defense:
                 disadvantages.append("Lower recorded defensive-property index.")
         results.append({
-            "id": candidate.id, "name": candidate.name, "score": score, "components": contributions,
+            "id": candidate.id, "name": candidate.name, "score": score, "current_score": score_now, "components": contributions,
             "load_band_change": band_change,
             "current_load": load_description(original_load), "projected_load": load_description(projected),
             "current_weight": current.stats.get("weight"), "weight": candidate.stats.get("weight"),
-            "category": candidate.category,
+            "category": candidate.category, "item_type": getattr(candidate, "item_type", None),
+            "current_name": current.name, "current_category": current.category,
+            "current_item_type": getattr(current, "item_type", None),
             "current_requirements": current.stats.get("requirements"),
             "requirements": candidate.stats.get("requirements"), "benefits": benefits,
             "disadvantages": disadvantages, "missing": missing_evidence(candidate, boss, projected),
@@ -278,3 +307,20 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
         })
     return sorted(results, key=lambda row: (-row["load_band_change"] if load_problem else 0, -row["score"],
                                            len(row["missing"]), row["name"].casefold(), row["id"]))[:limit]
+
+
+def rank_for_empty_slot(character, assigned, sources, candidates, slot, *, boss=None, focus=None, limit=3):
+    """Suggest items for an empty slot that the character can use without a heavy load."""
+    results = []
+    for item in candidates:
+        if (item.category not in SLOT_CATEGORIES[slot] or item.source_revision not in sources
+                or (item.category in HAND and (role(item) != "melee" or requirements_for(item, character) != []))):
+            continue
+        load = equipment_load(character, assigned | {slot: item}, sources)
+        if load.get("band") not in {"Light", "Medium"}:
+            continue
+        score, contributions = score_candidate(character, item, load, boss, focus)
+        results.append({"id": item.id, "name": item.name, "category": item.category, "stats": item.stats, "score": score,
+                        "components": contributions, "projected_load": load_description(load),
+                        "missing": missing_evidence(item, boss, load)})
+    return sorted(results, key=lambda row: (-row["score"], row["name"].casefold(), row["id"]))[:limit]
