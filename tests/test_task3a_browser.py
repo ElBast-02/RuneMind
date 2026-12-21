@@ -156,7 +156,7 @@ class Task3ABrowserTests(unittest.TestCase):
             if self.task in {"3b", "4"}:
                 expect(owner.locator(".catalog-item")).to_contain_text("Fictional Workshop")
                 expect(owner.locator(".catalog-item")).to_contain_text("Synthetic test reward")
-                expect(owner.locator(".catalog-item")).to_contain_text("Dexterity 0")
+                expect(owner.locator(".catalog-item")).not_to_contain_text("Dexterity 0")
             item_id = owner.locator(".catalog-item input[name=item_id]").input_value()
             owner.get_by_role("button", name="Equip Fictional Copper Blade", exact=True).click()
             slot = owner.locator("#right_1")
@@ -254,8 +254,8 @@ class Task3ABrowserTests(unittest.TestCase):
                 owner.locator("#analysis-boss").select_option(label="Fictional Quarry Sentinel (Quarry Gate, New Game)")
                 owner.get_by_role("button", name="Compare build").click()
                 expect(owner.get_by_text("Fictional Quarry Gate", exact=True)).to_be_visible()
-                expect(owner.get_by_text("Health", exact=True)).to_be_visible()
-                expect(owner.get_by_text("1000", exact=True)).to_be_visible()
+                expect(owner.get_by_text("Health (journey 1)", exact=True)).to_be_visible()
+                expect(owner.get_by_text("1,000", exact=True)).to_be_visible()
                 self.assertEqual(other.request.get(root + "/equipment/analysis").status, 404)
                 if self.task == "4":
                     boss_group = owner.locator(".recommendation-group").last
