@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "equipment-components.html" import csrf, messages, context, item_stats %}
-{% from "boss-components.html" import status_badge, day, attempts, rail_nav, record_fields, source_notes %}
+{% from "boss-components.html" import status_badge, day, attempts, rail_nav, readiness, record_fields, source_notes %}
 {% block title %}{{ boss.name }}{% endblock %}
 {% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bosses.css') }}">{% endblock %}
 {% block body_class %}realm-page character-realm equipment-realm{% endblock %}
@@ -14,6 +14,7 @@
     {{ messages() }}
     <div class="boss-columns">
       <div>
+        {% if character %}{{ readiness(boss, character, builds, assessments) }}{% endif %}
         <section class="frame content-panel boss-section"><h2>Boss facts</h2>
           {{ item_stats(boss) }}
           {% if boss.stats.stat_evidence %}<p><a href="{{ boss.stats.stat_evidence }}">Where these facts come from</a></p>{% endif %}

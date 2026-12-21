@@ -11,7 +11,7 @@ from .config import get_database_url
 from .import_equipment import ARMOR, HAND, read_catalog, write_catalog
 from .models.equipment import SLOT_CATEGORIES
 
-SCHEMA_REVISION = "0011_boss_encounters"
+SCHEMA_REVISION = "0012_boss_assessments"
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 ASSIGNABLE = frozenset(category for categories in SLOT_CATEGORIES.values() for category in categories)
 # The generic catalog permits incomplete research entries. These are the

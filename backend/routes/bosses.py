@@ -6,16 +6,18 @@ from sqlalchemy import select
 
 from ..extensions import db
 from ..models import Character
-from ..models.boss import ATTEMPT_LIMIT, NOTE_LIMIT, BossEncounter
-from ..models.equipment import CatalogItem, CatalogSource
+from ..models.boss import ATTEMPT_LIMIT, NOTE_LIMIT, BossAssessment, BossAssessmentPart, BossEncounter
+from ..models.equipment import Build, CatalogItem, CatalogSource
 from ..security import csrf_required
 from ..services.activity import record
 from ..services.boss_progress import STATUSES, boss_progress, progress_by_boss, progress_totals, validated_record
-from .equipment import active_character, check_availability, visible_source, visible_sources
+from ..services.readiness import METHOD, assess_readiness
+from .equipment import active_character, assigned_rows, check_availability, visible_source, visible_sources
 
 bp = Blueprint("bosses", __name__, url_prefix="/bosses")
 bp.before_request(check_availability)
 
+HISTORY_LIMIT = 10
 STATUS_FILTERS = {status.lower().replace(" ", "-"): status for status in STATUSES}
 
 
@@ -73,7 +75,13 @@ def detail(boss_id):
     boss = visible_boss(boss_id)
     character = active_character()
     records = encounters_for(character.id, boss.id) if character else []
+    builds = db.session.scalars(select(Build).where(
+        Build.character_id == character.id).order_by(Build.position)).all() if character else []
+    assessments = db.session.scalars(select(BossAssessment).where(
+        BossAssessment.character_id == character.id, BossAssessment.boss_id == boss.id,
+    ).order_by(BossAssessment.id.desc()).limit(HISTORY_LIMIT)).all() if character else []
     return render_template("boss.html", boss=boss, character=character, records=records,
+                           builds=builds, assessments=assessments,
                            progress=boss_progress(records), today=date.today(),
                            attempt_limit=ATTEMPT_LIMIT, note_limit=NOTE_LIMIT, sources=visible_sources().values())
 
@@ -123,3 +131,34 @@ def change_record(encounter_id):
         abort(400)
     db.session.commit()
     return redirect(url_for(".detail", boss_id=boss_id, _anchor="records"), 303)
+
+
+@bp.post("/<int:boss_id>/readiness")
+@login_required
+@csrf_required
+def rate_readiness(boss_id):
+    boss = visible_boss(boss_id)
+    character = active_character()
+    build = db.session.scalar(select(Build).where(
+        Build.id == request.form.get("build_id", type=int), Build.character_id == character.id,
+    )) if character else None
+    if build is None:
+        flash("Choose one of your active character's builds.", "error")
+        return redirect(url_for(".detail", boss_id=boss.id), 303)
+    rows = assigned_rows([build.id])
+    result = assess_readiness(
+        character, {assignment.slot: item for assignment, item in rows},
+        {assignment.slot: assignment.upgrade_level for assignment, _ in rows}, boss, visible_sources(),
+    )
+    if result["rating"] is None:
+        missing = " ".join(dict.fromkeys(row["reason"] for row in result["parts"] if row["points"] is None))
+        flash(f"There is not enough data for a rating. {missing}", "error")
+    else:
+        db.session.add(BossAssessment(
+            character_id=character.id, boss_id=boss.id, build_id=build.id, build_name=build.name,
+            character_level=character.level, rating=result["rating"], score=result["score"], method=METHOD,
+            parts=[BossAssessmentPart(position=position, **row) for position, row in enumerate(result["parts"], 1)],
+        ))
+        record("boss_readiness", actor=current_user.id, character=character.id)
+        db.session.commit()
+    return redirect(url_for(".detail", boss_id=boss.id, _anchor="readiness"), 303)

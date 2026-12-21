@@ -226,7 +226,7 @@ erDiagram
 
 The live database is still at `0009_login_sessions`. Test databases go further. Revision
 `0010_character_attributes` adds only checks. Revision `0011_boss_encounters` adds the
-fight log below. All other tables stay as drawn above.
+fight log and `0012_boss_assessments` adds the saved readiness ratings. All other tables stay as drawn above.
 
 ```mermaid
 erDiagram
@@ -246,6 +246,33 @@ erDiagram
         date fought_on
         varchar note
     }
+    BUILDS {
+        integer id PK
+    }
+    BOSS_ASSESSMENTS {
+        integer id PK
+        integer character_id FK
+        integer boss_id FK
+        integer build_id FK
+        varchar build_name
+        integer character_level
+        varchar rating
+        smallint score
+        varchar method
+        timestamptz created_at
+    }
+    BOSS_ASSESSMENT_PARTS {
+        integer assessment_id PK,FK
+        smallint position PK
+        varchar name
+        smallint points
+        smallint maximum
+        text reason
+    }
+    CHARACTERS ||--o{ BOSS_ASSESSMENTS : "character_id / CASCADE"
+    CATALOG_ITEMS ||--o{ BOSS_ASSESSMENTS : "boss_id / NO ACTION"
+    BUILDS o|--o{ BOSS_ASSESSMENTS : "build_id / SET NULL"
+    BOSS_ASSESSMENTS ||--|{ BOSS_ASSESSMENT_PARTS : "assessment_id / CASCADE"
     CHARACTERS ||--o{ BOSS_ENCOUNTERS : "character_id / CASCADE"
     CATALOG_ITEMS ||--o{ BOSS_ENCOUNTERS : "boss_id / NO ACTION"
 ```
@@ -253,6 +280,8 @@ erDiagram
 - A boss is a catalog item with the category `boss`, so its name is stored once. The server checks the category before it saves a fight.
 - Status, total attempts and first win date are calculated from the fight log. Storing them again would allow two answers to disagree, which breaks 3NF.
 - `attempts` must be from 1 to 999. The index on `character_id, boss_id` serves the progress query.
+- A rating is a record of one day, like a receipt. It keeps the build name, level, score and reasons used then, so renaming a build or changing the rules later does not rewrite the past. Deleting a build keeps its ratings and empties `build_id`.
+- Each rating has several parts, so they have their own table instead of a list inside one column. An empty `points` value means the data was missing.
 
 ## Logical model and remaining data
 
