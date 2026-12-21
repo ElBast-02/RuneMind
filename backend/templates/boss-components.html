@@ -1,3 +1,4 @@
+{% from "ui.html" import icon %}
 {% from "equipment-components.html" import csrf %}
 {% macro status_badge(label, kind=none) %}<span class="status-badge {{ kind or label|lower|replace(' ', '-') }}">{{ label }}</span>{% endmacro %}
 {% macro day(value) %}<time datetime="{{ value.isoformat() }}">{{ value.day }} {{ value.strftime('%b %Y') }}</time>{% endmacro %}
@@ -6,17 +7,17 @@
 {% macro totals_panel(totals) %}
 <div class="progress-totals">
   {% for label in ('Defeated', 'In Progress', 'Not Attempted') %}
-  <div class="frame progress-total"><strong>{{ totals[label] }}</strong><span>{{ label }}</span></div>
+  <div class="progress-total"><strong>{{ totals[label] }}</strong><span>{{ label }}</span></div>
   {% endfor %}
-  <div class="frame progress-total"><strong>{{ totals.attempts }}</strong><span>Total attempts</span></div>
+  <div class="progress-total"><strong>{{ totals.attempts }}</strong><span>Total attempts</span></div>
 </div>
 {% endmacro %}
 
 {% macro rail_nav(current=none) %}
-<nav class="frame rail-nav" aria-label="Boss navigation">
-  <a href="{{ url_for('bosses.landing') }}"{% if current == 'bosses' %} aria-current="page"{% endif %}>All bosses</a>
-  <a href="{{ url_for('equipment.landing') }}">Builds</a>
-  <a href="{{ url_for('equipment.catalog') }}">Item Database</a>
+<nav class="rail-nav" aria-label="Boss navigation">
+  <a href="{{ url_for('bosses.landing') }}"{% if current == 'bosses' %} aria-current="page"{% endif %}>{{ icon('bosses') }}All bosses</a>
+  <a href="{{ url_for('equipment.landing') }}">{{ icon('equipment') }}Builds</a>
+  <a href="{{ url_for('equipment.catalog') }}">{{ icon('items') }}Item Database</a>
 </nav>
 {% endmacro %}
 
