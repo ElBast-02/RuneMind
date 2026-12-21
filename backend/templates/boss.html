@@ -17,6 +17,7 @@
         {% if character %}{{ readiness(boss, character, builds, assessments) }}{% endif %}
         <section class="frame content-panel boss-section"><h2>Boss facts</h2>
           {{ item_stats(boss) }}
+          {% if builds %}<p><a href="{{ url_for('equipment.recommendations', build_id=builds[0].id, boss=boss.id) }}">See build changes for this boss</a></p>{% endif %}
           {% if boss.stats.stat_evidence %}<p><a href="{{ boss.stats.stat_evidence }}">Where these facts come from</a></p>{% endif %}
         </section>
       </div>

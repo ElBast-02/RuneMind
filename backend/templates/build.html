@@ -79,6 +79,7 @@
       {% else %}
       <p>Build strengths and matchups are coming soon.</p>
       {% endif %}
+      <p><a class="rm-button" href="{{ url_for('equipment.recommendations', build_id=build.id) }}">Get recommendations</a></p>
       <a href="{{ url_for('equipment.catalog') }}">Browse Item Database</a></aside>
     </div>
     <div class="build-actions frame content-panel">

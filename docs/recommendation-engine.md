@@ -135,3 +135,20 @@ masks. Split by player/build family and encounter to avoid leakage. Measure rank
 quality on held-out human judgments, preserve constraint filters, compare with this
 rule-based baseline and present evidence with the model output. The deterministic
 scores are features or a baseline, not ground-truth labels. No ML model is trained.
+
+## Level plan
+
+`backend/services/level_plan.py` suggests how to spend 1 to 50 levels. It is a fixed list of
+goals, and each goal takes only the points it needs:
+
+1. Meet the attribute requirements of the held items.
+2. Raise Vigor to the value expected for the chosen boss, or for the character's level. The values come from [Boss readiness](boss-readiness.md).
+3. If the load is heavy or overloaded, raise Endurance when the planned levels are enough to reach a medium load. Otherwise say that lighter equipment is the better fix.
+4. Raise the attribute the main weapon scales with. The build's focus goes first when the weapon uses it, then the highest scaling value. Each attribute stops where its growth slows: 60 for Strength and Dexterity, 50 for Intelligence and Faith, 45 for Arcane. These points come from the damage curves in the weapon calculator's game data.
+5. Put what is left into Vigor up to 60, then the other attributes.
+
+The plan is calculated on request and never saved. No attribute passes 99. If a character has no
+saved level, it is worked out from the attributes: every starting class has 79 more points than its level.
+
+**Limits:** the order of the goals is a design choice, not a proven best build. The plan does not
+include Mind for spells, spell requirements, talisman bonuses or two-handing.
