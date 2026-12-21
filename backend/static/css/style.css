@@ -904,3 +904,8 @@ dialog::backdrop { background: #0b0405ca; }
 @container (max-width: 42rem) {
     .build-list article.build-card { grid-template-columns:minmax(0,1fr); padding:.8rem; }
 }
+
+/* Catalog facts and sources */
+.data-note { padding: .45rem .7rem; border-left: 3px solid #d39a4a; background: #2a1a10; color: #ffd694; font-size: .9rem; }
+details.equipment-note { margin-block: var(--equipment-gap); }
+details.equipment-note summary { cursor: pointer; }

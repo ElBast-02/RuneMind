@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% from "equipment-components.html" import csrf, messages, context, item_stats %}
-{% from "boss-components.html" import status_badge, day, attempts, rail_nav, readiness, record_fields, source_notes %}
+{% from "equipment-components.html" import catalog_sources, csrf, messages, context, item_stats %}
+{% from "boss-components.html" import status_badge, day, attempts, rail_nav, readiness, record_fields %}
 {% block title %}{{ boss.name }}{% endblock %}
 {% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bosses.css') }}">{% endblock %}
 {% block body_class %}realm-page character-realm equipment-realm{% endblock %}
@@ -57,7 +57,7 @@
         {% endif %}
       </div>
     </div>
-    {{ source_notes(sources) }}
+    {{ catalog_sources(sources) }}
   </div>
 </main>
 {% endblock %}

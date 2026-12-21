@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% from "equipment-components.html" import messages, context %}
-{% from "boss-components.html" import status_badge, day, attempts, totals_panel, rail_nav, source_notes %}
+{% from "equipment-components.html" import catalog_sources, messages, context %}
+{% from "boss-components.html" import status_badge, day, attempts, totals_panel, rail_nav %}
 {% block title %}Bosses{% endblock %}
 {% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bosses.css') }}">{% endblock %}
 {% block body_class %}realm-page character-realm equipment-realm{% endblock %}
@@ -32,7 +32,7 @@
       <li class="frame content-panel">{{ 'No bosses match these filters.' if totals.bosses else 'The boss list has not been imported yet.' }}</li>
       {% endfor %}
     </ul>
-    {{ source_notes(sources) }}
+    {{ catalog_sources(sources) }}
   </div>
 </main>
 {% endblock %}

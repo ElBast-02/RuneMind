@@ -34,12 +34,6 @@
 <textarea id="{{ prefix }}-note" name="note" maxlength="{{ note_limit }}">{{ record.note or '' if record else '' }}</textarea>
 {% endmacro %}
 
-{% macro source_notes(sources) %}
-{% for source in sources %}
-<p class="equipment-note">{% if source.availability == 'fixture' %}Synthetic test catalog. These bosses and numbers are not Elden Ring data.
-  {% else %}Boss list from catalog revision {{ source.revision }}.{% endif %}</p>
-{% endfor %}
-{% endmacro %}
 
 {% macro rating_badge(rating) %}{{ status_badge(rating, {'Well Prepared': 'well', 'Reasonably Prepared': 'reasonable'}.get(rating, 'underprepared')) }}{% endmacro %}
 
