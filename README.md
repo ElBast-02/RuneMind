@@ -249,4 +249,4 @@ The development launcher creates or upgrades only the named local `runemind_dev_
 
 The development administrator is separate from any canonical account. Check for conflicts and obtain explicit approval before provisioning a canonical administrator. Role changes revoke existing sessions.
 
-Boss, equipment and recommendation pages run on test databases. Keep `EQUIPMENT_ENABLED` and `RESEARCH_CATALOG_ENABLED` off on a public server. See the [review](docs/integrated-milestone.md) and [database diagrams](docs/database-er.md). Use a fresh development database for setup. Upgrading an existing canonical database requires separate approval.
+Boss, equipment and recommendation pages run on the main local database and on test databases. Keep `EQUIPMENT_ENABLED` and `RESEARCH_CATALOG_ENABLED` off on a public server. See the [review](docs/integrated-milestone.md) and [database diagrams](docs/database-er.md). Use a fresh development database for setup. Upgrading an existing canonical database requires separate approval.

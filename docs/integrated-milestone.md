@@ -1,5 +1,7 @@
 # Integrated milestone review
 
+This page records the first milestone. For the current features, decisions and limits, see [decisions and limits](companion-decisions.md).
+
 The development snapshot covers account recovery, device sessions, character management and administrator previews. The build editor and deterministic analysis use synthetic catalog fixtures. Boss recommendations require verified data. Gameplay Analysis remains a preview.
 
 ## Verification
