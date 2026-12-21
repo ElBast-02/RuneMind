@@ -11,6 +11,12 @@ These images record design intent. The file history determines when each referen
 | [Overview](05_RuneMind_UI_Overview.png) | #13, #15 | Navigation and creation |
 | [Build](06_RuneMind_Crimson_Samurai_Build.png) | #26, #27 | Saved builds |
 | [Equipment](07_RuneMind_Equipment_Builds.png) | #30, #31 | Equipment slots and catalog |
+| [Boss list](08_RuneMind_Boss_List.png) | #56, #57 | Progress for each boss and totals |
+| [Boss detail](09_RuneMind_Boss_Detail.png) | #56, #58 | Fight records, readiness and boss facts |
+| [Boss detail on mobile](10_RuneMind_Boss_Detail_Mobile.png) | #56, #58 | The same page on a phone |
+| [Build recommendations](11_RuneMind_Build_Recommendations.png) | #61, #62 | Level plan and equipment changes |
+
+Designs 08 to 11 were drawn before their screens were coded. Their numbers are examples, not game data.
 
 Earlier references include [login](login-design.png), [dashboard](dashboard-design.png) and [attributes](character-design.png). AI tools assisted design. The current application persists records in PostgreSQL.
 
