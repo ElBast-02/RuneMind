@@ -1,14 +1,14 @@
 {% extends "base.html" %}
+{% from "ui.html" import title %}
 {% block title %}Guides{% endblock %}
 {% block body_class %}realm-page character-realm guides-realm{% endblock %}
-{% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/insights.css') }}">{% endblock %}
 {% macro table(headings, rows) %}
 <table class="guide-table"><thead><tr>{% for heading in headings %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
   <tbody>{% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
 {% endmacro %}
 {% block content %}
 <main class="realm-layout" id="main">
-  <header class="equipment-heading"><h1>Guides</h1><p>How to start, and how RuneMind works out what it shows you.</p></header>
+  <header class="character-heading">{{ title('guide', 'Guides') }}<p>How to start, and how RuneMind works out what it shows you.</p></header>
   <div class="guide-layout">
     <nav class="frame content-panel guide-index" aria-label="Guides">
       <a href="#start">Getting started</a><a href="#readiness">Boss readiness</a><a href="#matchups">Strong and Weak Against</a>
