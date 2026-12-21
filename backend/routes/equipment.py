@@ -14,6 +14,7 @@ from ..models.equipment import (
 from ..security import csrf_required
 from ..services.activity import record
 from ..services.combat import Scenario, compare_shortlist
+from ..services.level_plan import PLAN_LIMIT, plan_levels
 from ..services.recommendations import rank_replacements
 from ..services.equipment import SLOT_LABELS, analyzed_build, boss_comparison, requirements_for, upgrade_valid
 
@@ -182,6 +183,28 @@ def detail(build_id):
                            requirements=requirements, upgrade_issues=upgrade_issues, load=assessment["load"],
                            fixture=any(source.availability == "fixture" for source in sources.values()),
                            slot_groups=SLOTS, limit=BUILD_LIMIT, assessment=assessment, sources=sources.values())
+
+
+@bp.get("/builds/<int:build_id>/recommendations")
+@login_required
+def recommendations(build_id):
+    build, character = owned_build(build_id)
+    levels = request.args.get("levels", 10, type=lambda value: int(value) if value.isascii() and value.isdecimal() else 0)
+    if not 1 <= levels <= PLAN_LIMIT:
+        abort(404)
+    bosses = db.session.scalars(select(CatalogItem).join(CatalogSource).where(
+        CatalogItem.category == "boss", visible_source(),
+    ).order_by(CatalogItem.name, CatalogItem.id)).all()
+    chosen = request.args.get("boss", "")
+    boss = next((row for row in bosses if str(row.id) == chosen), None)
+    if chosen and boss is None:
+        abort(404)
+    sources = visible_sources()
+    assigned = {assignment.slot: item for assignment, item in assigned_rows([build.id])}
+    siblings = db.session.scalars(select(Build).where(Build.character_id == character.id).order_by(Build.position)).all()
+    return render_template("build-recommendations.html", build=build, character=character, siblings=siblings,
+                           bosses=bosses, boss=boss, levels=levels, plan_limit=PLAN_LIMIT, sources=sources.values(),
+                           plan=plan_levels(character, assigned, sources, levels, boss=boss, focus=build.focus))
 
 
 @bp.get("/analysis")
