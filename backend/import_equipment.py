@@ -22,7 +22,9 @@ HAND = {"weapon", "shield", "catalyst"}
 ARMOR = {"head", "chest", "arms", "legs"}
 STAT_FIELDS = {"requirements", "weight", "base_damage", "scaling", "defenses", "effect",
                "upgrade_max", "load_neutral", "status_buildup", "damage_negation", "status_response",
-               "acquisition", "encounter", "health", "flat_defense", "scaling_coefficients", "guard"}
+               "acquisition", "encounter", "health", "flat_defense", "scaling_coefficients", "guard",
+               "status_threshold", "notes"}
+PHYSICAL_TYPES = ("strike", "slash", "pierce")
 
 
 def unique_object(pairs):
@@ -65,7 +67,9 @@ def validate_stats(value, category):
         "weight": lambda v: category in (HAND | ARMOR | {"talisman"}) and number(v, 0, 1000),
         "base_damage": lambda v: category in HAND and numeric_map(v, DAMAGE_TYPES, 0, 10000, True),
         "status_buildup": lambda v: category in HAND and numeric_map(v, STATUS_TYPES, 0, 10000, True),
-        "damage_negation": lambda v: category == "boss" and numeric_map(v, DAMAGE_TYPES, -100, 100),
+        "damage_negation": lambda v: category == "boss" and numeric_map(v, (*DAMAGE_TYPES, *PHYSICAL_TYPES), -100, 100),
+        "status_threshold": lambda v: category == "boss" and (v == {} or numeric_map(v, STATUS_TYPES, 1, 100000, True)),
+        "notes": lambda v: isinstance(v, list) and bool(v) and all(label(text, 300) for text in v),
         "status_response": lambda v: category == "boss" and isinstance(v, dict) and bool(v)
         and set(v) <= set(STATUS_TYPES) and all(mode in ("immune", "susceptible") for mode in v.values()),
         "scaling": lambda v: category in HAND and isinstance(v, dict) and bool(v)
@@ -106,6 +110,12 @@ def read_catalog(path, expected_digest, approval=None, fixture=False):
     if checksum != expected_digest:
         raise ValueError("Catalog bytes do not match the independently supplied SHA-256.")
     data = json.loads(raw, object_pairs_hook=unique_object)
+    return validated_catalog(data, checksum, "fixture" if fixture else "approved", approval)
+
+
+def validated_catalog(data, checksum, mode, approval=None):
+    """Check a manifest. Mode is approved, fixture (made up) or research (private, not approved)."""
+    fixture = mode == "fixture"
     if not isinstance(data, dict) or type(data.get("schema")) is not int or data["schema"] != 1:
         raise ValueError("Unsupported catalog manifest schema.")
     source = data.get("source")
@@ -117,9 +127,10 @@ def read_catalog(path, expected_digest, approval=None, fixture=False):
     scope = "fixture" if fixture else "base_game"
     if source.get("scope") != scope:
         raise ValueError("The manifest scope does not match the import mode.")
-    if not fixture and (not label(approval, 300) or approval != source.get("permission_reference")
-                        or not https(source.get("license_url")) or not label(source.get("patch"), 30)):
-        raise ValueError("Supply reviewed license evidence, a pinned patch and a matching approval reference.")
+    if mode == "approved" and (not label(approval, 300) or approval != source.get("permission_reference")):
+        raise ValueError("Supply a matching approval reference.")
+    if not fixture and (not https(source.get("license_url")) or not label(source.get("patch"), 30)):
+        raise ValueError("Supply reviewed license evidence and a pinned patch.")
     curve = source.get("endurance_capacity", {})
     if not isinstance(curve, dict) or any(key not in {str(n) for n in range(1, 100)}
                                           or not number(capacity, 0.001, 1000)
@@ -160,9 +171,11 @@ def read_catalog(path, expected_digest, approval=None, fixture=False):
     return source, rows, checksum
 
 
-def write_catalog(conn, snapshot, *, fixture=False):
+def write_catalog(conn, snapshot, *, fixture=False, mode=None):
     source, rows, digest = snapshot
-    mode = "fixture" if fixture else "approved"
+    mode = mode or ("fixture" if fixture else "approved")
+    # Made-up and private rows may only replace rows of their own kind.
+    replaceable = {"fixture": {"fixture"}, "research": {"research", "retired"}}.get(mode)
     revision = source["revision"]
     conn.execute(text("SELECT pg_advisory_xact_lock(72807349217111002)"))
     previous = conn.execute(select(CatalogSource.__table__).where(CatalogSource.revision == revision)).first()
@@ -180,7 +193,7 @@ def write_catalog(conn, snapshot, *, fixture=False):
     incoming = {(namespace(row["category"]), row["game_id"]): row["category"] for row in rows}
     for category, game_id, availability in existing:
         replacement = incoming.get((namespace(category), game_id))
-        if replacement is not None and (replacement != category or (fixture and availability != "fixture")):
+        if replacement is not None and (replacement != category or (replaceable and availability not in replaceable)):
             raise ValueError("Existing equipment identity needs reconciliation before replacement.")
     sources = CatalogSource.__table__
     conn.execute(update(sources).where(sources.c.availability == mode, sources.c.revision != revision)

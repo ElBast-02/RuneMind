@@ -53,10 +53,17 @@ def owned_build(build_id, lock=False):
     return row
 
 
+def visible_kinds():
+    kinds = {"approved"}
+    if current_app.config.get("CATALOG_TEST_FIXTURES"):
+        kinds.add("fixture")
+    if current_app.config.get("RESEARCH_CATALOG_ENABLED"):
+        kinds.add("research")
+    return kinds
+
+
 def visible_source():
-    return CatalogSource.availability.in_(
-        ("approved", "fixture") if current_app.config.get("CATALOG_TEST_FIXTURES") else ("approved",)
-    )
+    return CatalogSource.availability.in_(visible_kinds())
 
 
 def visible_sources():
@@ -126,7 +133,7 @@ def landing():
             CatalogSource, CatalogSource.revision == CatalogItem.source_revision,
         ).where(Build.character_id == character.id).order_by(Build.position)).all()
     count = len(builds)
-    permitted = {"approved", "fixture"} if current_app.config.get("CATALOG_TEST_FIXTURES") else {"approved"}
+    permitted = visible_kinds()
     builds = [(build, primary if availability in permitted else "Unavailable" if primary else None)
               for build, primary, availability in builds
               if search.casefold() in f"{build.name} {build.focus or ''}".casefold() and
