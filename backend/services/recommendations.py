@@ -143,7 +143,7 @@ def score_candidate(character, item, load, boss=None, focus=None):
 
 
 def load_description(load):
-    return f"{load['weight']} / {load['capacity']} ({load['ratio']}%, {load['band']})" if "band" in load else "Unavailable"
+    return f"{load['weight']} / {load['capacity']} ({load['ratio']:.1f}%, {load['band']})" if "band" in load else "Unavailable"
 
 
 def missing_evidence(item, boss, load):
@@ -156,11 +156,11 @@ def missing_evidence(item, boss, load):
             recorded = stats.get(key, {})
             expected = DAMAGE_TYPES if key == "base_damage" else STATUS_TYPES
             if not set(expected) <= recorded.keys():
-                missing.append(f"{label} is unavailable; unrecorded channels earn no credit.")
+                missing.append(f"{label} is unavailable, so it does not count.")
         if not set(STAT_KEYS) <= (stats.get("scaling", {}).keys() | stats.get("scaling_coefficients", {}).keys()):
             missing.append("Some scaling inputs are unavailable.")
         if set(stats.get("requirements", {})) != set(STAT_KEYS):
-            missing.append("Only recorded attribute requirements were checked.")
+            missing.append("Only the known attribute requirements were checked.")
         if boss is not None:
             if any(amount > 0 and key not in boss.stats.get("damage_negation", {})
                    for key, amount in stats.get("base_damage", {}).items()):
@@ -248,13 +248,13 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
                         for key, text in GAINS.items() if new_values[key] > old_values[key]]
         disadvantages = []
         if candidate.category in HAND:
-            benefits.append("Saved base attributes meet the recorded requirements.")
+            benefits.append("You meet its requirements.")
         if scaling_problem:
-            benefits.append("Improves both the preferred attribute scaling and recorded overall attribute alignment.")
+            benefits.append("Scales better with your preferred attribute and with your attributes overall.")
         if known and projected["weight"] < original_load["weight"]:
-            benefits.append("Reduces the recorded total equipment weight.")
+            benefits.append("Lowers your equipment load.")
         elif known and projected["weight"] > original_load["weight"]:
-            disadvantages.append("Increases the recorded equipment load.")
+            disadvantages.append("Raises your equipment load.")
         if band_change > 0:
             benefits.append(f"Improves the load classification from {original_load['band']} to {projected['band']}.")
         elif band_change < 0:
@@ -264,26 +264,26 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
         if candidate.category in HAND:
             if (candidate.stats.get("base_damage") and current.stats.get("base_damage")
                     and offensive_fit(candidate, boss)[0] < offensive_fit(current, boss)[0]):
-                disadvantages.append("Lower recorded base damage-channel index.")
+                disadvantages.append("Lower damage against this boss." if boss is not None else "Lower base damage.")
             if scaling_change is not None and scaling_change < 0:
-                disadvantages.append("Lower recorded scaling alignment with the saved attributes.")
+                disadvantages.append("Scales less well with your attributes.")
         if boss is not None and not better_only:
             if damage > old_damage:
-                benefits.append("Improves the recorded damage-channel suitability index for this boss.")
+                benefits.append("Its damage types suit this boss better.")
             if status > old_status:
-                benefits.append("Improves the recorded susceptible-status index for this boss.")
+                benefits.append("Its status effects suit this boss better.")
         if boss is not None:
             if immune_statuses(candidate, boss):
-                disadvantages.append("Some recorded status buildup targets an immune response.")
+                disadvantages.append("This boss is immune to one of its status effects.")
         if level is not None and level > 0:
             disadvantages.append(f"The current item is +{level}. Compare base properties; upgrades are selected separately.")
             maximum = candidate.stats.get("upgrade_max")
             if maximum is not None and maximum < level:
-                disadvantages.append(f"The alternative's recorded upgrade limit is +{maximum}.")
+                disadvantages.append(f"This item can only be upgraded to +{maximum}.")
         if current.category in ARMOR | {"shield"}:
             old_defense = components(character, current, original_load)["defense"]
             if components(character, candidate, projected)["defense"] < old_defense:
-                disadvantages.append("Lower recorded defensive-property index.")
+                disadvantages.append("Lower defenses.")
         results.append({
             "id": candidate.id, "name": candidate.name, "score": score, "current_score": score_now, "components": contributions,
             "load_band_change": band_change,

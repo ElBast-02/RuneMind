@@ -73,7 +73,7 @@ class RecommendationTests(unittest.TestCase):
         scenario = self.fixture["scenarios"][0]
         character, assigned, sources, alternatives, _ = context(self.fixture, scenario)
         result = analyzed_build(character, assigned, sources, alternatives, levels={"right_1": 26}, focus="strength")
-        self.assertTrue(any("saved +26 upgrade" in limit for limit in result["limitations"]))
+        self.assertTrue(any("+26 is higher than this item can be upgraded" in limit for limit in result["limitations"]))
         self.assertTrue(result["tips"][0]["recommendations"])
         self.assertTrue(any("current item is +26" in item for item in result["tips"][0]["recommendations"][0]["disadvantages"]))
 
@@ -84,7 +84,7 @@ class RecommendationTests(unittest.TestCase):
         current.stats = current.stats | {"requirements": {"strength": 0},
                                          "scaling": {"strength": "-", "dexterity": "S"}}
         result = analyzed_build(character, assigned, sources, alternatives, focus="strength")
-        self.assertTrue(any("recorded scaling favors another attribute" in reason for reason in result["limitations"]))
+        self.assertTrue(any("scales better with another attribute" in reason for reason in result["limitations"]))
         self.assertIn(result["tips"][0]["recommendations"][0]["id"], scenario["relevant"])
 
     def test_load_band_improvement_precedes_score_and_worsening_warns(self):
