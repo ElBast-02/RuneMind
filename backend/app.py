@@ -15,6 +15,7 @@ from .models import User
 from .routes import account, auth, bosses, characters, equipment, pages
 from .security import csrf_token, wants_html
 from .services import login_sessions
+from .services.pictures import picture_url
 
 
 @login_manager.user_loader
@@ -54,6 +55,7 @@ def create_app(config=None):
     app.register_blueprint(bosses.bp)
     app.register_blueprint(pages.bp)
     app.jinja_env.globals["csrf_token"] = csrf_token
+    app.jinja_env.globals["picture_url"] = picture_url
 
     @app.after_request
     def secure_response(response):

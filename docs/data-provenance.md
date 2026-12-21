@@ -71,6 +71,15 @@ The versioned fixtures are hand-authored, deterministic fictional JSON. Equipmen
 
 The seven owner-supplied Crimson mockups and bundled design brief were verified against the original Windows-fixed archive during Task 5G and reviewed again at Task 5J. Existing local cinematic art and isolated crops from references 04 and 06 support the character portraits and generic slot imagery. Their original production prompts, model versions and exact generation dates were not retained. The mockups establish project design intent. They do not provide game statistics, item identities or third-party game-art reuse permissions. See [UI reconstruction](ui-reconstruction.md). The user supplied the design direction and independent ChatGPT review packages. Codex inspected, integrated, corrected and tested the implementation locally. Both tools may contribute text, code and original fictional values. Cite them as tools used with human supervision and reproducible verification. No AI-generated statement is itself an independently verified game-data observation. Exact model versions and historical session transcripts are unavailable in this register.
 
+## Item and boss pictures
+
+| Picture | Source | Terms | Where it is kept |
+|---|---|---|---|
+| Icons for item types, armor, talismans and bosses | game-icons.net, from the npm package `game-icons-transparent` 1.0.2 | CC BY 3.0, [authors credited](../backend/static/images/icons/CREDITS.md) | In this repository |
+| Real item and boss pictures | Elden Ring Fan API [11], downloaded by `backend/item_pictures.py` | Game art owned by the game's publisher or its licensors. The API grants no rights to it. | Only on the owner's computer, in `instance/item-pictures` |
+
+`backend/services/pictures.py` picks the picture. The Item Database, build page, recommendations and boss pages use the real picture when it is on the computer and the private catalog is on. Otherwise they use the icon. Real pictures must not be committed, published or shown in screenshots that are shared.
+
 ## Maintenance requirement
 
 For each new source, record bibliography key and date of actual acquisition, author/provider, original item identity, exact versioned URL or local acquisition method, commit or publication date, SHA-256 of raw bytes, game patch/platform/scope, file size and processed counts. For each normalized field retain raw locator and value in private storage, units, conversion/version, status, independently checked evidence and applicable permissions. Retain separate private and public approval decisions. Record evidence gaps and failed retrievals. Link feature changes and algorithms to original implementation or the specific external reference. Update this register and BibTeX together as part of each milestone; retain old revisions instead of overwriting history. The bibliography records software dependencies and AI assistance separately from dataset sources. Neither attribution nor a successful validation run is approval to activate or redistribute game data.
