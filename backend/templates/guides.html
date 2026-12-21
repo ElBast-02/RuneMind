@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Guides{% endblock %}
+{% block body_class %}realm-page character-realm guides-realm{% endblock %}
+{% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/insights.css') }}">{% endblock %}
+{% macro table(headings, rows) %}
+<table class="guide-table"><thead><tr>{% for heading in headings %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+{% endmacro %}
+{% block content %}
+<main class="realm-layout" id="main">
+  <header class="equipment-heading"><h1>Guides</h1><p>How to start, and how RuneMind works out what it shows you.</p></header>
+  <div class="guide-layout">
+    <nav class="frame content-panel guide-index" aria-label="Guides">
+      <a href="#start">Getting started</a><a href="#readiness">Boss readiness</a><a href="#matchups">Strong and Weak Against</a>
+      <a href="#grades">Build grades</a><a href="#playstyle">Playstyle</a><a href="#levels">Next levels</a>
+    </nav>
+    <div>
+      <section class="frame content-panel" id="start"><h2>Getting started</h2>
+        <ol><li>Create a character with your class, level and attributes, and set it active.</li>
+          <li>Create a build and choose its weapons, armor and talismans.</li>
+          <li>Save the upgrade level of your weapon on the build page.</li>
+          <li>Open a boss, record your fights and rate your readiness.</li>
+          <li>Open the build's recommendations to see what to change next.</li></ol>
+      </section>
+      <section class="frame content-panel" id="readiness"><h2>Boss readiness</h2>
+        <p>RuneMind compares your level, Vigor, weapon and equipment load with what it expects for that boss. The boss's own defense shows which stage of the game it belongs to.</p>
+        {{ table(('Stage', 'Level', 'Vigor', 'Weapon'), stages) }}
+        <p>Weapons that stop at +10 use the same share of their own limit.</p>
+        {{ table(('Rating', 'Score'), ratings) }}
+        <p>A weapon that you cannot use yet, or an overloaded build, is never Well Prepared.</p>
+      </section>
+      <section class="frame content-panel" id="matchups"><h2>Strong and Weak Against</h2>
+        <p>For each boss, RuneMind checks how much of your weapon's base damage gets past its resistances. A status effect that works on the boss adds {{ status_bonus }}%.</p>
+        <ul><li><strong>Strong Against:</strong> {{ strong_from }}% or more gets through.</li>
+          <li><strong>Weak Against:</strong> {{ weak_up_to }}% or less gets through.</li></ul>
+        <p>Only weapons whose requirements you meet count, and the best one counts for each boss.</p>
+      </section>
+      <section class="frame content-panel" id="grades"><h2>Build grades</h2>
+        <p>Each grade comes from a score out of 100. The overall grade is their average.</p>
+        <ul><li><strong>Damage:</strong> your main weapon's upgrade, and whether your best attribute is the one it scales with.</li>
+          <li><strong>Survivability:</strong> Vigor, filled armor slots and equipment load.</li>
+          <li><strong>Versatility:</strong> {{ way_points }} points for each way to fight, such as a damage type, a status effect, range, spells or a shield.</li>
+          <li><strong>Boss Performance:</strong> the average matchup with every recorded boss.</li></ul>
+        {{ table(('Grade', 'Score'), grade_limits) }}
+      </section>
+      <section class="frame content-panel" id="playstyle"><h2>Playstyle</h2>
+        <p>The tags and the short text come from your highest damage attributes and your main weapon: its type, elemental damage and status effects. A held shield or spell tool adds its own tag.</p>
+      </section>
+      <section class="frame content-panel" id="levels"><h2>Next levels</h2>
+        <p>RuneMind spends your next levels in a fixed order: weapon requirements, Vigor, a lighter equipment load, then the attributes your weapon scales with. Damage grows more slowly after these values.</p>
+        {{ table(('Attribute', 'Slows down after'), soft_caps) }}
+      </section>
+      <p>These expected values, points and limits are RuneMind's own guideline. They are not official Elden Ring numbers.</p>
+    </div>
+  </div>
+</main>
+{% endblock %}

@@ -19,7 +19,9 @@ from ..models.equipment import Build
 from .bosses import visible_bosses
 from .equipment import feature_access
 from ..security import wants_html
+from ..services import build_insight, readiness
 from ..services.boss_progress import progress_by_boss, progress_totals
+from ..services.level_plan import SOFT_CAPS
 from ..services.verification import RESEND_DELAY, now
 
 bp = Blueprint("pages", __name__)
@@ -143,3 +145,18 @@ def edit_character_page(character_id):
 @bp.get("/about")
 def about():
     return render_template("about.html")
+
+
+@bp.get("/guides")
+def guides():
+    """The numbers come from the rules themselves, so this page always matches them."""
+    return render_template(
+        "guides.html",
+        stages=[(name[0].upper() + name[1:], level, vigor, f"+{upgrade}") for _, name, level, vigor, upgrade in readiness.STAGES],
+        ratings=[(readiness.WELL, f"{readiness.WELL_FROM} or more"), (readiness.REASONABLE, f"{readiness.REASONABLE_FROM} or more"),
+                 (readiness.UNDER, f"Below {readiness.REASONABLE_FROM}")],
+        status_bonus=round(readiness.STATUS_BONUS * 100), strong_from=round(build_insight.STRONG_FROM * 100),
+        weak_up_to=round(build_insight.WEAK_UP_TO * 100), way_points=build_insight.WAY_POINTS,
+        grade_limits=[(letter, f"{limit} or more") for limit, letter in build_insight.GRADES],
+        soft_caps=[(name.title(), value) for name, value in SOFT_CAPS.items()],
+    )

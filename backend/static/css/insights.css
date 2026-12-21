@@ -16,3 +16,13 @@
 .insight-grades progress { width: 100%; min-width: 2rem; height: .5rem; accent-color: var(--gold); }
 .insight-grades b { min-width: 1.6rem; color: var(--gold-bright); }
 .insight-grades details { grid-column: 1 / -1; }
+.guide-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--space); align-items: start; }
+.guide-layout section { margin-bottom: var(--space); scroll-margin-top: 1rem; }
+.guide-index { position: sticky; top: 1rem; display: grid; gap: .5rem; }
+.guide-table { width: 100%; margin: .75rem 0; border-collapse: collapse; }
+.guide-table th, .guide-table td { padding: .4rem .5rem; border-bottom: 1px solid #4a2f1a; text-align: left; }
+.guide-table th { color: var(--gold); font-weight: 500; }
+@media (max-width: 760px) {
+    .guide-layout { grid-template-columns: minmax(0, 1fr); }
+    .guide-index { position: static; }
+}
