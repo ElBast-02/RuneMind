@@ -16,6 +16,7 @@ from ..models import (
 from ..models.character import (
     CHARACTER_LIMIT,
     MAX_LEVEL,
+    MAX_RUNES,
     STARTING_CLASSES,
     ActiveCharacter,
     stat_budget_error,
@@ -32,6 +33,7 @@ def character_to_dict(character):
         "name": character.name,
         "starting_class": character.starting_class,
         "level": character.level,
+        "runes": character.runes,
     }
 
     for attribute in CHARACTER_ATTRIBUTES:
@@ -88,6 +90,11 @@ def validated_character(data, *, editing=None):
             return None, error
 
     values = {"name": name, "starting_class": starting_class, "level": level}
+    if "runes" in data:
+        runes = data["runes"]
+        if runes is not None and (type(runes) is not int or not 0 <= runes <= MAX_RUNES):
+            return None, f"Runes must be a whole number from 0 to {MAX_RUNES:,}, or empty."
+        values["runes"] = runes
     stats = {}
     for attribute in CHARACTER_ATTRIBUTES:
         value = data.get(attribute)

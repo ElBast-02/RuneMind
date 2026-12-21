@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from ..models.equipment import STAT_KEYS
+from ..models.equipment import SPELLS, STAT_KEYS
 
 
 def requirements_for(item, character):
@@ -25,7 +25,8 @@ def upgrade_valid(item, level):
 
 
 def equipment_load(character, assigned, visible_sources):
-    items = list(assigned.values())
+    # Spells weigh nothing.
+    items = [item for item in assigned.values() if item.category not in SPELLS]
     if any(item.source_revision not in visible_sources or item.stats.get("weight") is None for item in items):
         return {"reason": "Weight is unavailable for at least one equipped item."}
     weight = sum((Decimal(str(item.stats["weight"])) for item in items), Decimal(0))

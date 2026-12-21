@@ -249,8 +249,8 @@ Evaluation source files (original RuneMind):
 
 ## Private catalog for the test database
 
-`backend/research_catalog.py` joins four reviewed research files into one private catalog of 1,016 items
-and 59 base-game boss fights, revision `research-1.17.3-1`. It refuses a file whose SHA-256 differs from
+`backend/research_catalog.py` joins six reviewed research files into one private catalog of 1,016 items,
+169 spells and 59 base-game boss fights, revision `research-1.17.3-2`. It refuses a file whose SHA-256 differs from
 the pinned value. The files and their contents are not in this repository.
 
 | Facts | Source | Terms |
@@ -258,6 +258,7 @@ the pinned value. The files and their contents are not in this repository.
 | Names, weight, requirements, base damage, scaling, guard, defenses | Owner's installed game files, 1.17.3 | Private use only |
 | Status buildup, upgrade limits, scaling grades, weapon types | Elden Ring Weapon Calculator, 1.17 | MIT for its code; game data belongs to FromSoftware |
 | Talisman effects | Elden Ring Fan API | No licence stated |
+| Spell requirements, FP cost, memory slots, effects | Elden Ring Fan API | No licence stated |
 | Boss health, defense, resistances, immunities | Elden Ring Infusion Calculator, taken from Fextralife | No licence stated |
 | Load limit for each Endurance level | Owner's game files | Checked against [Eldenpedia](https://eldenring.wiki.gg/wiki/Equipment_Load), CC BY-SA 4.0 |
 
@@ -265,4 +266,5 @@ the pinned value. The files and their contents are not in this repository.
 - All 368 weapons, shields and spell tools match between the game files and the weapon calculator by name and scaling. Base damage differs for some shields and crossbows. RuneMind shows the value from the newer game files with a note, or leaves it out when the worksheet had already marked it as disputed.
 - The load limits match Eldenpedia at every Endurance level that was compared: 8, 9, 10, 20, 25, 30, 40, 50, 60, 70, 80 and 99.
 - Boss facts come from one source family, so they are not cross-checked. The boss page links to the original page.
+- Spell facts come from one source and are not cross-checked. Where the source has no requirement or effect, RuneMind shows it as unknown.
 - Five talismans change the load limit or Endurance. RuneMind reports the load of a build that wears one as unavailable instead of guessing.

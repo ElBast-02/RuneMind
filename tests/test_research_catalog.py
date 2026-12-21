@@ -42,6 +42,11 @@ def boss(name, dlc=False):
             "status": {"poison": None, "rot": [200, 300], "bleed": [150], "frost": None, "sleep": None, "madness": None}}
 
 
+def spell(name, faith=0, requires=True, **values):
+    needs = [{"name": key, "amount": amount} for key, amount in (("Intelligence", 0), ("Faith", faith), ("Arcane", 0))]
+    return {"id": name, "name": name, "cost": 12, "slots": 1, "effects": "Glows ", "requires": needs if requires else None} | values
+
+
 def write_research(folder, **changes):
     """Write made-up research files and return their pinned list."""
     content = {
@@ -54,6 +59,8 @@ def write_research(folder, **changes):
                     "weapons": [export("Paper of Swords", 0), export("Odd Blade", 1, 95), export("Lost Blade", 0)]},
         "bosses": {"bosses": [boss("Paper Knight"), boss("Later Knight", dlc=True)]},
         "talismans": [{"name": "Arsenal Charm", "effect": "Raises load"}, {"name": "Plain Ring", "effect": "Shines"}],
+        "sorceries": [spell("Paper Comet", requires=False, effects=None)],
+        "incantations": [spell("Paper Prayer", 15), spell("Lost Prayer")],
     } | changes
     for record in content["worksheet"]["records"]:
         record["verified_stats"] = {key: value for key, value in record["verified_stats"].items() if value is not None}
@@ -79,7 +86,7 @@ class ResearchCatalogRules(unittest.TestCase):
 
     def test_facts_from_every_source_are_joined(self):
         rows = self.rows()
-        self.assertEqual(len(rows), 7)
+        self.assertEqual(len(rows), 10)
         sword = rows["Paper of Swords"]
         self.assertEqual((sword["item_type"], sword["reinforcement"], sword["stats"]["upgrade_max"]), ("Katana", "standard", 25))
         self.assertEqual(sword["stats"]["status_buildup"]["blood_loss"], 40)
@@ -96,6 +103,16 @@ class ResearchCatalogRules(unittest.TestCase):
         self.assertEqual(rows["Odd Blade"]["stats"]["base_damage"]["physical"], 90)
         self.assertIn("sources disagree", rows["Lost Blade"]["stats"]["notes"][0])
         self.assertNotIn("base_damage", rows["Lost Blade"]["stats"])
+
+    def test_spells_keep_unknown_requirements_unknown(self):
+        rows = self.rows()
+        prayer, lost, comet = (rows[name] for name in ("Paper Prayer", "Lost Prayer", "Paper Comet"))
+        self.assertEqual((prayer["category"], comet["category"]), ("incantation", "sorcery"))
+        self.assertEqual(prayer["stats"]["requirements"], {"intelligence": 0, "faith": 15, "arcane": 0})
+        self.assertEqual([prayer["stats"][key] for key in ("fp_cost", "memory_slots", "effect")], [12, 1, "Glows"])
+        for row in (lost, comet):
+            self.assertNotIn("requirements", row["stats"])
+            self.assertIn("does not record", row["stats"]["notes"][0])
 
     def test_only_base_game_bosses_are_kept(self):
         rows = self.rows()

@@ -25,6 +25,8 @@
         {% if editing and (editing.starting_class is none or editing.level is none) %}
         <p>Legacy record. You can keep the existing profile incomplete or complete it with a valid stat allocation.</p>
         {% endif %}
+        <label for="runes">Runes held (optional)</label>
+        <input type="number" id="runes" name="runes" min="0" max="{{ max_runes }}" step="1"{% if editing and editing.runes is not none %} value="{{ editing.runes }}"{% endif %}>
         <button class="rm-button secondary-button" id="use-starting-stats" type="button" disabled>Use starting stats</button>
       </div>
     </section>

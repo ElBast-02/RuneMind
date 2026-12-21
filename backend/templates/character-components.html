@@ -22,6 +22,7 @@
 <strong>{{ character.name }}</strong>
 <span>{{ character.starting_class or 'Class unknown' }}</span>
 <span>{{ 'Level ' ~ character.level if character.level is not none else 'Level unknown' }}</span>
+{% if character.runes is not none %}<span>{{ '{:,}'.format(character.runes) }} runes</span>{% endif %}
 {% if label %}<small>{{ label }}</small>{% endif %}
 {% endmacro %}
 

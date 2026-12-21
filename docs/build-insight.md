@@ -38,6 +38,7 @@ The first weapon in slot order is the main one. Without a weapon, the first spel
 | Bleed, Frost and so on | Status effects of the main weapon |
 | Magic, Fire, Lightning, Holy | Base damage of the main weapon that is not physical |
 | Spells, Shield | A held spell tool or shield |
+| Sorceries, Incantations | Spells saved in the build |
 
 The short text is made of fixed sentences filled with the same facts, the equipment load and the Vigor that
 [boss readiness](boss-readiness.md) expects at this level. No language model writes it.

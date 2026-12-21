@@ -53,13 +53,22 @@ def digest(rows):
     return hashlib.sha256("\n".join(rows).encode()).hexdigest()
 
 
-def record_fingerprints(connection, tables=None):
-    """Return the row count and a checksum of every row for each table."""
-    tables = tables or [name for name in sorted(inspect(connection).get_table_names()) if name != "alembic_version"]
+def record_fingerprints(connection, tables=None, like=None):
+    """Return the row count, a checksum of every row and the columns for each table.
+
+    Pass an earlier result as like to check the same columns again, because an upgrade may add new ones.
+    """
+    if like is None:
+        inspector = inspect(connection)
+        tables = tables or [name for name in sorted(inspector.get_table_names()) if name != "alembic_version"]
+        columns = {table: tuple(column["name"] for column in inspector.get_columns(table)) for table in tables}
+    else:
+        columns = {table: names for table, (_, _, names) in like.items()}
     result = {}
-    for table in tables:
-        rows = connection.execute(text(f'SELECT row_to_json(t)::text FROM "{table}" t')).scalars().all()
-        result[table] = (len(rows), digest(sorted(rows)))
+    for table, names in columns.items():
+        listed = ", ".join(f'"{name}"' for name in names)
+        rows = connection.execute(text(f'SELECT row_to_json(t)::text FROM (SELECT {listed} FROM "{table}") t')).scalars().all()
+        result[table] = (len(rows), digest(sorted(rows)), names)
     return result
 
 
@@ -87,7 +96,7 @@ def upgrade_and_compare(connection):
     config = alembic_config()
     config.attributes["connection"] = connection
     command.upgrade(config, "head")
-    if record_fingerprints(connection, tables) != before:
+    if record_fingerprints(connection, like=before) != before:
         raise ValueError("An existing record changed, so the upgrade was undone.")
     return before
 
@@ -155,7 +164,7 @@ def upgrade_main(url, folder, apply=False):
         print(f"Backup: {backup} ({backup.stat().st_size} bytes)")
         records, schema = rehearse(url, backup)
         with engine.connect() as connection:
-            if record_fingerprints(connection, list(records)) != records:
+            if record_fingerprints(connection, like=records) != records:
                 raise ValueError("The main database changed after the backup. Close RuneMind and run this again.")
         print("The backup restores, matches the main database and upgrades without changing a record.")
         if not apply:
@@ -168,10 +177,10 @@ def upgrade_main(url, folder, apply=False):
             if structure_names(schema) != structure_names(rehearsed):
                 raise ValueError("The new structure differs from the rehearsal, so the upgrade was undone.")
         with engine.connect() as connection:
-            if (revision_of(connection), record_fingerprints(connection, list(records))) != (head, records):
+            if (revision_of(connection), record_fingerprints(connection, like=records)) != (head, records):
                 raise ValueError(f"The check after the upgrade failed. Keep the backup: {backup}")
         print(f"{url.database} is now at {head}. Every existing record is unchanged:")
-        for table, (count, _) in records.items():
+        for table, (count, _, _) in records.items():
             print(f"  {table}: {count}")
         return schema
     finally:

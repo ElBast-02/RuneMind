@@ -13,7 +13,7 @@ from sqlalchemy import create_engine
 
 from .config import get_database_url
 from .models.equipment import (
-    CATEGORIES, DAMAGE_TYPES, SLOT_CATEGORIES, STAT_KEYS, STATUS_TYPES,
+    CATEGORIES, DAMAGE_TYPES, SLOT_CATEGORIES, SPELLS, STAT_KEYS, STATUS_TYPES,
     CatalogItem, CatalogSource, ItemCategory, SlotCategory,
 )
 
@@ -23,7 +23,7 @@ ARMOR = {"head", "chest", "arms", "legs"}
 STAT_FIELDS = {"requirements", "weight", "base_damage", "scaling", "defenses", "effect",
                "upgrade_max", "load_neutral", "status_buildup", "damage_negation", "status_response",
                "acquisition", "encounter", "health", "flat_defense", "scaling_coefficients", "guard",
-               "status_threshold", "notes"}
+               "status_threshold", "notes", "fp_cost", "memory_slots"}
 PHYSICAL_TYPES = ("strike", "slash", "pierce")
 
 
@@ -58,11 +58,10 @@ def numeric_map(value, keys, minimum, maximum, integers=False):
 
 
 def validate_stats(value, category):
-    spells = {"sorcery", "incantation"}
     if not isinstance(value, dict) or not set(value) <= STAT_FIELDS:
         return False
     checks = {
-        "requirements": lambda v: (category in HAND or category in spells)
+        "requirements": lambda v: (category in HAND or category in SPELLS)
         and (v == {} or numeric_map(v, STAT_KEYS, 0, 99, True)),
         "weight": lambda v: category in (HAND | ARMOR | {"talisman"}) and number(v, 0, 1000),
         "base_damage": lambda v: category in HAND and numeric_map(v, DAMAGE_TYPES, 0, 10000, True),
@@ -75,7 +74,7 @@ def validate_stats(value, category):
         "scaling": lambda v: category in HAND and isinstance(v, dict) and bool(v)
         and set(v) <= set(STAT_KEYS) and all(grade in ("S", "A", "B", "C", "D", "E", "-") for grade in v.values()),
         "defenses": lambda v: category in ARMOR and numeric_map(v, DEFENSE, -100, 10000),
-        "effect": lambda v: category == "talisman" and label(v, 500),
+        "effect": lambda v: category in SPELLS | {"talisman"} and label(v, 500),
         "upgrade_max": lambda v: category in HAND and type(v) is int and 0 <= v <= 255,
         "load_neutral": lambda v: category == "talisman" and type(v) is bool,
         "acquisition": lambda v: category != "boss" and isinstance(v, dict)
@@ -87,6 +86,8 @@ def validate_stats(value, category):
         "health": lambda v: category == "boss" and type(v) is int and 1 <= v <= 10000000,
         "flat_defense": lambda v: category == "boss" and numeric_map(v, DAMAGE_TYPES, 0, 10000, True),
         "scaling_coefficients": lambda v: category in HAND and numeric_map(v, STAT_KEYS, 0, 100),
+        "fp_cost": lambda v: category in SPELLS and type(v) is int and 0 <= v <= 1000,
+        "memory_slots": lambda v: category in SPELLS and type(v) is int and 1 <= v <= 10,
         "guard": lambda v: category in HAND and numeric_map(v, (*DAMAGE_TYPES, "boost"), 0, 1000),
     }
     return all(checks[key](item) for key, item in value.items())
@@ -97,7 +98,7 @@ def namespace(category):
         return "weapon"
     if category in ARMOR:
         return "armor"
-    if category in {"sorcery", "incantation"}:
+    if category in SPELLS:
         return "magic"
     if category in {"spirit_ash", "consumable", "flask", "crystal_tear", "reference"}:
         return "goods"

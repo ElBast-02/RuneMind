@@ -1,6 +1,6 @@
 """Evaluate only the build facts supported by the reviewed snapshot."""
 
-from ..models.equipment import DAMAGE_TYPES, SLOTS, STAT_KEYS, STATUS_TYPES
+from ..models.equipment import DAMAGE_TYPES, SLOTS, SPELLS, STAT_KEYS, STATUS_TYPES
 from .equipment_facts import equipment_load, requirements_for, upgrade_valid
 from .recommendations import boss_problem, rank_replacements, scaling_mismatch
 
@@ -31,7 +31,7 @@ def analyzed_build(character, assigned, sources, alternatives=(), *, levels=None
             missing.append(f"{name}: item statistics are unavailable.")
             continue
         hand = item.category in {"weapon", "shield", "catalyst"}
-        requirements = requirements_for(item, character) if hand else []
+        requirements = requirements_for(item, character) if hand or item.category in SPELLS else []
         if requirements is None:
             missing.append(f"{item.name}: attribute requirements are unavailable.")
         elif requirements:
@@ -72,7 +72,7 @@ def analyzed_build(character, assigned, sources, alternatives=(), *, levels=None
         mismatch = scaling_mismatch(character, item, focus) if hand else None
         if mismatch:
             limits.append(f"{item.name}: recorded scaling favors another attribute over {mismatch.title()}.")
-        if requirements or load_problem or invalid_upgrade or mismatch:
+        if (hand and requirements) or load_problem or invalid_upgrade or mismatch:
             reasons = []
             if requirements:
                 reasons.append("Review same-category items whose recorded requirements your base attributes meet.")

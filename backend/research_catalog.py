@@ -22,12 +22,14 @@ from .models.equipment import DAMAGE_TYPES, STATUS_TYPES
 from .upgrade_main import BACKUPS, back_up, check_main, newest_revision, record_fingerprints, revision_of
 
 CATALOG_TABLES = {"catalog_items", "catalog_sources", "item_categories", "equipment_slot_categories"}
-REVISION = "research-1.17.3-1"
+REVISION = "research-1.17.3-2"
 FILES = {
     "worksheet": ("Task5C/proposed-import.private.json", "2f957a5b54689ffc657eb2b27968a74283a139f9a800f537040daa577896cf44"),
     "weapons": ("Task2C/raw/B/public/regulation-vanilla-v1.17.js", "6ae98b99429cf63f3f2c6a737cf90f6e7507fa67c1dd7e45cad5937a2f3824a5"),
     "bosses": ("Task2C/raw/A/data/bosses.json", "cc8793a6d45c759eb9a9951a6c337cf37fad056b53441625597dfb1684b492f1"),
     "talismans": ("Task5/raw/talismans.json", "00ecab7c5a48ac3f01e424a146ecf4968a157af9d5f8362e96960dbbcdcc87b4"),
+    "sorceries": ("Task5/raw/sorceries.json", "fd9feed24055386d845c926f6f91aed4daf06964a0ad679c7cd2e31db5448cbb"),
+    "incantations": ("Task5/raw/incantations.json", "da47a3037592921b5fa96fbdf96093a9b59ed784767712d96cf978c3f96bb976"),
 }
 RAW = "https://raw.githubusercontent.com/"
 URLS = {
@@ -35,6 +37,7 @@ URLS = {
     "weapons": RAW + "ThomasJClark/elden-ring-weapon-calculator/3539d87e446f3b9d5b94157f8a2023e28ffea7d2/public/regulation-vanilla-v1.17.js",
     "bosses": RAW + "kideuler/Elden-Ring-Calculator/7eb16017c50831d685ac95f95b8daadd700fa6b3/data/bosses.json",
     "talismans": RAW + "deliton/eldenring-api/1d2626ceda5eb8c08997e345e303344a64edc106/api/public/data/talismans.json",
+    "spells": "https://github.com/deliton/eldenring-api/tree/1d2626ceda5eb8c08997e345e303344a64edc106/api/public/data",
     "capacity": "https://eldenring.wiki.gg/wiki/Equipment_Load",
 }
 FACTS = [
@@ -43,6 +46,8 @@ FACTS = [
     {"facts": "Status buildup, upgrade limits and scaling grades", "from": "Elden Ring Weapon Calculator, version 1.17",
      "url": URLS["weapons"], "terms": "MIT code licence, game data belongs to FromSoftware"},
     {"facts": "Talisman effects", "from": "Elden Ring Fan API", "url": URLS["talismans"], "terms": "No licence stated"},
+    {"facts": "Spell requirements, FP cost, memory slots and effects", "from": "Elden Ring Fan API", "url": URLS["spells"],
+     "terms": "No licence stated"},
     {"facts": "Boss health, defense, resistances and immunities", "from": "Elden Ring Infusion Calculator, from Fextralife",
      "url": URLS["bosses"], "terms": "No licence stated"},
     {"facts": "Equipment load limit for each Endurance level", "from": "Owner's game files, checked against Eldenpedia",
@@ -131,15 +136,34 @@ def item_rows(data):
         yield row
 
 
+def text_id(value):
+    """Some sources have no numeric IDs, so RuneMind makes a stable one from the text ID."""
+    return int(hashlib.sha256(value.encode()).hexdigest()[:7], 16) + 1
+
+
+def spell_rows(data):
+    for category, key in (("sorcery", "sorceries"), ("incantation", "incantations")):
+        for spell in data[key]:
+            stats = {"fp_cost": spell["cost"], "memory_slots": spell["slots"]}
+            if spell["effects"]:
+                stats["effect"] = spell["effects"].strip()
+            needs = {row["name"].casefold(): row["amount"] for row in spell["requires"] or []}
+            # Every spell needs some attribute, so a source row with only zeros means that the value is missing.
+            if any(needs.values()):
+                stats["requirements"] = needs
+            else:
+                stats["notes"] = ["The source does not record the attribute requirements."]
+            yield {"category": category, "id": text_id(spell["id"]), "name": spell["name"], "scope": "base_game",
+                   "evidence": URLS["spells"], "stat_evidence": URLS["spells"], "stats": stats}
+
+
 def boss_rows(data):
     for boss in data["bosses"]["bosses"]:
         if boss["dlc"]:
             continue
         negation = boss["negation"]
         status = {ours: boss["status"][theirs] for theirs, ours in BOSS_STATUS.items()}
-        # The source has no numeric IDs, so RuneMind makes a stable one from its text ID.
-        game_id = int(hashlib.sha256(boss["id"].encode()).hexdigest()[:7], 16) + 1
-        yield {"category": "boss", "id": game_id, "name": boss["name"], "scope": "base_game",
+        yield {"category": "boss", "id": text_id(boss["id"]), "name": boss["name"], "scope": "base_game",
                "evidence": URLS["bosses"], "stat_evidence": boss["wiki"], "stats": {
                    "encounter": {"location": boss["location"], "cycle": 1},
                    "health": boss["hp"], "flat_defense": boss["defense"],
@@ -161,7 +185,7 @@ def build_catalog(folder, files=FILES):
             "endurance_capacity": capacity_curve(data["worksheet"]["capacity_curve_lead"]),
             "capacity_evidence": URLS["capacity"],
         },
-        "items": [*item_rows(data), *boss_rows(data)],
+        "items": [*item_rows(data), *spell_rows(data), *boss_rows(data)],
     }
     digest = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
     return validated_catalog(manifest, digest, "research")
@@ -233,7 +257,7 @@ def main():
         if args.main:
             count, records = load_main(check_main(get_database_url()), args.research, args.backups)
             print(f"The main database now has {count} private catalog records. Every other record is unchanged:")
-            for table, (rows, _) in records.items():
+            for table, (rows, _, _) in records.items():
                 print(f"  {table}: {rows}")
             return
         count = prepare_database(safe_database_url(args.database), args.research)

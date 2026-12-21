@@ -8,6 +8,7 @@ REQUIRED_ATTRIBUTES = ("vigor", "strength", "dexterity")
 DEFAULT_ATTRIBUTE = 10
 CHARACTER_LIMIT = 10
 MAX_LEVEL = 713
+MAX_RUNES = 999_999_999
 # Level followed by Vigor, Mind, Endurance, Strength, Dexterity, Intelligence, Faith, Arcane.
 _STARTING_STATS = {
     "Vagabond": (9, 15, 10, 11, 14, 13, 9, 9, 7),
@@ -63,6 +64,10 @@ class Character(db.Model):
     ))
     starting_class = db.Column(db.String(20), nullable=True)
     level = db.Column(db.Integer, nullable=True)
+    # Runes the character holds now, typed in by the player. Empty means not entered.
+    runes = db.Column(db.Integer, db.CheckConstraint(
+        f"runes BETWEEN 0 AND {MAX_RUNES}", name="ck_character_runes_range",
+    ))
 
     # All eight Elden Ring attributes
     vigor = db.Column(db.Integer, nullable=False)

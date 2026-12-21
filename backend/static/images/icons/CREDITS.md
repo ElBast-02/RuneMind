@@ -72,3 +72,10 @@ These also come from game-icons.net under the same licence. `add`, `account` and
 | armor | chest-armor | Delapouite |
 | load | weight | Delapouite |
 | duplicate | scroll-quill | Delapouite |
+
+These two icons were drawn for RuneMind:
+
+| File | Icon | Author |
+|---|---|---|
+| sorcery | star | RuneMind |
+| incantation | sun | RuneMind |

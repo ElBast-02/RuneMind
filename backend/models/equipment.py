@@ -5,11 +5,13 @@ CATEGORIES = dict(weapon="Weapons", shield="Shields", catalyst="Spell tools", he
                   ash_of_war="Ashes of War", sorcery="Sorceries", incantation="Incantations",
                   spirit_ash="Spirit Ashes", consumable="Consumables", flask="Flasks",
                   crystal_tear="Crystal Tears", reference="Reference items", boss="Bosses")
+SPELLS = {"sorcery", "incantation"}
 SLOTS = {
     "Hands": {f"{hand}_{index}": (f"{hand.title()} hand {index}", ("weapon", "shield", "catalyst"))
               for hand in ("right", "left") for index in range(1, 4)},
     "Armor": {part: (part.title(), (part,)) for part in ("head", "chest", "arms", "legs")},
     "Talismans": {f"talisman_{index}": (f"Talisman {index}", ("talisman",)) for index in range(1, 5)},
+    "Spells": {f"spell_{index}": (f"Spell {index}", ("sorcery", "incantation")) for index in range(1, 5)},
 }
 SLOT_CATEGORIES = {slot: categories for group in SLOTS.values() for slot, (_, categories) in group.items()}
 BUILD_LIMIT = 5

@@ -291,3 +291,12 @@ erDiagram
 - The catalog source and item models already hold approval state, patch provenance and optional statistics. Boss reference profiles use reviewed catalog fields and are not a separate speculative table. Verified game records, scaling coverage and boss-specific facts remain pending. Preview findings are derived on request and are not persisted as fictitious analysis records.
 - Login sessions store only token digests and server-side expiration. Sign-out removes the active session. Password and role changes revoke the account's sessions.
 - Credentials and verification/reset material are excluded from activity history. A user can read their own events, while administrators can read the filtered oversight view.
+
+## Change waiting for approval
+
+Revision `0013_character_runes` is in test databases only. It adds one column to `characters`, so the diagram above
+stays correct for the live database until the owner approves the upgrade.
+
+| Column | Type | Rule |
+|---|---|---|
+| `characters.runes` | integer, may be empty | From 0 to 999,999,999. The player types it in, so it depends only on the character. |
