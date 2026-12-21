@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "equipment-components.html" import catalog_sources, csrf, item_stats %}
+{% from "equipment-components.html" import catalog_sources, csrf, item_stats, picture %}
 {% block title %}Item Database{% endblock %}
 {% block body_class %}realm-page character-realm equipment-realm{% endblock %}
 {% block content %}
@@ -24,7 +24,7 @@
   <div class="catalog-grid">
     {% for item in items.items %}
     <article class="frame content-panel catalog-item">
-      <div class="catalog-item-heading">{% if item.category in ("weapon","shield","catalyst","head","chest","arms","legs","talisman") %}<span class="slot-art category-{{ item.category }}" aria-hidden="true"></span>{% endif %}<h2>{{ item.name }}</h2></div>
+      <div class="catalog-item-heading">{{ picture(item.category, item.name, item.item_type) }}<h2>{{ item.name }}</h2></div>
       <dl><div><dt>Category</dt><dd>{{ categories[item.category] }}</dd></div>
       {% if item.item_type %}<div><dt>Type</dt><dd>{{ item.item_type }}</dd></div>{% endif %}</dl>
       {{ item_stats(item) }}

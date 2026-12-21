@@ -1,4 +1,9 @@
 {% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% endmacro %}
+{# The name is always written next to the picture, so screen readers can skip it. #}
+{% macro picture(category, name, item_type=none, class='slot-art') %}
+{% set address = picture_url(category, name, item_type) %}
+{% if address %}<img class="{{ class }}" src="{{ address }}" alt="" loading="lazy">{% endif %}
+{% endmacro %}
 {% macro messages() %}
 {% for category, message in get_flashed_messages(with_categories=true) %}
 <p class="frame equipment-notice{% if category == 'error' %} status-error{% endif %}" role="status">{{ message }}</p>

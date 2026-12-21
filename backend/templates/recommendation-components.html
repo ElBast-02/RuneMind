@@ -1,4 +1,4 @@
-{% from "equipment-components.html" import stat_values %}
+{% from "equipment-components.html" import picture, stat_values %}
 {# One side of a comparison. "side" is the prefix used by the ranking result: "current_" or "". #}
 {% macro facts(option, side, load) %}
 <p>{{ option.measure or 'Score' }}: {{ option[side ~ 'score'] }}{% if not option.measure %} / 100{% endif %}</p>
@@ -29,9 +29,9 @@
   <li class="recommendation-option">
     {{ option_heading(option) }}
     <div class="recommendation-comparison">
-      <section><span class="slot-art category-{{ option.category }}" aria-hidden="true"></span><h5>Current &middot; {{ current_name }}</h5>{{ facts(option, 'current_', option.current_load) }}
+      <section>{{ picture(option.current_category, option.current_name, option.current_item_type) }}<h5>Current &middot; {{ current_name }}</h5>{{ facts(option, 'current_', option.current_load) }}
         {% if option.current_upgrade is not none %}<p>Saved upgrade: +{{ option.current_upgrade }}</p>{% endif %}</section>
-      <section><span class="slot-art category-{{ option.category }}" aria-hidden="true"></span><h5>Proposed &middot; {{ option.name }}</h5>{{ facts(option, '', option.projected_load) }}
+      <section>{{ picture(option.category, option.name, option.item_type) }}<h5>Proposed &middot; {{ option.name }}</h5>{{ facts(option, '', option.projected_load) }}
         {% if option.upgrade_max is not none %}<p>Highest upgrade: +{{ option.upgrade_max }}</p>{% endif %}</section>
     </div>
     <h5>Why it helps</h5><ul>{% for reason in option.benefits %}<li>{{ reason }}</li>{% endfor %}</ul>
