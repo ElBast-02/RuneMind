@@ -45,8 +45,8 @@ class MigrationTests(unittest.TestCase):
                     "SELECT role, session_version, created_at FROM users"
                 ).one(), ("user", 0, None))
                 current = connection.exec_driver_sql("SELECT * FROM characters").all()
-                self.assertEqual([row[:-3] for row in current], previous)
-                self.assertEqual(current[0][-3:], (None, None, None))
+                self.assertEqual([row[:-4] for row in current], previous)
+                self.assertEqual(current[0][-4:], (None, None, None, None))
                 self.assertEqual(connection.exec_driver_sql("SELECT COUNT(*) FROM active_characters").scalar(), 0)
             engine.dispose()
 

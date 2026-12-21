@@ -11,7 +11,7 @@ from ..models import (
     User,
 )
 from ..models.character import (
-    CHARACTER_LIMIT, MAX_LEVEL, STARTING_CLASSES, ActiveCharacter, stat_budget_error,
+    CHARACTER_LIMIT, MAX_LEVEL, MAX_RUNES, STARTING_CLASSES, ActiveCharacter, stat_budget_error,
 )
 from ..models.boss import BossEncounter
 from ..models.verification import VerificationChallenge
@@ -148,6 +148,7 @@ def character_context():
         attributes=CHARACTER_ATTRIBUTES,
         classes=STARTING_CLASSES,
         max_level=MAX_LEVEL,
+        max_runes=MAX_RUNES,
     )
 
 

@@ -16,7 +16,7 @@ from backend import upgrade_main
 from backend.config import PROJECT_ROOT
 
 DATABASE_URL = os.environ.get("RUNEMIND_UPGRADE_DATABASE_URL")
-START, HEAD = "0009_login_sessions", "0012_boss_assessments"
+START, HEAD = "0009_login_sessions", "0013_character_runes"
 
 
 class UpgradeRules(unittest.TestCase):
@@ -62,7 +62,9 @@ class UpgradeMadeUpDatabase(unittest.TestCase):
     def state(self):
         with self.engine.connect() as connection:
             tables = ("users", "characters", "active_characters")
-            return upgrade_main.revision_of(connection), upgrade_main.record_fingerprints(connection, tables)
+            # An upgrade may add columns, so later checks read the columns that were there first.
+            self.first = getattr(self, "first", None) or upgrade_main.record_fingerprints(connection, tables)
+            return upgrade_main.revision_of(connection), upgrade_main.record_fingerprints(connection, like=self.first)
 
     def test_rehearsal_reads_only_and_apply_keeps_every_record(self):
         _, records = self.state()

@@ -233,7 +233,7 @@ def main():
         if args.main:
             count, records = load_main(check_main(get_database_url()), args.research, args.backups)
             print(f"The main database now has {count} private catalog records. Every other record is unchanged:")
-            for table, (rows, _) in records.items():
+            for table, (rows, _, _) in records.items():
                 print(f"  {table}: {rows}")
             return
         count = prepare_database(safe_database_url(args.database), args.research)

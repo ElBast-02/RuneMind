@@ -43,6 +43,7 @@ once and sorts them, O(c log c).
 | `0010_character_attributes` | Checks for attribute values |
 | `0011_boss_encounters` | `boss_encounters`, the fight log |
 | `0012_boss_assessments` | `boss_assessments` and `boss_assessment_parts`, the saved ratings |
+| `0013_character_runes` | `characters.runes`, the runes a character holds. In test databases only until the owner approves. |
 
 The columns, keys and 3NF reasoning are in the [ER diagram page](database-er.md#boss-tables).
 The main database was upgraded on 22 December 2026 with `python -m backend.upgrade_main --apply`. The command makes a
