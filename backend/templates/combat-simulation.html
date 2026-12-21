@@ -1,13 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Combat Simulation{% endblock %}
+{% from "equipment-components.html" import build_tabs %}
+{% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/equipment.css') }}">{% endblock %}
 {% block body_class %}realm-page character-realm equipment-realm{% endblock %}
 {% block content %}
 <main class="realm-layout simulation-layout" id="main">
   <header class="equipment-heading">
-    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('equipment.detail', build_id=build.id) }}">{{ build.name }}</a> / <a href="{{ url_for('equipment.analysis', build=build.id) }}">Build Analysis</a></nav>
-    <h1>Combat simulation</h1>
+    <h1 class="engraved">Combat simulation</h1>
     <p>{{ character.name }} &middot; {{ build.name }}</p>
   </header>
+  {{ build_tabs(build, 'simulation') }}
   <section class="frame content-panel simulation-notice">
     <h2>Synthetic scenario</h2>
     <p>Uses recorded base damage and target properties where available, with your explicit assumptions for timing, scaling, stamina, upgrades and status procs. The default comparison uses the three highest suitability options. Other eligible candidates can be inspected individually. This is not an Elden Ring damage or win prediction.</p>
