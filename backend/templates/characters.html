@@ -2,6 +2,7 @@
 {% from "ui.html" import icon, card_title %}
 {% from "equipment-components.html" import picture %}
 {% from "character-components.html" import card, identity, profile_fields, art, active_picker %}
+{% from "build-insight-components.html" import playstyle_tags %}
 {% block title %}Characters{% endblock %}
 {% block body_class %}realm-page character-realm{% endblock %}
 {% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/characters.css') }}">{% endblock %}
@@ -90,8 +91,9 @@
     {% endif %}
     <section class="profile-column">
       {{ card_title('playstyle', 'Playstyle') }}
-      {% if summary and summary.build.focus %}<p><span class="chip chip-warn">{{ summary.build.focus }}</span></p><p class="muted">The focus you wrote for this build.</p>
-      {% else %}<p class="muted">Write a focus on a build to show it here.</p>{% endif %}
+      {% if summary %}{{ playstyle_tags(summary.style) }}<p>{{ summary.style.text }}</p>
+      {% if summary.build.focus %}<p class="muted">Your focus: {{ summary.build.focus }}</p>{% endif %}
+      {% else %}<p class="muted">Create a build to see its playstyle here.</p>{% endif %}
       {% if equipment_available %}
       <p data-character-builds="{{ selected.id }}">
         <a class="rm-button secondary-button" href="{{ url_for('equipment.landing') }}"{% if selected != active %} hidden{% endif %}>Manage builds</a>

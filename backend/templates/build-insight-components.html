@@ -1,41 +1,30 @@
 {# What RuneMind works out about a saved build. The rules are in services/build_insight.py. #}
+{% from "ui.html" import card_title %}
+{% from "equipment-components.html" import findings %}
 {% macro matchup_columns(insight) %}
 {% if insight.missing %}
-<div class="insight-column insight-wide"><strong>Strong and Weak Against</strong><small>{{ insight.missing }}</small></div>
+<div class="build-card-note note-warn insight-wide">{{ card_title('target', 'Strong and Weak Against') }}<p>{{ insight.missing }}</p></div>
 {% else %}
-<div class="insight-column insight-strong"><strong>Strong Against</strong><small>{{ insight.strong.summary }}</small></div>
-<div class="insight-column insight-weak"><strong>Weak Against</strong><small>{{ insight.weak.summary }}</small></div>
+<div class="build-card-note note-warn">{{ card_title('target', 'Strong Against') }}<p>{{ insight.strong.summary }}</p></div>
+<div class="build-card-note note-bad">{{ card_title('limitation', 'Weak Against') }}<p>{{ insight.weak.summary }}</p></div>
 {% endif %}
-{% endmacro %}
-
-{% macro matchup_box(title, kind, side) %}
-<section class="insight-box insight-{{ kind }}"><h3>{{ title }}</h3>
-  <ul><li>{{ side.summary }}</li>{% for fact in side.facts %}<li>{{ fact }}</li>{% endfor %}</ul>
-</section>
 {% endmacro %}
 
 {% macro matchup_boxes(insight) %}
 {% if insight.missing %}
-<section class="insight-box"><h3>Strong and Weak Against</h3><p>{{ insight.missing }}</p></section>
+{{ findings('Strong and Weak Against', 'target', 'warn', [], insight.missing) }}
 {% else %}
-{{ matchup_box('Strong Against', 'strong', insight.strong) }}
-{{ matchup_box('Weak Against', 'weak', insight.weak) }}
+{{ findings('Strong Against', 'target', 'warn', [insight.strong.summary] + insight.strong.facts) }}
+{{ findings('Weak Against', 'limitation', 'bad', [insight.weak.summary] + insight.weak.facts) }}
 {% endif %}
 {% endmacro %}
 
 {% macro playstyle_tags(style) %}
-{% if style.tags %}<ul class="insight-tags" aria-label="Playstyle">{% for tag in style.tags %}<li>{{ tag }}</li>{% endfor %}</ul>{% endif %}
-{% endmacro %}
-
-{% macro playstyle_box(style, build_name=none) %}
-<div class="insight-playstyle">{{ playstyle_tags(style) }}
-  <p>{{ style.text }}</p>
-  {% if build_name %}<small>From the build {{ build_name }}.</small>{% endif %}
-</div>
+{% if style.tags %}<ul class="insight-tags" aria-label="Playstyle">{% for tag in style.tags %}<li class="chip">{{ tag }}</li>{% endfor %}</ul>{% endif %}
 {% endmacro %}
 
 {% macro grade_panel(grades) %}
-<section class="insight-grades" aria-label="Build grades">
+<section class="frame content-panel insight-grades" aria-label="Build grades">
   <div class="insight-overall"><span>Overall Rating</span><strong>{{ grades.overall.letter or '&ndash;'|safe }}</strong>
     {% if not grades.overall.letter %}<small>{{ grades.overall.reason }}</small>{% endif %}</div>
   {% if grades.rows %}
@@ -45,6 +34,7 @@
   {% endfor %}</dl>
   <details><summary>Why these grades?</summary>
     <ul>{% for row in grades.rows %}<li><strong>{{ row.name }}{% if row.score is not none %} {{ row.score }} / 100{% endif %}.</strong> {{ row.reason }}</li>{% endfor %}</ul>
+    <a href="{{ url_for('pages.guides') }}#grades">How grades work</a>
   </details>
   {% endif %}
 </section>
