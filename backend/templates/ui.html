@@ -1,0 +1,13 @@
+{# Small drawings shared by every page. All icons live in one file, images/ui-icons.svg. #}
+{% macro icon(name) -%}
+<svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='images/ui-icons.svg') }}#{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro title(icon_name, text) -%}
+<h1 class="page-title">{{ icon(icon_name) }}<span>{{ text }}</span></h1>
+{%- endmacro %}
+
+{# A panel heading with its icon. "level" is the heading level, such as 2 or 3. #}
+{% macro card_title(icon_name, text, level=3) -%}
+<div class="card-title">{{ icon(icon_name) }}<h{{ level }}>{{ text }}</h{{ level }}></div>
+{%- endmacro %}
