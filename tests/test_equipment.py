@@ -149,7 +149,7 @@ class EquipmentTests(AuthFixture, unittest.TestCase):
             db.session.commit()
         self.assertEqual(self.client.get("/equipment").status_code, 200)
         self.assertEqual(self.client.get("/equipment/catalog").status_code, 200)
-        self.assertIn(b"Administrator preview", self.client.get("/equipment/analysis").data)
+        self.assertIn(b"Build Analysis</h1>", self.client.get("/equipment/analysis").data)
         self.assertEqual(self.client.get(f"/equipment/analysis?build={foreign_id}").status_code, 404)
         self.assertEqual(self.client.get(f"/equipment/builds/{foreign_id}").status_code, 404)
         self.assertEqual(self.client.get(f"/equipment/builds/{foreign_id}/simulation").status_code, 404)

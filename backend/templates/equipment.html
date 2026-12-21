@@ -9,7 +9,7 @@
     <nav class="frame rail-nav" aria-label="Equipment navigation">
       <a aria-current="page" href="{{ url_for('equipment.landing') }}">Builds</a>
       <a href="{{ url_for('equipment.catalog') }}">Item Database</a>
-      {% if analysis_available %}<a href="{{ url_for('equipment.analysis') }}">Analysis preview</a>{% endif %}
+      {% if analysis_available %}<a href="{{ url_for('equipment.analysis') }}">Build Analysis</a>{% endif %}
     </nav>
   </aside>
   <div class="equipment-main">

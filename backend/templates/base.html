@@ -26,7 +26,7 @@
         <a href="{{ url_for('bosses.landing') }}"{% if request.blueprint == 'bosses' %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">&#9873;</span> Bosses</a>
         {% else %}<span class="nav-planned">Equipment / Builds <small>Coming Soon</small></span>{% endif %}
         {% if analysis_available %}
-        <a href="{{ url_for('equipment.analysis') }}"{% if request.endpoint in ('equipment.analysis', 'equipment.simulation') %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">&#10023;</span> Build Analysis <small>Preview</small></a>
+        <a href="{{ url_for('equipment.analysis') }}"{% if request.endpoint in ('equipment.analysis', 'equipment.simulation') %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">&#10023;</span> Build Analysis</a>
         {% else %}<span class="nav-planned">Build Analysis <small>Coming Soon</small></span>{% endif %}
         <a href="{{ url_for('pages.about') }}"{% if request.endpoint == 'pages.about' %} aria-current="page"{% endif %}>About RuneMind</a>
         <details class="account-menu">

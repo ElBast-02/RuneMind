@@ -14,6 +14,7 @@ from ..models.equipment import (
 from ..security import csrf_required
 from ..services.activity import record
 from ..services.combat import Scenario, compare_shortlist
+from ..services.build_advice import slot_advice, talisman_ideas
 from ..services.level_plan import PLAN_LIMIT, plan_levels
 from ..services.recommendations import rank_replacements
 from ..services.equipment import SLOT_LABELS, analyzed_build, boss_comparison, requirements_for, upgrade_valid
@@ -27,7 +28,7 @@ def feature_access():
     preview = admin and current_app.config.get("EQUIPMENT_PREVIEW_ENABLED", False)
     published = current_app.config["EQUIPMENT_ENABLED"]
     return {"equipment_available": published or preview, "equipment_is_preview": preview and not published,
-            "analysis_available": admin and (published or preview)}
+            "analysis_available": published or preview}
 
 
 @bp.before_request
@@ -200,11 +201,20 @@ def recommendations(build_id):
     if chosen and boss is None:
         abort(404)
     sources = visible_sources()
-    assigned = {assignment.slot: item for assignment, item in assigned_rows([build.id])}
+    rows = assigned_rows([build.id])
+    assigned = {assignment.slot: item for assignment, item in rows}
+    upgrades = {assignment.slot: assignment.upgrade_level for assignment, _ in rows}
+    items = db.session.scalars(select(CatalogItem).where(
+        CatalogItem.category.in_({category for group in SLOT_CATEGORIES.values() for category in group}),
+        CatalogItem.source_revision.in_(sources),
+    )).all()
     siblings = db.session.scalars(select(Build).where(Build.character_id == character.id).order_by(Build.position)).all()
     return render_template("build-recommendations.html", build=build, character=character, siblings=siblings,
                            bosses=bosses, boss=boss, levels=levels, plan_limit=PLAN_LIMIT, sources=sources.values(),
-                           plan=plan_levels(character, assigned, sources, levels, boss=boss, focus=build.focus))
+                           plan=plan_levels(character, assigned, sources, levels, boss=boss, focus=build.focus),
+                           advice=slot_advice(character, assigned, sources, items, levels=upgrades, boss=boss, focus=build.focus),
+                           ideas=talisman_ideas(character, assigned, sources, [row for row in items if row.category == "talisman"]),
+                           advice_ready=bool(items))
 
 
 @bp.get("/analysis")

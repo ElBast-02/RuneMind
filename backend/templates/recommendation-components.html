@@ -1,0 +1,64 @@
+{% from "equipment-components.html" import stat_values %}
+{# One side of a comparison. "side" is the prefix used by the ranking result: "current_" or "". #}
+{% macro facts(option, side, load) %}
+<p>{{ option.measure or 'Score' }}: {{ option[side ~ 'score'] }}{% if not option.measure %} / 100{% endif %}</p>
+<p>Weight: {{ option[side ~ 'weight'] if option[side ~ 'weight'] is not none else 'Unavailable' }}</p>
+<p>Load: {{ load }}</p>
+{% if option.category in ('weapon', 'shield', 'catalyst') %}
+<p>Requirements: {{ stat_values(option[side ~ 'requirements']) }}</p>
+<p>Base damage: {{ stat_values(option[side ~ 'damage']) }}</p>
+<p>Scaling values: {{ stat_values(option[side ~ 'scaling']) }}</p>
+<p>Status buildup: {{ stat_values(option[side ~ 'status']) }}</p>
+{% endif %}
+{% if option.category in ('head', 'chest', 'arms', 'legs', 'shield') %}<p>Defenses: {{ stat_values(option[side ~ 'defense']) }}</p>{% endif %}
+{% endmacro %}
+
+{% macro option_heading(option) %}
+<h4>{{ option.name }} <span>{% if option.measure %}{{ option.measure }} {{ option.score }}{% else %}{{ option.score }} / 100{% endif %}</span></h4>
+{% if not option.measure %}<meter class="fit-meter" min="0" max="100" value="{{ option.score }}" aria-label="Suitability score"></meter>{% endif %}
+{% endmacro %}
+
+{% macro score_breakdown(option) %}
+{% if option.components %}<details><summary>How the score adds up</summary><ul>{% for key, points in option.components.items() %}<li>{{ key|title }}: {{ '%.1f'|format(points) }} points</li>{% endfor %}</ul></details>{% endif %}
+{% if option.missing %}<details><summary>What RuneMind could not check</summary><ul>{% for reason in option.missing %}<li>{{ reason }}</li>{% endfor %}</ul></details>{% endif %}
+{% endmacro %}
+
+{% macro option_list(options, current_name, build, slot, target=none) %}
+<ol class="recommendation-list">
+  {% for option in options %}
+  <li class="recommendation-option">
+    {{ option_heading(option) }}
+    <div class="recommendation-comparison">
+      <section><span class="slot-art category-{{ option.category }}" aria-hidden="true"></span><h5>Current &middot; {{ current_name }}</h5>{{ facts(option, 'current_', option.current_load) }}
+        {% if option.current_upgrade is not none %}<p>Saved upgrade: +{{ option.current_upgrade }}</p>{% endif %}</section>
+      <section><span class="slot-art category-{{ option.category }}" aria-hidden="true"></span><h5>Proposed &middot; {{ option.name }}</h5>{{ facts(option, '', option.projected_load) }}
+        {% if option.upgrade_max is not none %}<p>Highest upgrade: +{{ option.upgrade_max }}</p>{% endif %}</section>
+    </div>
+    <h5>Why it helps</h5><ul>{% for reason in option.benefits %}<li>{{ reason }}</li>{% endfor %}</ul>
+    {% if option.disadvantages %}<h5>Trade-offs</h5><ul>{% for reason in option.disadvantages %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}
+    {{ score_breakdown(option) }}
+    {% if target and option.category in ('weapon', 'shield', 'catalyst') %}
+    <a class="rm-button" href="{{ url_for('equipment.simulation', build_id=build.id, boss=target.id, slot=slot, alternative=option.id) }}">Compare in simulator</a>
+    {% endif %}
+    <a class="rm-button secondary-button" href="{{ url_for('equipment.catalog', build=build.id, slot=slot, q=option.name) }}" aria-label="Open {{ option.name }} in the catalog">Open in catalog</a>
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}
+
+{% macro score_note() %}<p class="equipment-note">Scores compare base values at +0: load, scaling, damage, status and defense. Missing data earns no points. Upgrades, skills, buffs and exact combat damage are not included.</p>{% endmacro %}
+
+{% macro ranked_options(tips, build, slot_labels, target=none) %}
+{% if tips %}
+{{ score_note() }}
+{% for tip in tips %}
+<section class="recommendation-group">
+  <h3>{{ slot_labels[tip.slot] }} &middot; {{ tip.item }}</h3>
+  {% for reason in tip.reasons %}<p>{{ reason }}</p>{% endfor %}
+  {% if tip.recommendations %}{{ option_list(tip.recommendations, tip.item, build, tip.slot, target) }}
+  {% else %}<p>No suitable alternative with the available catalog evidence.</p>{% endif %}
+  <a href="{{ url_for('equipment.catalog', build=build.id, slot=tip.slot) }}">Review compatible items</a>
+</section>
+{% endfor %}
+{% endif %}
+{% endmacro %}
