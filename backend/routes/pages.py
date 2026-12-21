@@ -16,8 +16,7 @@ from ..models.character import (
 from ..models.boss import BossEncounter
 from ..models.verification import VerificationChallenge
 from ..models.equipment import Build
-from .bosses import visible_bosses
-from .equipment import active_character, assigned_rows, feature_access, visible_sources
+from .equipment import active_character, assigned_rows, feature_access, visible_bosses, visible_sources
 from ..security import wants_html
 from ..services import build_insight, readiness
 from ..services.boss_progress import progress_by_boss, progress_totals
@@ -155,7 +154,19 @@ def character_context():
 @bp.get("/characters")
 @login_required
 def characters_page():
-    return render_template("characters.html", **character_context())
+    context = character_context()
+    return render_template("characters.html", **first_build_style(context["selected"]), **context)
+
+
+def first_build_style(character):
+    """The Playstyle box describes the character's first build."""
+    build = None
+    if character and feature_access()["equipment_available"]:
+        build = db.session.scalar(select(Build).where(Build.character_id == character.id).order_by(Build.position).limit(1))
+    if build is None:
+        return {"style_build": None, "style": None}
+    assigned = {row.slot: item for row, item in assigned_rows([build.id])}
+    return {"style_build": build, "style": build_insight.playstyle(character, assigned, visible_sources(), visible_bosses())}
 
 
 @bp.get("/characters/new")
