@@ -60,4 +60,8 @@ The owner approved the move from `0009_login_sessions` to `0012_boss_assessments
 `python -m backend.upgrade_main --apply` made a full backup outside the project, restored it into a separate
 copy and upgraded that copy first. The main upgrade then ran in one transaction with writers locked out.
 A checksum of every row in the 14 existing tables was the same before and after. The checksums of
-96 columns, 63 constraints and 30 indexes matched the tested structure. No item data was loaded.
+96 columns, 63 constraints and 30 indexes matched the tested structure.
+
+After another backup on the same day, `python -m backend.research_catalog FOLDER --main` loaded 1,075 private
+catalog records: 1,016 items and 59 bosses. The checksums of all 13 other tables stayed the same.
+The database structure did not change.
