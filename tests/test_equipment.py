@@ -110,6 +110,32 @@ class EquipmentTests(AuthFixture, unittest.TestCase):
         self.assertEqual(self.form("/equipment/builds/1/slots/right_1", item_id=self.sword).status_code, 404)
         self.assertEqual(self.form("/equipment/builds/1", action="delete", confirm="yes").status_code, 404)
 
+    def test_characters_page_sums_up_the_first_build_of_its_owner_only(self):
+        self.login()
+        self.assertIn("No build saved yet.", self.client.get("/characters").get_data(as_text=True))
+        self.form("/equipment/builds", name="First build", focus="Quick strikes")
+        self.form("/equipment/builds/1/slots/right_1", item_id=self.sword)
+        self.form("/equipment/builds/1/slots/head", item_id=self.helm)
+        self.form("/equipment/builds", name="Second build")
+        page = self.client.get("/characters").get_data(as_text=True)
+        for text in ("First build", "Quick strikes", "Sword Fixture", "Empty", "1 equipped", "0 equipped"):
+            self.assertIn(text, page)
+        self.assertNotIn("Second build", page)
+
+        with self.app.app_context():
+            stranger = User(username="Stranger", email="stranger@example.invalid", verification_status="legacy")
+            stranger.set_password("Fixture123!")
+            db.session.add(stranger)
+            db.session.flush()
+            db.session.add(Character(user_id=stranger.id, name="Stranger", vigor=10, strength=10, dexterity=10))
+            db.session.commit()
+        other = self.app.test_client()
+        other.post("/api/login", json={"username": "Stranger", "password": "Fixture123!"})
+        for path in ("/characters", "/characters?selected=1"):
+            page = other.get(path).get_data(as_text=True)
+            self.assertNotIn("First build", page)
+            self.assertNotIn("Sword Fixture", page)
+
     def test_talisman_progression_applies_across_builds(self):
         self.login()
         self.form("/equipment/builds", name="First")
