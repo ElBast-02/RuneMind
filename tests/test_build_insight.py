@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from backend.models.character import CHARACTER_ATTRIBUTES
 from backend.models.equipment import STAT_KEYS
-from backend.services.build_insight import strong_and_weak
+from backend.services.build_insight import playstyle, strong_and_weak
 
 SOURCES = {"test": SimpleNamespace(provenance={"endurance_capacity": {"20": 50}})}
 
@@ -68,6 +68,32 @@ class StrongAndWeak(unittest.TestCase):
             with self.subTest(reason=reason):
                 self.assertIn(reason, result["missing"])
                 self.assertNotIn("strong", result)
+
+
+class Playstyle(unittest.TestCase):
+    def describe(self, *held, **values):
+        slots = dict(zip(("right_1", "left_1", "left_2"), held))
+        bosses = [boss("One", {"blood_loss": "susceptible"}), boss("Two", {"blood_loss": "immune"})]
+        return playstyle(person(**values), slots, SOURCES, bosses)
+
+    def test_melee_build_with_a_status_and_two_close_attributes(self):
+        result = self.describe(item(status_buildup={"blood_loss": 45}, base_damage={"physical": 50, "fire": 50}),
+                               dexterity=50, arcane=40, vigor=50)
+        self.assertEqual(result["tags"], ["Dexterity", "Arcane", "Katana", "Bleed", "Fire"])
+        self.assertEqual(result["text"], "A Dexterity and Arcane build that fights up close with Paper Sword, a katana. "
+                         "It builds up blood loss, which works on 1 of 2 bosses. The equipment load is light. "
+                         "50 Vigor is at least the 40 that RuneMind expects around level 81.")
+
+    def test_ranged_and_spell_builds(self):
+        self.assertIn("fights from range with Paper Bow, a bow", self.describe(item("Paper Bow", kind="Bow"))["text"])
+        staff = item("Paper Staff", "catalyst", "Glintstone Staff", weight=3)
+        result = self.describe(staff, item("Paper Shield", "shield", "Small Shield", weight=2), intelligence=60)
+        self.assertEqual(result["tags"], ["Intelligence", "Glintstone Staff", "Shield"])
+        self.assertTrue(result["text"].startswith("An Intelligence build that casts spells with Paper Staff"))
+        self.assertIn("Spells", self.describe(item(), staff)["tags"])
+
+    def test_an_empty_build_has_no_tags(self):
+        self.assertEqual(self.describe(), {"tags": [], "text": "Add a weapon or spell tool to describe this build."})
 
 
 if __name__ == "__main__":

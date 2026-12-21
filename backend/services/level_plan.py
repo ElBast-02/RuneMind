@@ -19,12 +19,23 @@ SOFT_CAPS = {"strength": 60, "dexterity": 60, "intelligence": 50, "faith": 50, "
 VIGOR_SOFT_CAP = 60
 
 
+def known_level(character):
+    """Every starting class has 79 more attribute points than its level, so a missing level can be worked out."""
+    return character.level or max(1, sum(getattr(character, name) for name in CHARACTER_ATTRIBUTES) - 79)
+
+
+def stage_for_level(level):
+    """The first stage at or above this level, otherwise the last one."""
+    _, name, stage_level, vigor, upgrade = next((row for row in STAGES if row[2] >= level), STAGES[-1])
+    return {"name": name, "level": stage_level, "vigor": vigor, "upgrade": upgrade}
+
+
 def expected_vigor(level, boss):
-    """Use the boss's stage when there is one, otherwise the first stage at or above this level."""
+    """Use the boss's stage when there is one, otherwise the stage of this level."""
     stage = stage_for(boss) if boss else None
     if stage:
         return stage["vigor"], f"RuneMind expects about {stage['vigor']} Vigor for {boss.name}."
-    vigor = next((row[3] for row in STAGES if row[2] >= level), STAGES[-1][3])
+    vigor = stage_for_level(level)["vigor"]
     return vigor, f"RuneMind expects about {vigor} Vigor around level {level}."
 
 
@@ -39,8 +50,7 @@ def endurance_for_medium_load(load, curve, current):
 
 def plan_levels(character, assigned, sources, points, *, boss=None, focus=None):
     values = {name: getattr(character, name) for name in CHARACTER_ATTRIBUTES}
-    # Every starting class has 79 more attribute points than its level, so a missing level can be worked out.
-    level = character.level or max(1, sum(values.values()) - 79)
+    level = known_level(character)
     budget = max(0, min(points, sum(HIGHEST - value for value in values.values()), MAX_LEVEL - level))
     left = budget
     steps, notes = [], []

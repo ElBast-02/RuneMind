@@ -3,14 +3,19 @@
 See docs/build-insight.md for the rules and limits.
 """
 
-from ..models.equipment import SLOTS
-from .equipment_facts import requirements_for
+from ..models.equipment import DAMAGE_TYPES, SLOTS, STAT_KEYS, STATUS_TYPES
+from .equipment_facts import equipment_load, requirements_for
+from .level_plan import expected_vigor, known_level
 from .readiness import matchup
+from .recommendations import RANGED
 
 # A matchup of 1 means that all of the weapon's base damage gets through.
 STRONG_FROM, WEAK_UP_TO = 1.0, 0.7
 RESISTS_FROM = 30  # Percent of one damage type
 EXAMPLES = 3
+# A second attribute joins the first when it is at least this share of it.
+SECOND_ATTRIBUTE = 0.8
+STATUS_TAGS = {"blood_loss": "Bleed", "frostbite": "Frost"}
 
 
 def words(kind):
@@ -99,3 +104,53 @@ def strong_and_weak(character, assigned, sources, bosses):
     strong = [row for row in ranked if round(row[1]["share"], 6) >= STRONG_FROM]
     weak = [row for row in reversed(ranked) if round(row[1]["share"], 6) <= WEAK_UP_TO]
     return {"missing": None, "strong": side(matchups, strong, "Good", good), "weak": side(matchups, weak, "Poor", bad)}
+
+
+def with_article(phrase):
+    return f"{'an' if phrase[0].lower() in 'aeiou' else 'a'} {phrase}"
+
+
+def main_attributes(character):
+    """The highest damage attribute, and the next one when it is close."""
+    first, second = sorted(STAT_KEYS, key=lambda name: -getattr(character, name))[:2]
+    close = getattr(character, second) >= getattr(character, first) * SECOND_ATTRIBUTE
+    return [name.title() for name in ((first, second) if close else (first,))]
+
+
+def recorded(item, field, kinds):
+    return [kind for kind in kinds if item.stats.get(field, {}).get(kind, 0) > 0]
+
+
+def playstyle(character, assigned, sources, bosses):
+    """Tags and one short text from the attributes, the main weapon, other held items and the load."""
+    weapons = held_items(assigned, sources, "weapon")
+    tools = held_items(assigned, sources, "catalyst")
+    if not weapons and not tools:
+        return {"tags": [], "text": "Add a weapon or spell tool to describe this build."}
+    main = (weapons or tools)[0]
+    attributes = main_attributes(character)
+    statuses = recorded(main, "status_buildup", STATUS_TYPES)
+    tags = [*attributes, *([main.item_type] if main.item_type else []),
+            *(STATUS_TAGS.get(kind, words(kind).title()) for kind in statuses)]
+    if weapons:
+        tags += [kind.title() for kind in recorded(main, "base_damage", DAMAGE_TYPES) if kind != "physical"]
+        tags += ["Spells"] if tools else []
+    tags += ["Shield"] if held_items(assigned, sources, "shield") else []
+
+    fights = "casts spells" if not weapons else "fights from range" if main.item_type in RANGED else "fights up close"
+    kind = f", {with_article(main.item_type.lower())}" if main.item_type else ""
+    opening = with_article(f"{listed(attributes)} build")
+    text = [f"{opening[0].upper()}{opening[1:]} that {fights} with {main.name}{kind}."]
+    for status in statuses:
+        known = [boss.stats["status_response"][status] for boss in bosses
+                 if boss.source_revision == main.source_revision and status in boss.stats.get("status_response", {})]
+        works = f", which works on {known.count('susceptible')} of {len(known)} bosses" if known else ""
+        text.append(f"It builds up {words(status)}{works}.")
+    band = equipment_load(character, assigned, sources).get("band")
+    if band:
+        text.append(f"The equipment load is {band.lower()}.")
+    level = known_level(character)
+    vigor, _ = expected_vigor(level, None)
+    compared = "at least" if character.vigor >= vigor else "less than"
+    text.append(f"{character.vigor} Vigor is {compared} the {vigor} that RuneMind expects around level {level}.")
+    return {"tags": list(dict.fromkeys(tags)), "text": " ".join(text)}

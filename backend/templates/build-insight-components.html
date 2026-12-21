@@ -22,3 +22,14 @@
 {{ matchup_box('Weak Against', 'weak', insight.weak) }}
 {% endif %}
 {% endmacro %}
+
+{% macro playstyle_tags(style) %}
+{% if style.tags %}<ul class="insight-tags" aria-label="Playstyle">{% for tag in style.tags %}<li>{{ tag }}</li>{% endfor %}</ul>{% endif %}
+{% endmacro %}
+
+{% macro playstyle_box(style, build_name=none) %}
+<div class="insight-playstyle">{{ playstyle_tags(style) }}
+  <p>{{ style.text }}</p>
+  {% if build_name %}<small>From the build {{ build_name }}.</small>{% endif %}
+</div>
+{% endmacro %}
