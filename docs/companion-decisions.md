@@ -78,6 +78,7 @@ The data files are private and are not in this repository.
 - Boss facts come from one source family and describe the first playthrough. DLC bosses and items are left out.
 - Talisman effects are matched by words. Five talismans change the load limit, and RuneMind then shows the load as unavailable.
 - Most items have no location in the data, so Acquisition reads Unavailable.
+- Spells show how many memory slots they use, but RuneMind does not limit the total. It does not know how many Memory Stones a character has.
 
 ## Small changes to practise for the defense
 
