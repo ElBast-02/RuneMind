@@ -1,4 +1,4 @@
--- Canonical PostgreSQL schema at 0012_boss_assessments, verified 2026-12-22. Reference only.
+-- Canonical PostgreSQL schema at 0013_character_runes, verified 2026-12-22. Reference only.
 -- Written with pg_dump 16 from a test database whose structure checksums match the live one.
 --
 -- PostgreSQL database dump
@@ -279,12 +279,14 @@ CREATE TABLE public.characters (
     starting_class character varying(20),
     level integer,
     talisman_slots smallint,
+    runes integer,
     CONSTRAINT ck_character_arcane_range CHECK (((arcane >= 1) AND (arcane <= 99))),
     CONSTRAINT ck_character_dexterity_range CHECK (((dexterity >= 1) AND (dexterity <= 99))),
     CONSTRAINT ck_character_endurance_range CHECK (((endurance >= 1) AND (endurance <= 99))),
     CONSTRAINT ck_character_faith_range CHECK (((faith >= 1) AND (faith <= 99))),
     CONSTRAINT ck_character_intelligence_range CHECK (((intelligence >= 1) AND (intelligence <= 99))),
     CONSTRAINT ck_character_mind_range CHECK (((mind >= 1) AND (mind <= 99))),
+    CONSTRAINT ck_character_runes_range CHECK (((runes >= 0) AND (runes <= 999999999))),
     CONSTRAINT ck_character_strength_range CHECK (((strength >= 1) AND (strength <= 99))),
     CONSTRAINT ck_character_talisman_slots CHECK (((talisman_slots >= 1) AND (talisman_slots <= 4))),
     CONSTRAINT ck_character_vigor_range CHECK (((vigor >= 1) AND (vigor <= 99)))

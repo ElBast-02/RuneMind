@@ -1,5 +1,5 @@
 digraph RuneMind {
- graph [rankdir=LR, bgcolor="#101c2c", fontname="DejaVu Sans Bold",fontcolor="#ffda91", label="RuneMind   /   Database relationships     ·     0012     \n",labelloc=t,fontsize=24,pad=.32, nodesep=.37,ranksep=.68,splines=polyline]
+ graph [rankdir=LR, bgcolor="#101c2c", fontname="DejaVu Sans Bold",fontcolor="#ffda91", label="RuneMind   /   Database relationships     ·     0013     \n",labelloc=t,fontsize=24,pad=.32, nodesep=.37,ranksep=.68,splines=polyline]
  node [shape=box,style="filled,rounded",fillcolor="#1c3347",color="#5494ab",penwidth=1.35,fontname="DejaVu Sans",fontsize=14,fontcolor=white,margin=".16,.12"]
  edge [color="#83c8d9",fontcolor="#ace4ee",fontsize=11,fontname="DejaVu Sans",arrowsize=.78,penwidth=1.35,dir=both,arrowtail=teetee,arrowhead=crowodot]
  users [fillcolor="#704728",color="#efb669"]
