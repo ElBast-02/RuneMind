@@ -1,0 +1,24 @@
+{# What RuneMind works out about a saved build. The rules are in services/build_insight.py. #}
+{% macro matchup_columns(insight) %}
+{% if insight.missing %}
+<div class="insight-column insight-wide"><strong>Strong and Weak Against</strong><small>{{ insight.missing }}</small></div>
+{% else %}
+<div class="insight-column insight-strong"><strong>Strong Against</strong><small>{{ insight.strong.summary }}</small></div>
+<div class="insight-column insight-weak"><strong>Weak Against</strong><small>{{ insight.weak.summary }}</small></div>
+{% endif %}
+{% endmacro %}
+
+{% macro matchup_box(title, kind, side) %}
+<section class="insight-box insight-{{ kind }}"><h3>{{ title }}</h3>
+  <ul><li>{{ side.summary }}</li>{% for fact in side.facts %}<li>{{ fact }}</li>{% endfor %}</ul>
+</section>
+{% endmacro %}
+
+{% macro matchup_boxes(insight) %}
+{% if insight.missing %}
+<section class="insight-box"><h3>Strong and Weak Against</h3><p>{{ insight.missing }}</p></section>
+{% else %}
+{{ matchup_box('Strong Against', 'strong', insight.strong) }}
+{{ matchup_box('Weak Against', 'weak', insight.weak) }}
+{% endif %}
+{% endmacro %}

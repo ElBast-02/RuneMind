@@ -1,0 +1,7 @@
+/* Strong and Weak Against, playstyle, grades, notices and guides. */
+.insight-strong { --insight: #f0c264; }
+.insight-weak { --insight: #ff9d90; }
+.insight-column strong, .insight-box h3 { color: var(--insight, var(--gold-bright)); }
+.insight-column small { display: block; color: var(--text); }
+.insight-box { margin-top: .75rem; padding: .75rem 1rem; border: 1px solid var(--insight, var(--border)); background: #100a0899; }
+.insight-box ul { margin: .4rem 0 0; padding-left: 1.1rem; }
