@@ -237,3 +237,23 @@ Evaluation source files (original RuneMind):
 - `minimum-viable.private.json` — SHA-256 `6460ca0d2840ee3e3eda03cb3be65c8bfa5eaaa2e5efa1c53484c3ddbc785305`; private values excluded from the review package.
 - `pilot-worksheet.private.json` — SHA-256 `b1daa5f7e7e810f81622d39202b229832a2f4cc17e25c3a99befc0504d1e31c3`; private values excluded from the review package.
 - `activation-matrix.private.json` — SHA-256 `de94e078dac88098a4301b9b6909951c075f413a73c693d679ef1c3c5f758e89`; private values excluded from the review package.
+
+## Private catalog for the test database
+
+`backend/research_catalog.py` joins four reviewed research files into one private catalog of 1,016 items
+and 59 base-game boss fights, revision `research-1.17.3-1`. It refuses a file whose SHA-256 differs from
+the pinned value. The files and their contents are not in this repository.
+
+| Facts | Source | Terms |
+|---|---|---|
+| Names, weight, requirements, base damage, scaling, guard, defenses | Owner's installed game files, 1.17.3 | Private use only |
+| Status buildup, upgrade limits, scaling grades, weapon types | Elden Ring Weapon Calculator, 1.17 | MIT for its code; game data belongs to FromSoftware |
+| Talisman effects | Elden Ring Fan API | No licence stated |
+| Boss health, defense, resistances, immunities | Elden Ring Infusion Calculator, taken from Fextralife | No licence stated |
+| Load limit for each Endurance level | Owner's game files | Checked against [Eldenpedia](https://eldenring.wiki.gg/wiki/Equipment_Load), CC BY-SA 4.0 |
+
+- Because two sources state no licence, the catalog has its own `research` label. It is hidden unless `RESEARCH_CATALOG_ENABLED=1`, and it must stay off on any public server.
+- All 368 weapons, shields and spell tools match between the game files and the weapon calculator by name and scaling. Base damage differs for some shields and crossbows. RuneMind shows the value from the newer game files with a note, or leaves it out when the worksheet had already marked it as disputed.
+- The load limits match Eldenpedia at every Endurance level that was compared: 8, 9, 10, 20, 25, 30, 40, 50, 60, 70, 80 and 99.
+- Boss facts come from one source family, so they are not cross-checked. The boss page links to the original page.
+- Five talismans change the load limit or Endurance. RuneMind reports the load of a build that wears one as unavailable instead of guessing.

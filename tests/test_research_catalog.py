@@ -1,0 +1,143 @@
+"""Private catalog rules, checked with made-up files only."""
+
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from sqlalchemy.engine import make_url
+
+from backend.research_catalog import build_catalog, capacity_curve, safe_database_url, scaling_grade
+from boss_fixture import BossFixture
+
+from backend.extensions import db
+from backend.models.equipment import CatalogSource
+
+TIERS = [[1.75, "S"], [1.4, "A"], [0.9, "B"], [0.6, "C"], [0.25, "D"], [0.01, "E"]]
+KNOTS = {"knots": [{"stageMaxVal": "1", "stageMaxGrowVal": "10", "adjPt_maxGrowVal": "1"},
+                   {"stageMaxVal": "9", "stageMaxGrowVal": "26", "adjPt_maxGrowVal": "1"},
+                   {"stageMaxVal": "99", "stageMaxGrowVal": "100", "adjPt_maxGrowVal": "1"}]}
+
+
+def worksheet_item(category, number, name, **stats):
+    return {"category": category, "identity": [category, number], "name": name, "verified_stats": stats}
+
+
+def hand(number, name, **stats):
+    base = {"weight": 3, "base_damage": dict(physical=90, magic=0, fire=0, lightning=0, holy=0),
+            "scaling_coefficients": {"strength": 0.6, "dexterity": 0}, "requirements": {"strength": 5}}
+    return worksheet_item("weapon", number, name, **base | stats)
+
+
+def export(name, reinforce, attack=90):
+    return {"weaponName": name, "affinityId": 0, "weaponType": 13, "reinforceTypeId": reinforce,
+            "attack": [[0, attack]], "statusSpEffectParamIds": [7, 0, 0]}
+
+
+def boss(name, dlc=False):
+    resist = dict.fromkeys(("standard", "slash", "strike", "pierce", "magic", "fire", "lightning", "holy"), 10)
+    return {"id": name, "name": name, "location": "Test Hall", "dlc": dlc, "hp": 1000, "wiki": "https://example.invalid/boss",
+            "defense": dict.fromkeys(("physical", "magic", "fire", "lightning", "holy"), 105), "negation": resist,
+            "status": {"poison": None, "rot": [200, 300], "bleed": [150], "frost": None, "sleep": None, "madness": None}}
+
+
+def write_research(folder, **changes):
+    """Write made-up research files and return their pinned list."""
+    content = {
+        "worksheet": {"capacity_curve_lead": KNOTS, "records": [
+            hand(1, "Paper Of Swords"), hand(2, "Odd Blade"), hand(3, "Lost Blade", base_damage=None),
+            worksheet_item("talisman", 4, "Arsenal Charm", weight=1), worksheet_item("talisman", 5, "Plain Ring", weight=1),
+            worksheet_item("head", 6, "Paper Hat", weight=1, defenses={"physical": 1.5})]},
+        "weapons": {"scalingTiers": TIERS, "reinforceTypes": {"0": [{}] * 26, "1": [{}] * 11},
+                    "statusSpEffectParams": {"7": {"7": 40}},
+                    "weapons": [export("Paper of Swords", 0), export("Odd Blade", 1, 95), export("Lost Blade", 0)]},
+        "bosses": {"bosses": [boss("Paper Knight"), boss("Later Knight", dlc=True)]},
+        "talismans": [{"name": "Arsenal Charm", "effect": "Raises load"}, {"name": "Plain Ring", "effect": "Shines"}],
+    } | changes
+    for record in content["worksheet"]["records"]:
+        record["verified_stats"] = {key: value for key, value in record["verified_stats"].items() if value is not None}
+    files = {}
+    for key, value in content.items():
+        raw = json.dumps(value)
+        name = f"{key}.js" if key == "weapons" else f"{key}.json"
+        raw = f"const data = {raw};" if key == "weapons" else raw
+        (Path(folder) / name).write_text(raw, encoding="utf-8")
+        files[key] = (name, hashlib.sha256(raw.encode()).hexdigest())
+    return files
+
+
+class ResearchCatalogRules(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.files = write_research(self.folder)
+
+    def rows(self):
+        return {row["name"]: row for row in build_catalog(self.folder, self.files)[1]}
+
+    def test_facts_from_every_source_are_joined(self):
+        rows = self.rows()
+        self.assertEqual(len(rows), 7)
+        sword = rows["Paper of Swords"]
+        self.assertEqual((sword["item_type"], sword["reinforcement"], sword["stats"]["upgrade_max"]), ("Katana", "standard", 25))
+        self.assertEqual(sword["stats"]["status_buildup"]["blood_loss"], 40)
+        self.assertEqual(sword["stats"]["status_buildup"]["poison"], 0)
+        self.assertEqual(sword["stats"]["scaling"], {"strength": "C", "dexterity": "-"})
+        self.assertNotIn("notes", sword["stats"])
+        self.assertEqual(rows["Odd Blade"]["reinforcement"], "somber")
+        self.assertEqual(rows["Plain Ring"]["stats"]["effect"], "Shines")
+        self.assertEqual([rows[name]["stats"]["load_neutral"] for name in ("Arsenal Charm", "Plain Ring")], [False, True])
+
+    def test_disputed_and_missing_values_are_labelled(self):
+        rows = self.rows()
+        self.assertIn("differs between sources", rows["Odd Blade"]["stats"]["notes"][0])
+        self.assertEqual(rows["Odd Blade"]["stats"]["base_damage"]["physical"], 90)
+        self.assertIn("sources disagree", rows["Lost Blade"]["stats"]["notes"][0])
+        self.assertNotIn("base_damage", rows["Lost Blade"]["stats"])
+
+    def test_only_base_game_bosses_are_kept(self):
+        rows = self.rows()
+        self.assertNotIn("Later Knight", rows)
+        stats = rows["Paper Knight"]["stats"]
+        self.assertEqual(stats["status_response"]["poison"], "immune")
+        self.assertEqual(stats["status_threshold"], {"scarlet_rot": 200, "blood_loss": 150})
+        self.assertEqual(stats["damage_negation"]["physical"], 10)
+
+    def test_changed_files_are_refused(self):
+        (self.folder / "talismans.json").write_text("[]", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "not the reviewed file"):
+            build_catalog(self.folder, self.files)
+
+    def test_load_curve_and_grades(self):
+        curve = capacity_curve(KNOTS)
+        self.assertEqual((len(curve), curve["1"], curve["5"], curve["9"], curve["99"]), (99, 10, 18, 26, 100))
+        self.assertEqual([scaling_grade(value, TIERS) for value in (0, 0.01, 0.25, 0.89, 1.75)], ["-", "E", "D", "C", "S"])
+
+    def test_only_a_local_test_database_is_accepted(self):
+        url = make_url("postgresql+psycopg://user@127.0.0.1/runemind")
+        self.assertEqual(safe_database_url("runemind_test_app", url).database, "runemind_test_app")
+        for name in ("runemind", "runemind_test_", 'runemind_test_a"b', "postgres", None):
+            with self.assertRaises(ValueError):
+                safe_database_url(name, url)
+        with self.assertRaises(ValueError):
+            safe_database_url("runemind_test_app", url.set(host="db.example.invalid"))
+        with self.assertRaises(ValueError):
+            safe_database_url("runemind_test_app", url.set(database="runemind_test_app"))
+
+
+class ResearchVisibility(BossFixture, unittest.TestCase):
+    def test_private_rows_need_their_own_setting(self):
+        with self.app.app_context():
+            db.session.get(CatalogSource, "test").availability = "research"
+            db.session.commit()
+        self.assertNotIn("Glass Knight", self.page("/bosses"))
+        self.assertNotIn("Test Sword", self.page("/equipment/catalog"))
+        self.app.config["RESEARCH_CATALOG_ENABLED"] = True
+        self.assertIn("Glass Knight", self.page("/bosses"))
+        self.assertIn("Test Sword", self.page("/equipment/catalog"))
+
+
+if __name__ == "__main__":
+    unittest.main()
