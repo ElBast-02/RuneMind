@@ -47,6 +47,8 @@ class Spells(BossFixture, unittest.TestCase):
         page = self.page(f"/equipment/builds/{self.build}")
         self.assertIn("Faith 10 / 30 required", page)
         self.assertIn("Requirement check unavailable", page)
+        self.assertIn("<dt>Effect</dt><dd>Glows</dd>", page)
+        self.assertIn("<dt>FP cost</dt><dd>5</dd>", page)
 
     def test_spells_do_not_change_the_load(self):
         with self.app.app_context():
