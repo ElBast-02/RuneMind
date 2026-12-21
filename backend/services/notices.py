@@ -17,7 +17,7 @@ def build_problems(character, build, assigned, levels, sources):
     problems = []
     if not any(slot in assigned for slot in SLOTS["Hands"]):
         problems.append("no weapon is equipped.")
-    for slot in SLOTS["Hands"]:
+    for slot in (*SLOTS["Hands"], *SLOTS["Spells"]):
         item = assigned.get(slot)
         if item is None or item.source_revision not in sources:
             continue

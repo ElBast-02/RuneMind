@@ -3,7 +3,7 @@
 See docs/build-insight.md for the rules and limits.
 """
 
-from ..models.equipment import DAMAGE_TYPES, SLOTS, STAT_KEYS, STATUS_TYPES
+from ..models.equipment import CATEGORIES, DAMAGE_TYPES, SLOTS, STAT_KEYS, STATUS_TYPES
 from .equipment_facts import equipment_load, requirements_for
 from .level_plan import expected_vigor, known_level, stage_for_level
 from .readiness import LOAD_POINTS, MINIMUM_ASSESSED, expected_upgrade, matchup, part
@@ -138,6 +138,8 @@ def playstyle(character, assigned, sources, bosses):
     if weapons:
         tags += [kind.title() for kind in recorded(main, "base_damage", DAMAGE_TYPES) if kind != "physical"]
         tags += ["Spells"] if tools else []
+    tags += [CATEGORIES[item.category] for slot, item in assigned.items()
+             if slot in SLOTS["Spells"] and item.source_revision in sources]
     tags += ["Shield"] if held_items(assigned, sources, "shield") else []
 
     fights = "casts spells" if not weapons else "fights from range" if main.item_type in RANGED else "fights up close"
