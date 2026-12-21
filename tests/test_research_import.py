@@ -1,8 +1,11 @@
 """Load a made-up private catalog into PostgreSQL. CI requires this test."""
 
+import io
 import os
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
 from unittest.mock import patch
 
 from sqlalchemy import create_engine, text
@@ -37,6 +40,25 @@ class ResearchImport(unittest.TestCase):
             write_catalog(connection, (source, rows, "0" * 64), mode="research")
         with self.assertRaisesRegex(ValueError, "reconciliation"), engine.begin() as connection:
             write_catalog(connection, (source | {"revision": "made-up"}, rows, digest), fixture=True)
+
+    def test_the_main_import_makes_a_backup_and_leaves_other_records_alone(self):
+        url = make_url(DATABASE_URL)
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
+            catalog = research_catalog.build_catalog(folder, write_research(folder))
+            with patch.object(research_catalog, "build_catalog", return_value=catalog):
+                research_catalog.prepare_database(url, folder)
+                count, records = research_catalog.load_main(url, folder, folder)
+                self.assertEqual((count, len(list(Path(folder).glob("*.dump")))), (7, 1))
+                self.assertIn("users", records)
+                self.assertNotIn("catalog_items", records)
+
+                def damaging_write(connection, snapshot, mode):
+                    connection.execute(text("INSERT INTO auth_rate_limits VALUES ('fixture', 1, 1)"))
+
+                with patch.object(research_catalog, "write_catalog", damaging_write):
+                    with self.assertRaisesRegex(ValueError, "undone"):
+                        research_catalog.load_main(url, folder, folder)
+                self.assertEqual(research_catalog.load_main(url, folder, folder), (7, records))
 
     def items(self, url):
         engine = create_engine(url)

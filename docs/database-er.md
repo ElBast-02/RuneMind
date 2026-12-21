@@ -1,12 +1,9 @@
 # RuneMind database relationships
 
-Canonical `runemind` was verified at `0009_login_sessions` on 15 December 2026.
+Canonical `runemind` was verified at `0012_boss_assessments` on 22 December 2026.
 The first diagram records the historical pre-upgrade schema. The second is the
-editable physical ER diagram for the current schema. Its structures matched the
-rehearsal and were independently checked on the live PostgreSQL database.
-
-Later sections describe tables that exist only in test databases until the owner
-approves an upgrade. See [Tables waiting for approval](#tables-waiting-for-approval).
+editable physical ER diagram for the current schema. Checksums of all columns,
+constraints and indexes on the live PostgreSQL database matched the tested structure.
 
 - [Canonical data dictionary](database-schema-live.md)
 - [Canonical schema-only DDL](database-schema-live.sql)
@@ -93,11 +90,11 @@ erDiagram
 
 ## Verified canonical physical schema
 
-The canonical schema matches the rehearsal at `0009_login_sessions`. The two character references jointly allow at most one active row for a given character. Its owner is fixed, and that owner has only one selection row. The historical schema above had no composite ownership check.
+The live database is at `0012_boss_assessments`. The two character references jointly allow at most one active row for a given character. Its owner is fixed, and that owner has only one selection row. The historical schema above had no composite ownership check.
 
 [Connected overview](database-relationships.svg) · [Presentation PNG](database-relationships.png) · [Graphviz source](database-relationships.dot)
 
-Equipment storage exists and the public Equipment feature remains disabled.
+The catalog tables of the local main database hold one private source since 22 December 2026. The equipment and boss pages stay off by default and must stay off on a public server.
 
 ```mermaid
 erDiagram
@@ -204,39 +201,6 @@ erDiagram
         integer user_id FK
         bigint expires_at
     }
-    USERS ||--o| VERIFICATION_CHALLENGES : "user_id / CASCADE"
-    CHARACTERS ||--o| ACTIVE_CHARACTERS : "character_id / CASCADE"
-    USERS ||--o| ACTIVE_CHARACTERS : "user_id / CASCADE"
-    CHARACTERS ||--o| ACTIVE_CHARACTERS : "character_id+user_id / CASCADE"
-    USERS ||--o| PASSWORD_RESETS : "user_id / CASCADE"
-    USERS o|--o{ ACTIVITY_EVENTS : "actor_id / SET NULL"
-    USERS o|--o{ ACTIVITY_EVENTS : "subject_id / SET NULL"
-    ITEM_CATEGORIES ||--o{ EQUIPMENT_SLOT_CATEGORIES : "category / NO ACTION"
-    ITEM_CATEGORIES ||--o{ CATALOG_ITEMS : "category / NO ACTION"
-    CATALOG_SOURCES ||--o{ CATALOG_ITEMS : "source_revision / NO ACTION"
-    CHARACTERS ||--o{ BUILDS : "character_id / CASCADE"
-    BUILDS ||--o{ EQUIPMENT_ASSIGNMENTS : "build_id / CASCADE"
-    CATALOG_ITEMS ||--o{ EQUIPMENT_ASSIGNMENTS : "item_id+category / NO ACTION"
-    EQUIPMENT_SLOT_CATEGORIES ||--o{ EQUIPMENT_ASSIGNMENTS : "slot+category / NO ACTION"
-    USERS ||--o{ CHARACTERS : "user_id / NO ACTION"
-    USERS ||--o{ LOGIN_SESSIONS : "user_id / CASCADE"
-```
-
-## Tables waiting for approval
-
-The live database is still at `0009_login_sessions`. Test databases go further. Revision
-`0010_character_attributes` adds only checks. Revision `0011_boss_encounters` adds the
-fight log and `0012_boss_assessments` adds the saved readiness ratings. All other tables stay as drawn above.
-
-```mermaid
-erDiagram
-    CHARACTERS {
-        integer id PK
-    }
-    CATALOG_ITEMS {
-        integer id PK
-        varchar category FK
-    }
     BOSS_ENCOUNTERS {
         integer id PK
         integer character_id FK
@@ -245,9 +209,6 @@ erDiagram
         boolean defeated
         date fought_on
         varchar note
-    }
-    BUILDS {
-        integer id PK
     }
     BOSS_ASSESSMENTS {
         integer id PK
@@ -269,6 +230,22 @@ erDiagram
         smallint maximum
         text reason
     }
+    USERS ||--o| VERIFICATION_CHALLENGES : "user_id / CASCADE"
+    CHARACTERS ||--o| ACTIVE_CHARACTERS : "character_id / CASCADE"
+    USERS ||--o| ACTIVE_CHARACTERS : "user_id / CASCADE"
+    CHARACTERS ||--o| ACTIVE_CHARACTERS : "character_id+user_id / CASCADE"
+    USERS ||--o| PASSWORD_RESETS : "user_id / CASCADE"
+    USERS o|--o{ ACTIVITY_EVENTS : "actor_id / SET NULL"
+    USERS o|--o{ ACTIVITY_EVENTS : "subject_id / SET NULL"
+    ITEM_CATEGORIES ||--o{ EQUIPMENT_SLOT_CATEGORIES : "category / NO ACTION"
+    ITEM_CATEGORIES ||--o{ CATALOG_ITEMS : "category / NO ACTION"
+    CATALOG_SOURCES ||--o{ CATALOG_ITEMS : "source_revision / NO ACTION"
+    CHARACTERS ||--o{ BUILDS : "character_id / CASCADE"
+    BUILDS ||--o{ EQUIPMENT_ASSIGNMENTS : "build_id / CASCADE"
+    CATALOG_ITEMS ||--o{ EQUIPMENT_ASSIGNMENTS : "item_id+category / NO ACTION"
+    EQUIPMENT_SLOT_CATEGORIES ||--o{ EQUIPMENT_ASSIGNMENTS : "slot+category / NO ACTION"
+    USERS ||--o{ CHARACTERS : "user_id / NO ACTION"
+    USERS ||--o{ LOGIN_SESSIONS : "user_id / CASCADE"
     CHARACTERS ||--o{ BOSS_ASSESSMENTS : "character_id / CASCADE"
     CATALOG_ITEMS ||--o{ BOSS_ASSESSMENTS : "boss_id / NO ACTION"
     BUILDS o|--o{ BOSS_ASSESSMENTS : "build_id / SET NULL"
@@ -276,6 +253,11 @@ erDiagram
     CHARACTERS ||--o{ BOSS_ENCOUNTERS : "character_id / CASCADE"
     CATALOG_ITEMS ||--o{ BOSS_ENCOUNTERS : "boss_id / NO ACTION"
 ```
+
+## Boss tables
+
+Revision `0010_character_attributes` added only checks. Revision `0011_boss_encounters` added the fight log
+and `0012_boss_assessments` added the saved readiness ratings.
 
 - A boss is a catalog item with the category `boss`, so its name is stored once. The server checks the category before it saves a fight.
 - Status, total attempts and first win date are calculated from the fight log. Storing them again would allow two answers to disagree, which breaks 3NF.

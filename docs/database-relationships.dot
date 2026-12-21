@@ -1,11 +1,13 @@
 digraph RuneMind {
- graph [rankdir=LR, bgcolor="#101c2c", fontname="DejaVu Sans Bold",fontcolor="#ffda91", label="RuneMind   /   Database relationships     ·     0009     \n",labelloc=t,fontsize=24,pad=.32, nodesep=.37,ranksep=.68,splines=polyline]
+ graph [rankdir=LR, bgcolor="#101c2c", fontname="DejaVu Sans Bold",fontcolor="#ffda91", label="RuneMind   /   Database relationships     ·     0012     \n",labelloc=t,fontsize=24,pad=.32, nodesep=.37,ranksep=.68,splines=polyline]
  node [shape=box,style="filled,rounded",fillcolor="#1c3347",color="#5494ab",penwidth=1.35,fontname="DejaVu Sans",fontsize=14,fontcolor=white,margin=".16,.12"]
  edge [color="#83c8d9",fontcolor="#ace4ee",fontsize=11,fontname="DejaVu Sans",arrowsize=.78,penwidth=1.35,dir=both,arrowtail=teetee,arrowhead=crowodot]
  users [fillcolor="#704728",color="#efb669"]
  characters [fillcolor="#704728",color="#efb669"]
  builds [fillcolor="#704728",color="#efb669"]
  equipment_assignments [fillcolor="#704728",color="#efb669"]
+ boss_encounters [fillcolor="#704728",color="#efb669"]
+ boss_assessments [fillcolor="#704728",color="#efb669"]
  users -> characters [label="owns  ·  max 10 in app"]
  characters -> builds [label="saves  ·  max 5"]
  builds -> equipment_assignments [label="one per slot"]
@@ -21,6 +23,12 @@ digraph RuneMind {
  catalog_sources -> catalog_items [label="revision"]
  catalog_items -> equipment_assignments [label="item + category"]
  equipment_slot_categories -> equipment_assignments [label="slot + category"]
+ characters -> boss_encounters [label="fights"]
+ catalog_items -> boss_encounters [label="boss"]
+ characters -> boss_assessments [label="is rated"]
+ catalog_items -> boss_assessments [label="boss"]
+ builds -> boss_assessments [label="build, may be deleted",arrowtail=teeodot]
+ boss_assessments -> boss_assessment_parts [label="reasons"]
  subgraph cluster_system {
  label="Independent tables";fontsize=13;color="#55677a";style=rounded
  alembic_version; auth_rate_limits
