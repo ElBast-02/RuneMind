@@ -44,9 +44,10 @@ once and sorts them, O(c log c).
 | `0011_boss_encounters` | `boss_encounters`, the fight log |
 | `0012_boss_assessments` | `boss_assessments` and `boss_assessment_parts`, the saved ratings |
 
-The columns, keys and 3NF reasoning are in the [ER diagram page](database-er.md#tables-waiting-for-approval).
-These revisions are in test databases only. The main database stays at `0009_login_sessions` until the owner
-approves the upgrade after a backup.
+The columns, keys and 3NF reasoning are in the [ER diagram page](database-er.md#boss-tables).
+The main database was upgraded on 22 December 2026 with `python -m backend.upgrade_main --apply`. The command makes a
+backup, restores it into a copy, upgrades the copy first and then upgrades the main database in one transaction. It compares
+every existing record before and after.
 
 ## Data sources
 
