@@ -99,7 +99,7 @@ def talisman_ideas(character, assigned, sources, talismans, limit=4):
     """Match a need of this build with words in a talisman's effect. Effect strength is not scored."""
     needs = []
     if equipment_load(character, assigned, sources).get("band") in {"Heavy", "Overloaded"}:
-        needs.append((("maximum equip", "equip load"), "Your load is heavy, and this raises the limit."))
+        needs.append((("maximum equip", "equip load"), "Your load is heavy, and this raises the limit. RuneMind cannot add this effect to its load total yet."))
     held = [assigned[slot] for slot in SLOTS["Hands"] if slot in assigned and assigned[slot].source_revision in sources]
     for item in held:
         for name, actual, needed in requirements_for(item, character) or []:
