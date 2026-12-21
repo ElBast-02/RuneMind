@@ -94,7 +94,7 @@ The live database is at `0012_boss_assessments`. The two character references jo
 
 [Connected overview](database-relationships.svg) · [Presentation PNG](database-relationships.png) · [Graphviz source](database-relationships.dot)
 
-Equipment storage exists and the public Equipment feature remains disabled.
+The catalog tables of the local main database hold one private source since 22 December 2026. The equipment and boss pages stay off by default and must stay off on a public server.
 
 ```mermaid
 erDiagram
