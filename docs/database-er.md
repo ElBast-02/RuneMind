@@ -5,6 +5,9 @@ The first diagram records the historical pre-upgrade schema. The second is the
 editable physical ER diagram for the current schema. Its structures matched the
 rehearsal and were independently checked on the live PostgreSQL database.
 
+Later sections describe tables that exist only in test databases until the owner
+approves an upgrade. See [Tables waiting for approval](#tables-waiting-for-approval).
+
 - [Canonical data dictionary](database-schema-live.md)
 - [Canonical schema-only DDL](database-schema-live.sql)
 - [Canonical physical diagram SVG](database-schema-live.svg)
@@ -218,6 +221,38 @@ erDiagram
     USERS ||--o{ CHARACTERS : "user_id / NO ACTION"
     USERS ||--o{ LOGIN_SESSIONS : "user_id / CASCADE"
 ```
+
+## Tables waiting for approval
+
+The live database is still at `0009_login_sessions`. Test databases go further. Revision
+`0010_character_attributes` adds only checks. Revision `0011_boss_encounters` adds the
+fight log below. All other tables stay as drawn above.
+
+```mermaid
+erDiagram
+    CHARACTERS {
+        integer id PK
+    }
+    CATALOG_ITEMS {
+        integer id PK
+        varchar category FK
+    }
+    BOSS_ENCOUNTERS {
+        integer id PK
+        integer character_id FK
+        integer boss_id FK
+        smallint attempts
+        boolean defeated
+        date fought_on
+        varchar note
+    }
+    CHARACTERS ||--o{ BOSS_ENCOUNTERS : "character_id / CASCADE"
+    CATALOG_ITEMS ||--o{ BOSS_ENCOUNTERS : "boss_id / NO ACTION"
+```
+
+- A boss is a catalog item with the category `boss`, so its name is stored once. The server checks the category before it saves a fight.
+- Status, total attempts and first win date are calculated from the fight log. Storing them again would allow two answers to disagree, which breaks 3NF.
+- `attempts` must be from 1 to 999. The index on `character_id, boss_id` serves the progress query.
 
 ## Logical model and remaining data
 

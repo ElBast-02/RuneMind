@@ -23,6 +23,7 @@
         {% if equipment_available %}
         <a href="{{ url_for('equipment.landing') }}"{% if request.blueprint == 'equipment' and request.endpoint not in ('equipment.catalog', 'equipment.analysis', 'equipment.simulation') %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">&#9876;</span> Equipment{% if equipment_is_preview %} <small>Preview</small>{% endif %}</a>
         <a href="{{ url_for('equipment.catalog') }}"{% if request.endpoint == 'equipment.catalog' %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">&#9670;</span> Item Database</a>
+        <a href="{{ url_for('bosses.landing') }}"{% if request.blueprint == 'bosses' %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">&#9873;</span> Bosses</a>
         {% else %}<span class="nav-planned">Equipment / Builds <small>Coming Soon</small></span>{% endif %}
         {% if analysis_available %}
         <a href="{{ url_for('equipment.analysis') }}"{% if request.endpoint in ('equipment.analysis', 'equipment.simulation') %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">&#10023;</span> Build Analysis <small>Preview</small></a>

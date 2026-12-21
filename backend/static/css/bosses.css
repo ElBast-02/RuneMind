@@ -1,0 +1,37 @@
+/* Boss list, boss detail and readiness */
+.progress-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: .8rem; margin-bottom: var(--equipment-gap, 1rem); }
+.progress-total { display: grid; gap: .15rem; padding: .85rem 1rem; text-align: center; }
+.progress-total strong { font: 1.9rem var(--heading); color: var(--gold-bright); }
+.progress-total span { color: var(--muted); font-size: .9rem; }
+.progress-meter { display: block; width: 100%; height: .8rem; accent-color: #e1ac60; }
+.boss-list { display: grid; gap: .7rem; margin: 0; padding: 0; list-style: none; }
+.boss-row { display: grid; grid-template-columns: minmax(0, 2fr) auto minmax(0, 1.4fr) auto; gap: .5rem 1.2rem; align-items: center; padding: .9rem 1.2rem; }
+.boss-row h2 { font-size: 1.25rem; }
+.boss-row p { margin: .15rem 0 0; color: var(--muted); font-size: .92rem; }
+.boss-row .rm-button { margin: 0; }
+.status-badge { display: inline-block; padding: .25rem .7rem; border: 1px solid var(--border); border-radius: 3px; background: #17100d; color: var(--text); white-space: nowrap; font-size: .9rem; }
+.status-badge.defeated, .status-badge.well { border-color: #86a35f; color: #c1e0a0; }
+.status-badge.in-progress, .status-badge.reasonable { border-color: #d39a4a; color: #ffd694; }
+.status-badge.underprepared { border-color: #b9493a; color: #ffb0a0; }
+.boss-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--equipment-gap, 1rem); align-items: start; }
+.boss-section { margin-bottom: var(--equipment-gap, 1rem); }
+.boss-section textarea { display: block; width: 100%; min-height: 4rem; padding: .57rem .72rem; border: 1px solid #865e3d; border-radius: 3px; background: #0d0a09; color: var(--text); font: inherit; }
+.record-list, .score-parts { display: grid; gap: .6rem; margin: .8rem 0 0; padding: 0; list-style: none; }
+.record-list > li, .score-parts > li { padding: .6rem .8rem; border: 1px solid #68432d; background: #140d0b; overflow-wrap: anywhere; }
+.record-list p, .score-parts p { margin: .2rem 0 0; color: var(--muted); }
+.record-list details { margin-top: .5rem; }
+.record-list details form { margin-top: .7rem; }
+.boss-section h2 { margin-bottom: .6rem; }
+.boss-row h2 a { text-decoration: none; }
+.score-line { display: flex; justify-content: space-between; gap: 1rem; }
+.score-line strong { color: var(--gold-bright); }
+.readiness-result { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; }
+.readiness-result .score { font: 2.2rem var(--heading); color: var(--gold-bright); }
+@media (max-width: 900px) {
+    .boss-columns { grid-template-columns: minmax(0, 1fr); }
+    .boss-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .boss-row > :nth-child(3) { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+    .boss-row { grid-template-columns: minmax(0, 1fr); }
+}

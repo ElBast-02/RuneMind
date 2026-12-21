@@ -1,0 +1,41 @@
+{% macro status_badge(label, kind=none) %}<span class="status-badge {{ kind or label|lower|replace(' ', '-') }}">{{ label }}</span>{% endmacro %}
+{% macro day(value) %}<time datetime="{{ value.isoformat() }}">{{ value.day }} {{ value.strftime('%b %Y') }}</time>{% endmacro %}
+{% macro attempts(count) %}{{ count }} {{ 'attempt' if count == 1 else 'attempts' }}{% endmacro %}
+
+{% macro totals_panel(totals) %}
+<div class="progress-totals">
+  {% for label in ('Defeated', 'In Progress', 'Not Attempted') %}
+  <div class="frame progress-total"><strong>{{ totals[label] }}</strong><span>{{ label }}</span></div>
+  {% endfor %}
+  <div class="frame progress-total"><strong>{{ totals.attempts }}</strong><span>Total attempts</span></div>
+</div>
+{% endmacro %}
+
+{% macro rail_nav(current=none) %}
+<nav class="frame rail-nav" aria-label="Boss navigation">
+  <a href="{{ url_for('bosses.landing') }}"{% if current == 'bosses' %} aria-current="page"{% endif %}>All bosses</a>
+  <a href="{{ url_for('equipment.landing') }}">Builds</a>
+  <a href="{{ url_for('equipment.catalog') }}">Item Database</a>
+</nav>
+{% endmacro %}
+
+{% macro record_fields(prefix, today, attempt_limit, note_limit, record=none) %}
+<label for="{{ prefix }}-attempts">Attempts</label>
+<input id="{{ prefix }}-attempts" name="attempts" type="number" min="1" max="{{ attempt_limit }}" value="{{ record.attempts if record else 1 }}" required>
+<label for="{{ prefix }}-date">Date</label>
+<input id="{{ prefix }}-date" name="fought_on" type="date" min="2022-02-25" value="{{ record.fought_on if record else today }}" required>
+<label for="{{ prefix }}-result">Result</label>
+<select id="{{ prefix }}-result" name="result">
+  <option value="not_defeated">Not defeated yet</option>
+  <option value="defeated"{% if record and record.defeated %} selected{% endif %}>Defeated the boss</option>
+</select>
+<label for="{{ prefix }}-note">Note (optional)</label>
+<textarea id="{{ prefix }}-note" name="note" maxlength="{{ note_limit }}">{{ record.note or '' if record else '' }}</textarea>
+{% endmacro %}
+
+{% macro source_notes(sources) %}
+{% for source in sources %}
+<p class="equipment-note">{% if source.availability == 'fixture' %}Synthetic test catalog. These bosses and numbers are not Elden Ring data.
+  {% else %}Boss list from catalog revision {{ source.revision }}.{% endif %}</p>
+{% endfor %}
+{% endmacro %}
