@@ -15,9 +15,9 @@ from ..models.character import (
 )
 from ..models.boss import BossEncounter
 from ..models.verification import VerificationChallenge
-from ..models.equipment import Build
+from ..models.equipment import SLOTS, Build
 from .bosses import visible_bosses
-from .equipment import feature_access
+from .equipment import assigned_rows, feature_access, visible_sources
 from ..security import wants_html
 from ..services.boss_progress import progress_by_boss, progress_totals
 from ..services.verification import RESEND_DELAY, now
@@ -119,10 +119,27 @@ def character_context():
     )
 
 
+def equipment_summary(character):
+    """The items of the character's first build, in the four rows that the Characters page shows."""
+    build = db.session.scalar(select(Build).where(Build.character_id == character.id).order_by(Build.position))
+    if build is None:
+        return None
+    sources = visible_sources()
+    worn = {fitted.slot: item for fitted, item in assigned_rows([build.id]) if item.source_revision in sources}
+    rows = [{"label": label, "item": worn.get(slot), "text": worn[slot].name if slot in worn else "Empty"}
+            for slot, label in (("right_1", "Right hand"), ("left_1", "Left hand"))]
+    for group in ("Armor", "Talismans"):
+        items = [worn[slot] for slot in SLOTS[group] if slot in worn]
+        rows.append({"label": group, "item": items[0] if items else None, "text": f"{len(items)} equipped"})
+    return {"build": build, "rows": rows}
+
+
 @bp.get("/characters")
 @login_required
 def characters_page():
-    return render_template("characters.html", **character_context())
+    context = character_context()
+    shown = context["selected"] and feature_access()["equipment_available"]
+    return render_template("characters.html", summary=equipment_summary(context["selected"]) if shown else None, **context)
 
 
 @bp.get("/characters/new")

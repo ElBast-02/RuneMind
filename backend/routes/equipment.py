@@ -219,7 +219,7 @@ def recommendations(build_id):
     )).all()
     siblings = db.session.scalars(select(Build).where(Build.character_id == character.id).order_by(Build.position)).all()
     return render_template("build-recommendations.html", build=build, character=character, siblings=siblings,
-                           bosses=bosses, boss=boss, levels=levels, plan_limit=PLAN_LIMIT, sources=sources.values(),
+                           limit=BUILD_LIMIT, bosses=bosses, boss=boss, levels=levels, plan_limit=PLAN_LIMIT, sources=sources.values(),
                            plan=plan_levels(character, assigned, sources, levels, boss=boss, focus=build.focus),
                            advice=slot_advice(character, assigned, sources, items, levels=upgrades, boss=boss, focus=build.focus),
                            ideas=talisman_ideas(character, assigned, sources, [row for row in items if row.category == "talisman"]),
@@ -273,7 +273,7 @@ def analysis():
                          per_page=24, error_out=False)
     comparison = (boss_comparison(character, assigned, boss, sources, alternatives, levels=levels, focus=build.focus)
                   if build is not None and boss else None)
-    return render_template("gameplay-analysis.html", build=build, character=character, builds=builds,
+    return render_template("gameplay-analysis.html", limit=BUILD_LIMIT, build=build, character=character, builds=builds,
                            assessment=assessment, boss=boss, bosses=bosses, comparison=comparison,
                            search=search, slot_labels=SLOT_LABELS,
                            fixture=any(source.availability == "fixture" for source in sources.values()))

@@ -4,7 +4,7 @@
 {% block content %}
 <main class="realm-layout account-layout" id="main">
   <section class="frame content-panel">
-    <h1>{{ 'Admin Dashboard' if admin else 'My Activity' }}</h1>
+    <h1 class="engraved">{{ 'Admin Dashboard' if admin else 'My Activity' }}</h1>
     <div class="gold-divider" aria-hidden="true"></div>
     {% if admin %}
     <dl class="admin-metrics"><div><dt>Registered users</dt><dd>{{ user_total }}</dd></div><div><dt>Saved characters</dt><dd>{{ character_total }}</dd></div></dl>

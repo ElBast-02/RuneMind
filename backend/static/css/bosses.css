@@ -1,41 +1,48 @@
-/* Boss list, boss detail and readiness */
-.progress-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: .8rem; margin-bottom: var(--equipment-gap, 1rem); }
-.progress-total { display: grid; gap: .15rem; padding: .85rem 1rem; text-align: center; }
-.progress-total strong { font: 1.9rem var(--heading); color: var(--gold-bright); }
-.progress-total span { color: var(--muted); font-size: .9rem; }
-.progress-meter { display: block; width: 100%; height: .8rem; accent-color: #e1ac60; }
-.boss-list { display: grid; gap: .7rem; margin: 0; padding: 0; list-style: none; }
-.boss-row { display: grid; grid-template-columns: 7rem minmax(0, 2fr) auto minmax(0, 1.4fr) auto; gap: .5rem 1.2rem; align-items: center; padding: .9rem 1.2rem; }
-.boss-picture { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; border: 1px solid #68432d; border-radius: 3px; background: #12100e; }
-.boss-section .boss-picture { max-width: 24rem; margin-bottom: .8rem; }
-.boss-section .boss-picture[src$=".svg"] { max-width: 9rem; }
-.boss-row h2 { font-size: 1.25rem; }
-.boss-row p { margin: .15rem 0 0; color: var(--muted); font-size: .92rem; }
-.boss-row .rm-button { margin: 0; }
-.status-badge { display: inline-block; padding: .25rem .7rem; border: 1px solid var(--border); border-radius: 3px; background: #17100d; color: var(--text); white-space: nowrap; font-size: .9rem; }
-.status-badge.defeated, .status-badge.well { border-color: #86a35f; color: #c1e0a0; }
-.status-badge.in-progress, .status-badge.reasonable { border-color: #d39a4a; color: #ffd694; }
-.status-badge.underprepared { border-color: #b9493a; color: #ffb0a0; }
-.boss-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--equipment-gap, 1rem); align-items: start; }
-.boss-section { margin-bottom: var(--equipment-gap, 1rem); }
-.boss-section textarea { display: block; width: 100%; min-height: 4rem; padding: .57rem .72rem; border: 1px solid #865e3d; border-radius: 3px; background: #0d0a09; color: var(--text); font: inherit; }
-.record-list, .score-parts { display: grid; gap: .6rem; margin: .8rem 0 0; padding: 0; list-style: none; }
-.record-list > li, .score-parts > li { padding: .6rem .8rem; border: 1px solid #68432d; background: #140d0b; overflow-wrap: anywhere; }
-.record-list p, .score-parts p { margin: .2rem 0 0; color: var(--muted); }
-.record-list details { margin-top: .5rem; }
-.record-list details form { margin-top: .7rem; }
-.boss-section h2 { margin-bottom: .6rem; }
-.boss-row h2 a { text-decoration: none; }
+/* Boss list, boss page and readiness. Home uses the totals. */
+.progress-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 1rem; }
+.progress-total { text-align: center; line-height: 1.15; }
+.equipment-main .progress-totals { border: 12px solid transparent; border-image: url("../images/tile.svg") 14 fill / 14px; }
+.progress-total { border: 0; border-image: none; padding: .1rem .3rem; }
+.progress-total + .progress-total { border-left: 1px solid var(--line); }
+.progress-total strong { display: block; color: var(--gold-bright); font-size: 2.1rem; line-height: 1; font-variant-numeric: lining-nums; }
+.progress-total span { color: var(--muted); }
+
+.boss-list { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
+.boss-row { display: grid; grid-template-columns: 7.2rem minmax(0, 1.5fr) 8.6rem minmax(0, 1.3fr) auto; gap: .2rem 1.3rem; align-items: center; padding: 0 .4rem 0 0; }
+.boss-row:hover { border-image-source: url("../images/tile-hot.svg"); }
+.boss-row h2 { font-size: 1.32rem; }
+.boss-row h2 a { color: inherit; text-decoration: none; }
+.boss-row p { margin: 0; color: var(--muted); }
+.boss-picture { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; padding: 3px; border: 1px solid var(--border); border-radius: 4px; background: radial-gradient(ellipse at 50% 120%, #8c1c1488, transparent 70%), linear-gradient(#21130f, #0d0908); }
+.boss-row .status-badge { justify-self: center; }
+
+.boss-heading { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0 1.6rem; }
+.boss-heading .boss-picture { grid-row: 1 / 3; }
+.boss-heading h1 { align-self: end; }
+.boss-heading p { align-self: start; }
+.boss-columns { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.3rem; align-items: start; }
+.boss-columns > div { min-width: 0; }
+.boss-section h2 { margin-bottom: .7rem; padding-bottom: .4rem; border-bottom: 1px solid var(--line); }
+.record-list, .score-parts { display: grid; gap: .6rem; margin: .7rem 0 0; padding: 0; list-style: none; }
+.record-list > li, .score-parts > li { padding-bottom: .5rem; border-bottom: 1px solid #3f2c19; overflow-wrap: anywhere; }
+.record-list p, .score-parts p { margin: .1rem 0 0; color: var(--muted); }
+.record-list form { margin-top: .6rem; }
 .score-line { display: flex; justify-content: space-between; gap: 1rem; }
 .score-line strong { color: var(--gold-bright); }
-.readiness-result { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; }
-.readiness-result .score { font: 2.2rem var(--heading); color: var(--gold-bright); }
-@media (max-width: 900px) {
-    .boss-columns { grid-template-columns: minmax(0, 1fr); }
-    .boss-row { grid-template-columns: 7rem minmax(0, 1fr) auto; }
-    .boss-row > :nth-child(4) { grid-column: 1 / -1; }
-}
-@media (max-width: 560px) {
-    .boss-row { grid-template-columns: 6rem minmax(0, 1fr); }
-    .boss-row > :nth-child(n + 3) { grid-column: 1 / -1; justify-self: start; }
+.readiness-result { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.2rem; margin-top: .8rem; }
+.readiness-result .score { color: var(--gold-bright); font-size: 2.4rem; line-height: 1; }
+.fit-meter { margin-bottom: .6rem; }
+
+@media (max-width: 1100px) { .boss-columns { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+@media (max-width: 700px) {
+    .progress-total strong { font-size: 1.7rem; }
+    .progress-total span { display: block; font-size: .95rem; line-height: 1.05; }
+    .boss-row { grid-template-columns: 6rem auto minmax(0, 1fr); gap: .2rem .8rem; padding: 0; }
+    .boss-row .boss-picture { grid-row: 1 / 3; }
+    .boss-row > div { grid-column: 2 / 4; }
+    .boss-row .status-badge { justify-self: start; white-space: nowrap; }
+    .boss-row > p { font-size: .98rem; line-height: 1.1; }
+    .boss-row > .rm-button { display: none; }
+    .boss-heading { grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0 1rem; }
+    .boss-heading h1 { font-size: 1.75rem; }
 }
