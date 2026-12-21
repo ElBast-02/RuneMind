@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "ui.html" import icon, title, card_title %}
+{% from "ui.html" import icon, title, card_title, empty %}
 {% from "equipment-components.html" import csrf, messages, context %}
 {% from "build-insight-components.html" import matchup_columns, playstyle_tags %}
 {% block title %}Equipment{% endblock %}
@@ -49,7 +49,7 @@
           {{ playstyle_tags(insights[build.id].style) }}</div>
         {% if build.id in findings %}
         {% set notes = findings[build.id] %}
-        <div class="build-card-note note-good">{{ card_title('strength', 'Strength') }}<p>{{ notes.strengths|first if notes.strengths else 'No verified strength to report.' }}</p></div>
+        <div class="build-card-note note-good">{{ card_title('strength', 'Strength') }}<p>{{ notes.strengths|first if notes.strengths else 'No clear strength yet.' }}</p></div>
         {{ matchup_columns(insights[build.id].matchups) }}
         {% endif %}
         <div class="build-card-actions">
@@ -58,10 +58,13 @@
         </div>
       </article>
       {% else %}
-      <p class="frame content-panel">{{ 'No builds match these filters.' if count else 'Create a build to start assigning equipment.' }}</p>
+      {% if count %}{{ empty('equipment', 'No builds match', 'Try another name or show every build again.', url_for('equipment.landing'), 'Show all builds') }}
+      {% else %}{{ empty('equipment', 'No builds yet', 'A build holds the weapons, armor and talismans of ' ~ character.name ~ '.', '#create-build', 'Create your first build') }}{% endif %}
       {% endfor %}
     </div>
     <p class="equipment-count"><span>{{ count }} / {{ limit }} Builds{% if count == limit %} &middot; Limit reached{% endif %}</span></p>
+    {% else %}
+    {{ empty('characters', 'Choose a character first', 'Builds belong to a character. Create one, or set one active, to start.', url_for('pages.characters_page'), 'Go to Characters') }}
     {% endif %}
     {% if not analysis_available %}<p class="equipment-note">Build analysis is coming soon.</p>{% endif %}
   </div>

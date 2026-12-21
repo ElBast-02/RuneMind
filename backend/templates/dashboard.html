@@ -11,12 +11,12 @@
   <p>{% if totals.attempts %}{{ totals.Defeated }} of {{ totals.bosses }} bosses defeated.{% else %}No fights recorded yet. Open a boss to add the first one.{% endif %}</p>
   {% endif %}
 {% endmacro %}
-{% macro build_cards(items) %}
+{% macro build_cards(items, character) %}
   {% if items %}<div class="dashboard-builds">{% for build in items[:3] %}
     <a class="tile dashboard-build-card build-art-{{ loop.index }}" href="{{ url_for('equipment.detail', build_id=build.id) }}">
       <strong>{{ build.name }}</strong><small>{{ build.focus or 'No focus set' }}</small>
     </a>{% endfor %}</div>
-  {% else %}<p>No builds saved for this character.</p>{% endif %}
+  {% else %}<p>{{ 'No builds saved for this character.' if character else 'The builds of your active character appear here.' }}</p>{% endif %}
 {% endmacro %}
 {% macro quick_tile(address, icon_name, name, text) %}
 <a class="tile quick-tile" href="{{ address }}">{{ icon(icon_name) }}<span><strong>{{ name }}</strong><small>{{ text }}</small></span></a>
@@ -56,8 +56,8 @@
     <section class="frame content-panel">
       {% if equipment_available %}
       <div class="section-heading"><h2>Build Overview</h2><a href="{{ url_for('equipment.landing') }}">View All Builds &rarr;</a></div>
-      <div data-build-preview aria-live="polite">{{ build_cards(build_overview[active.id] if active else []) }}</div>
-      {% for character in characters %}<template id="build-preview-{{ character.id }}">{{ build_cards(build_overview[character.id]) }}</template>{% endfor %}
+      <div data-build-preview aria-live="polite">{{ build_cards(build_overview[active.id] if active else [], active) }}</div>
+      {% for character in characters %}<template id="build-preview-{{ character.id }}">{{ build_cards(build_overview[character.id], character) }}</template>{% endfor %}
       {% else %}
       <div class="section-heading"><h2>Character Overview</h2><span>{{ characters|length }} / {{ limit }} saved</span></div>
       {% if characters %}
