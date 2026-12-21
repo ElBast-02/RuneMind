@@ -12,8 +12,8 @@
 {% endmacro %}
 
 {% macro art(character) -%}
-{{ {'Samurai':'art-samurai','Astrologer':'art-mage','Prisoner':'art-mage',
-    'Prophet':'art-faith','Confessor':'art-faith','Vagabond':'art-knight','Hero':'art-knight',
+{{ {'Samurai':'art-samurai','Astrologer':'art-faith','Prisoner':'art-faith',
+    'Prophet':'art-faith','Confessor':'art-faith','Vagabond':'art-gold-knight','Hero':'art-knight',
     'Warrior':'art-knight','Bandit':'art-faith','Wretch':'art-neutral'}.get(character.starting_class,'art-neutral') }}
 {%- endmacro %}
 

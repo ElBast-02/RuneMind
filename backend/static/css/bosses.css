@@ -5,7 +5,9 @@
 .progress-total span { color: var(--muted); font-size: .9rem; }
 .progress-meter { display: block; width: 100%; height: .8rem; accent-color: #e1ac60; }
 .boss-list { display: grid; gap: .7rem; margin: 0; padding: 0; list-style: none; }
-.boss-row { display: grid; grid-template-columns: minmax(0, 2fr) auto minmax(0, 1.4fr) auto; gap: .5rem 1.2rem; align-items: center; padding: .9rem 1.2rem; }
+.boss-row { display: grid; grid-template-columns: 7rem minmax(0, 2fr) auto minmax(0, 1.4fr) auto; gap: .5rem 1.2rem; align-items: center; padding: .9rem 1.2rem; }
+.boss-picture { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; border: 1px solid #68432d; border-radius: 3px; background: #12100e; }
+.boss-section .boss-picture { max-width: 24rem; margin-bottom: .8rem; }
 .boss-row h2 { font-size: 1.25rem; }
 .boss-row p { margin: .15rem 0 0; color: var(--muted); font-size: .92rem; }
 .boss-row .rm-button { margin: 0; }
@@ -29,9 +31,10 @@
 .readiness-result .score { font: 2.2rem var(--heading); color: var(--gold-bright); }
 @media (max-width: 900px) {
     .boss-columns { grid-template-columns: minmax(0, 1fr); }
-    .boss-row { grid-template-columns: minmax(0, 1fr) auto; }
-    .boss-row > :nth-child(3) { grid-column: 1 / -1; }
+    .boss-row { grid-template-columns: 7rem minmax(0, 1fr) auto; }
+    .boss-row > :nth-child(4) { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) {
-    .boss-row { grid-template-columns: minmax(0, 1fr); }
+    .boss-row { grid-template-columns: 6rem minmax(0, 1fr); }
+    .boss-row > :nth-child(n + 3) { grid-column: 1 / -1; justify-self: start; }
 }

@@ -94,7 +94,8 @@ backend/
   templates/                       Jinja pages
   static/css/                      Shared styles
   static/js/                       Browser scripts for the existing APIs
-  static/images/                   Scenic artwork cropped from approved mockups
+  static/images/                   Scenic artwork cropped from approved mockups, and free item icons
+  item_pictures.py                 Downloads real game pictures to this computer for a private demo
   migrate_character_attributes.py  Explicit SQLite-to-PostgreSQL import utility
 docs/
   architecture.md                  Request flow and database lifecycle
@@ -151,6 +152,18 @@ It expects the data in `%USERPROFILE%\RuneMind-Research`. Set `RUNEMIND_MAILPIT_
 Open the RuneMind address that it prints. Verification codes and password-reset links arrive at the printed Mailpit address.
 Press Ctrl+C to stop. The PostgreSQL role in `.env` needs permission to create databases. Accounts and records stay for the next run.
 Follow the [manual test checklist](docs/test-checklist.md).
+
+### Show real item and boss pictures (optional)
+
+The website shows free icons unless real pictures are saved on your computer. To download them once, run:
+
+```cmd
+python -m backend.item_pictures "%USERPROFILE%\RuneMind-Research"
+```
+
+They are copyrighted game art. They are saved in the ignored `instance/item-pictures` folder and appear only
+with the private data above. Keep them out of GitHub, public servers and shared screenshots.
+The icons come from game-icons.net under CC BY 3.0. See the [credits](backend/static/images/icons/CREDITS.md).
 
 ### Start the existing fictional Task 3A website and Mailpit
 

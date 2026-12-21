@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "equipment-components.html" import catalog_sources, csrf, messages, item_stats %}
+{% from "equipment-components.html" import catalog_sources, csrf, messages, item_stats, picture %}
 {% block title %}{{ build.name }}{% endblock %}
 {% block body_class %}realm-page character-realm equipment-realm{% endblock %}
 {% block content %}
@@ -33,7 +33,7 @@
             <span class="slot-pick">Locked by recorded progression</span>
             {% else %}
             <a class="slot-pick" href="{{ url_for('equipment.catalog', build=build.id, slot=slot) }}">
-              {% if item %}<span class="slot-art category-{{ item.category }}" aria-hidden="true"></span>{% else %}<span aria-hidden="true">{% if legacy %}&#9670;{% else %}+{% endif %}</span>{% endif %}{{ item.name if item else 'Item unavailable' if legacy else 'Choose item' }}
+              {% if item %}{{ picture(item.category, item.name, item.item_type) }}{% else %}<span aria-hidden="true">{% if legacy %}&#9670;{% else %}+{% endif %}</span>{% endif %}{{ item.name if item else 'Item unavailable' if legacy else 'Choose item' }}
               {% if item or legacy %}<small>Replace item{% if upgrades.get(slot) is not none %} &middot; +{{ upgrades[slot] }}{% endif %}</small>{% endif %}
             </a>
             {% endif %}
