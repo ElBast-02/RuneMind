@@ -1,0 +1,230 @@
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Development process}
+
+The work was organized in GitHub issues with checkbox acceptance criteria and followed on a Kanban board. Larger pieces of work were developed on a branch and merged through a pull request. A commit message contains the number of its issue, so that every change can be traced back to its reason. On every push, GitHub Actions \cite{github} runs the three jobs in \cref{fig:pipeline}. The first job rejects new commits without an issue number, so this rule does not depend on memory.
+
+\begin{figure}[htbp]
+  \centering
+  \input{figures/pipeline}
+  \caption{Continuous integration jobs that run on every push}
+  \label{fig:pipeline}
+\end{figure}
+
+\subsection{Requirements}
+\label{sec:requirements}
+
+The requirements come from the proposal and were written as user stories. The most important ones are:
+
+\begin{itemize}
+  \item As a visitor, I can register, confirm my email address and sign in.
+  \item As a player, I can save my characters with their level and attributes, and only I can see them.
+  \item As a player, I can save several builds for a character and choose equipment for each slot.
+  \item As a player, I can choose a boss and see how ready my character is, and why.
+  \item As a player, I can get suggestions for better equipment and for my next levels.
+  \item As a player, I can record my fights and follow my progress.
+\end{itemize}
+
+Three quality requirements shaped the design. Private data must stay private, every piece of advice must show its reason, and missing data must be shown as missing instead of being guessed.
+
+\subsection{Screen designs}
+
+Screen designs are stored in the repository under \texttt{docs/screens/}, and the issue of a screen links to its design. The first set, from November 2026, covered sign-in, registration, characters and the dashboard. In December the project moved to a second visual identity in crimson and gold, and the existing pages were rebuilt to match it. \Cref{sec:finalstate} shows the designs beside the finished pages.
+
+The design uses the same few parts on every page: a framed panel, one style of primary button, and a side column for the active character. This keeps the pages consistent and the style sheet small. Pictures are never the only carrier of information. A rating is always written as text as well as shown by color.
+
+\subsection{Architecture}
+
+\Cref{fig:architecture} shows the parts of the application. RuneMind is a single server application, not a set of separate services, because one developer maintains it and all features share the same data. Flask \cite{flask} handles the requests and Jinja \cite{jinja} builds the pages on the server. JavaScript adds what needs a direct response, such as error messages beside a form field.
+
+\begin{figure}[htbp]
+  \centering
+  \input{figures/architecture}
+  \caption{Architecture of RuneMind}
+  \label{fig:architecture}
+\end{figure}
+
+The Python code has three layers:
+
+\begin{description}[leftmargin=1.2em]
+  \item[Routes] receive a request, check the session, the input and the owner of the record, and choose the response.
+  \item[Services] contain the rules. The readiness, recommendation and level-plan rules are functions that receive objects and return results. They do not query the database, so a test can call them directly.
+  \item[Models] describe the tables, their relationships and their constraints with SQLAlchemy \cite{sqlalchemy}.
+\end{description}
+
+As an example, saving a character goes through all layers. The browser sends the form as JSON to \texttt{POST /api/characters}. The route checks the session, the CSRF token and each value, and locks the user's row. The model adds the new record, PostgreSQL checks its constraints, and the browser shows either the new character or the error message.
+
+\subsection{Database}
+\label{sec:database}
+
+RuneMind uses PostgreSQL \cite{postgres}. \Cref{fig:er} shows the complete schema: \dbtables{} tables, one of which (\texttt{alembic\_version}) belongs to the migration tool Alembic \cite{alembic}. The schema is changed only through migrations, of which there are \migrations{}. An empty database and an existing one therefore reach the same structure.
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\linewidth,height=0.87\textheight,keepaspectratio]{er-diagram}
+  \caption[Entity-relationship diagram]{Entity-relationship diagram in crow's-foot notation, generated from a migrated database. Primary-key columns are bold. A question mark after a type means that the column may be empty.}
+  \label{fig:er}
+\end{figure}
+\end{landscape}
+
+\paragraph{Normalization.} The tables follow the third normal form, which goes back to Codd's work on dependencies between columns \cite{codd1971}. Each fact is stored once and depends on the key of its table. For example, a weapon's weight belongs to \texttt{catalog\_items}. A build only refers to the weapon. If the weight is corrected, every build sees the correction.
+
+There is one deliberate exception. \texttt{equipment\_assignments} repeats the \texttt{category} of the chosen item. The repeated column makes two composite foreign keys possible. One requires the item to have this category, and the other requires the slot to accept it. The database itself thus refuses a helmet in a weapon slot. The foreign key to the item also prevents the copy from becoming wrong, which is the usual danger of repeated data.
+
+\paragraph{Constraints.} The database has \dbforeign{} foreign keys, \dbchecks{} check constraints and \dbuniques{} unique constraints in addition to its primary keys. They repeat the most important rules of the application on purpose. An attribute must be between 1 and 99 even if a value arrives through an import script that never passes the web form. The active character is protected by a composite foreign key on character and user, so a user cannot select another user's character.
+
+\paragraph{Different kinds of items.} A weapon has damage, armor has defense and a boss has resistances. These facts are stored in one JSON column named \texttt{stats}. Separate tables for each kind would allow stricter types, but every kind of item would then need its own tables and queries. The cost of the chosen solution is that the import code, not the database, must check the content of this column.
+
+\paragraph{Calculated values.} Boss progress is calculated from the recorded fights and is not stored, so it cannot disagree with them. A readiness assessment, however, is stored with its parts and reasons. It describes the character on that day, which can no longer be calculated after the character changes.
+
+\subsection{Security}
+\label{sec:security}
+
+\Cref{tab:security} lists the main risks and the measure taken for each.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Security measures}
+  \label{tab:security}
+  \begin{tabularx}{\textwidth}{P{3.7cm}L}
+    \toprule
+    Risk & Measure \\
+    \midrule
+    Stolen password table & Passwords are hashed with scrypt \cite{rfc7914} and a random salt through Werkzeug \cite{werkzeug}. Scrypt needs much memory by design, which makes guessing expensive. \\
+    Password guessing & At most 20 sign-in attempts in five minutes. Wrong names and wrong passwords give the same message. \\
+    False email address & A six-digit code is sent by email. It is stored only as a keyed hash, ends after five minutes and allows five attempts. \\
+    Forgotten password & A reset link works once and ends after 30 minutes. The reply is the same whether or not the account exists. \\
+    Stolen session & Sessions are recorded in the database, end after 12 hours (30 days if the user chooses), and can be ended from the account page. A password change ends the old sessions. \\
+    Forged requests & Changes require a CSRF token, as OWASP recommends \cite{owasp_csrf}. \\
+    Access to other users' data & Every request for a private record is checked against the signed-in user. Another user's record gives the same ``not found'' answer as a missing one. \\
+    Injected content & Jinja escapes text, SQLAlchemy sends values as parameters, and a content security policy limits which scripts run. \\
+    Leaked secrets & Keys and passwords come from environment variables. The application refuses to start without a secret key. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Some limits need care when two requests arrive together. A user may have ten characters. If two requests both counted nine characters, both could add one. The application therefore locks the user's row before counting, so the second request waits and then counts ten.
+
+\subsection{Game data}
+\label{sec:data}
+
+RuneMind works with two catalogs. The \emph{demonstration catalog} contains made-up items and bosses. It is part of the repository and is used by the tests and by the pictures in this report. The \emph{private catalog} contains 1\,016 items, 169 spells and 59 bosses with values for one version of the game. It was prepared from the author's own copy of the game and compared with public community projects, such as ERDB \cite{erdb} and the weapon calculator by Clark \cite{calculator_b}.
+
+The rights to publish the real values have not been established. The private catalog is therefore not in the public repository, is switched off by default, and must match a recorded SHA-256 checksum before it is loaded. This report contains none of its values.
+
+Each item records the catalog version that it came from. The rules compare only items of the same version, because the game's values change between versions.
+
+\subsection{Boss-readiness rating}
+\label{sec:readiness}
+
+The rating answers the question ``is this character ready for this boss?''. \Cref{fig:readiness} shows the steps.
+
+\begin{figure}[htbp]
+  \centering
+  \input{figures/readiness}
+  \caption{Steps of the boss-readiness rating}
+  \label{fig:readiness}
+\end{figure}
+
+The rules first need to know how far into the game the boss appears. The boss's basic defense gives a good hint, because later bosses have a higher value. It selects one of six stages, and \cref{tab:stages} lists what RuneMind expects at each stage. The expected levels and upgrades were informed by two community guides \cite{twinfinite_levels,gamertweak_levels}. The expected Vigor, the weights and the limits of the ratings are the project's own choices.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Expected values for each stage. The upgrade is out of +25 and is scaled for weapons with another maximum.}
+  \label{tab:stages}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Stage & Boss defense up to & Level & Vigor & Upgrade \\
+    \midrule
+    Early game & 106 & 30 & 20 & +3 \\
+    Liurnia & 109 & 50 & 25 & +6 \\
+    Caelid and Altus Plateau & 113 & 65 & 35 & +10 \\
+    Leyndell & 115 & 90 & 40 & +15 \\
+    Mountaintops & 118 & 110 & 50 & +20 \\
+    Final areas & no limit & 125 & 55 & +24 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Six parts then give points:
+
+\begin{itemize}
+  \item \textbf{Level, Vigor and weapon upgrade (20 points each):} the actual value divided by the expected value, up to full points.
+  \item \textbf{Weapon requirements (15):} full points if the character can use the weapon properly, otherwise none.
+  \item \textbf{Damage matchup (15):} the share of the weapon's damage that the boss does not resist, plus 0.1 if the weapon causes a status effect that works on this boss.
+  \item \textbf{Equipment load (10):} 10 points for light, 8 for medium, 3 for heavy and 0 for overloaded.
+\end{itemize}
+
+Level, health and weapon upgrades have the most points because they matter in every fight. Missing data is treated differently from a bad value. A part without data is left out of both sides of the division. If parts worth fewer than 60 points remain, there is no rating at all.
+
+\paragraph{Worked example.} A made-up level 50 character has 25 Vigor and an Ashen Katana at +6 whose requirements are met. The boss, Knight of the Ember, has a defense of 113, so the expected values are level 65, 35 Vigor and +10. The boss resists 15\% of physical damage and can bleed, and the character's load is medium.
+\begin{align*}
+  \text{Level} &= 20 \cdot 50/65 \approx 15 &
+  \text{Requirements} &= 15 \\
+  \text{Vigor} &= 20 \cdot 25/35 \approx 14 &
+  \text{Matchup} &= 15 \cdot (0.85 + 0.1) \approx 14 \\
+  \text{Upgrade} &= 20 \cdot 6/10 = 12 &
+  \text{Load} &= 8
+\end{align*}
+The sum is 78 of 100, which gives ``Reasonably Prepared''. The weakest parts, upgrade and Vigor, are the ones to improve first. \Cref{fig:boss} shows the same rating in the application.
+
+\subsection{Recommendations}
+\label{sec:recommendations}
+
+\paragraph{Equipment.} For each filled slot, the rules look for better items in two steps. The first step removes candidates that cannot be used: another category, unmet requirements, a build that would become overloaded, or a weapon that is no better against the chosen boss. The second step scores what is left. Hard limits are thus never traded against points. For weapons the score is
+\[
+  S = 100 \sum_{i} w_i \, x_i , \qquad 0 \le x_i \le 1 ,
+\]
+where $x_i$ is one of the five measures in \cref{tab:weights}. With a boss selected, damage and status effects weigh more, because they depend on the boss.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Weights $w_i$ of the weapon score}
+  \label{tab:weights}
+  \begin{tabular}{lrr}
+    \toprule
+    Measure & Without a boss & With a boss \\
+    \midrule
+    Free equipment load & 0.25 & 0.15 \\
+    Scaling with the character's attributes & 0.25 & 0.15 \\
+    Damage & 0.30 & 0.40 \\
+    Status effect & 0.10 & 0.20 \\
+    Defense while blocking & 0.10 & 0.10 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+For example, a fictional Moonlit Katana gets $5.57$ points for load, $3.70$ for scaling, $7.37$ for damage and $9.00$ for bleeding, together $25.64$. The saved Ashen Katana gets $24.15$, so the page suggests the change. It shows both items, the benefits, the disadvantages and any missing data. The score only orders items. It is not a percentage of quality, and low numbers are normal.
+
+Armor is compared by average defense among pieces that keep the same load class. The general score had given load a weight of 0.55, and with the real catalog this put the lightest pieces first, whatever their protection.
+
+\paragraph{Levels.} The level plan spends the next points in a fixed order: requirements of the held weapons, Vigor expected for the boss, Endurance if the load is heavy, the attributes that raise the weapon's damage, and then the rest. For the character above, ten points all go into Vigor, from 25 to 35. The order puts first what makes the build usable, then survival, then damage.
+
+\paragraph{Build insight.} The same facts also produce a list of bosses that the build is strong or weak against, a short description of the playstyle and four grades. The text consists of fixed sentences filled with facts. No language model writes it.
+
+\subsection{Combat simulation}
+
+Administrators can open a simple simulation of a fight. It moves in steps of 0.1 seconds, with at most 40 repetitions of up to 180 seconds, and draws the boss's remaining health. The random numbers start from a fixed seed, so the same input always gives the same output. Its timing values are assumptions, not measurements from the game. For this reason it is not shown to players and does not influence any recommendation.
+
+\subsection{Machine learning}
+\label{sec:ml}
+
+The proposal made the classifier depend on the data: it would be built only if enough suitable labeled fight records could be obtained, and the rules would otherwise remain the main feature. At the time of writing there is no trained model in the application, and all advice comes from the rules above.
+
+\todo{complete this section once the machine-learning scope is decided: data, labels, train/test split, models, metrics and results, or the reasons for keeping the rules only}
+
+\subsection{Test and evaluation method}
+\label{sec:testmethod}
+
+The project was checked in four ways:
+
+\begin{enumerate}
+  \item \textbf{Unit tests} use Python's \texttt{unittest} and a temporary SQLite database \cite{sqlite}. They are fast enough to run after every change.
+  \item \textbf{Integration tests} use a real PostgreSQL server, because SQLite does not behave the same for locks and some constraints. They also cover migrations, catalog imports, and backup and restore. The run fails if one of these suites is skipped, so a wrong setting cannot look like a success.
+  \item \textbf{Browser tests} use Playwright \cite{playwright} to act as a user, from registration to saved builds, and Mailpit \cite{mailpit} to receive the emails.
+  \item \textbf{Evaluations} compare the recommendation rules with a simple alternative, and compare the simulation with results calculated by a formula.
+\end{enumerate}
+
+For the recommendation evaluation, \recscenarios{} scenarios were written with made-up items. They include different attribute focuses, a heavy build, immune bosses, missing data and cases without a suitable item. Each scenario states in advance which items are valid and which are relevant. The baseline is the selection that an earlier version of RuneMind used: the first three compatible items in alphabetical order. It checks requirements and, if the load is a problem, weight, but it does not look at the boss or at the character's attributes in any other way.

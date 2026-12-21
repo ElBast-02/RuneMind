@@ -1,0 +1,58 @@
+% RuneMind capstone report. Build with: latexmk -pdf main.tex
+% To use the instructor's template, keep sections/, figures/, metadata.tex,
+% numbers.tex and references.bib, and replace this file.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array}
+\usepackage[table]{xcolor}
+\usepackage{caption,subcaption}
+\usepackage{enumitem}
+\usepackage{pdflscape}
+\usepackage{placeins}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+\graphicspath{{figures/}}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.18}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\definecolor{crimson}{HTML}{8B1E1E}
+\definecolor{sand}{HTML}{F3ECE0}
+
+% Open points that only the author can fill in. Remove them all before submission.
+\newcommand{\todo}[1]{\textcolor{crimson}{\textbf{[TO DO: #1]}}}
+
+\input{metadata}
+\input{numbers}
+
+\hypersetup{pdftitle={\reporttitle},pdfauthor={\reportauthor}}
+
+\begin{document}
+\input{sections/titlepage}
+\input{sections/abstract}
+\tableofcontents
+\clearpage
+\input{sections/introduction}
+\input{sections/methods}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/conclusion}
+\input{sections/ai-use}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

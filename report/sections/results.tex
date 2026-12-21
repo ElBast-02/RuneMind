@@ -1,0 +1,146 @@
+\section{Results}
+\label{sec:results}
+
+All numbers in this section were measured on \measureddate{} at commit \texttt{\measuredcommit}. The pictures use the made-up demonstration catalog and free icons, even where the page footer names a game version.
+
+\subsection{Designs and final application}
+\label{sec:finalstate}
+
+\Cref{fig:signin,fig:home,fig:characters,fig:build,fig:boss,fig:advice} show the committed design on the left and the finished page on the right. The final pages follow the designs in layout, colors and main content. They differ where the design showed something that the application cannot know, or where a later feature was added. \Cref{tab:designdiff} lists the main differences.
+
+\newcommand{\designpair}[4]{%
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering\includegraphics[width=\linewidth]{#1-design}
+    \caption{Design}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering\includegraphics[width=\linewidth]{#1-final}
+    \caption{Finished page}
+  \end{subfigure}
+  \caption[#2]{#2#3}
+  \label{fig:#4}
+\end{figure}}
+
+\designpair{signin}{Sign-in page}{}{signin}
+\designpair{home}{Home page with the active character}{. The finished page adds the boss progress.}{home}
+\designpair{characters}{Characters page}{}{characters}
+\designpair{build}{Build page}{. The upper part of each page is shown.}{build}
+\designpair{boss}{Boss page with the readiness rating and fight records}{. The finished page shows the worked example of \cref{sec:readiness}. The upper part of each page is shown.}{boss}
+\designpair{advice}{Recommendations for one boss}{. The upper part of each page is shown.}{advice}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Main differences between the designs and the finished pages}
+  \label{tab:designdiff}
+  \begin{tabularx}{\textwidth}{P{2.8cm}LL}
+    \toprule
+    Page & Difference & Reason \\
+    \midrule
+    Sign-in & Accepts the username as well as the email address & Convenience for the player \\
+    Home & Adds a panel with defeated bosses and attempts & Progress tracking is an objective of the proposal \\
+    Build & Six weapon slots instead of four. The analysis names no fast attacks or poise, and it can explain its grades & The game has six slots. Speed and poise are not in the recorded data, and each result should show its reason \\
+    Recommendations & Shows more recorded facts for both items and links to the catalog & The player can check the comparison \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The pages also work on a phone. \Cref{fig:phone} shows two pages at a width of 390 pixels, where the columns become a single column and the navigation becomes a menu.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.32\textwidth}
+    \centering\includegraphics[width=\linewidth]{home-phone}
+    \caption{Home}
+  \end{subfigure}\hspace{1.2cm}
+  \begin{subfigure}[t]{0.32\textwidth}
+    \centering\includegraphics[width=\linewidth]{boss-phone}
+    \caption{Boss page}
+  \end{subfigure}
+  \caption{Finished pages on a phone (upper part)}
+  \label{fig:phone}
+\end{figure}
+
+\FloatBarrier
+\subsection{Tests}
+
+\Cref{tab:tests} groups the automated tests. The test runner finds \unittests{} tests, and none failed. It skips \unitskipped{} of them because they need PostgreSQL or a browser. The PostgreSQL job covers that part: it ran \integrationsuites{} suites with \integrationtests{} tests, and none failed or was skipped. Of these suites, \browsersuites{} control a real browser.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Automated tests found by the test runner, by area}
+  \label{tab:tests}
+  \begin{tabularx}{\textwidth}{P{4.6cm}rL}
+    \toprule
+    Area & Tests & Examples \\
+    \midrule
+    Accounts and sessions & 29 & Registration, codes, sign-in, reset, session end \\
+    Characters, builds and fights & 41 & Attribute totals, limits, access to another user's records \\
+    Readiness, advice and simulation & 68 & Points of each part, missing data, blocked ratings, order of results \\
+    Pages and item facts & 24 & Guides, notices, pictures, allowed values \\
+    Catalog import, migration, upgrade and integration & 69 & Checksums, rejected files, rollback, browser journeys \\
+    \midrule
+    Total & \unittests{} & \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The browser tests found a fault that the unit tests could not see. With a long username, the navigation became wider than the window. The layout was corrected, and the test now protects it.
+
+\subsection{Evaluation of the recommendations}
+
+\Cref{tab:evaluation} compares the recommendation rules with the alphabetical baseline on the \recscenarios{} scenarios.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Recommendation rules and alphabetical baseline on \recscenarios{} written scenarios. For all rows except coverage and time, higher is better.}
+  \label{tab:evaluation}
+  \begin{tabularx}{\textwidth}{LP{5.6cm}rr}
+    \toprule
+    Measure & Meaning & Rules & Baseline \\
+    \midrule
+    Validity & Suggested items that are allowed & 1.00 & 0.88 \\
+    Top-1 relevance & First suggestion is relevant & 1.00 & 0.14 \\
+    Precision at 3 & Relevant items among the suggestions (highest possible: 0.62) & 0.62 & 0.40 \\
+    Recall at 3 & Relevant items that were found & 1.00 & 0.68 \\
+    Correct abstention & Gives nothing when no item is suitable & 1.00 & 0.33 \\
+    Coverage & Scenarios with at least one suggestion & 0.82 & 0.94 \\
+    Mean time & Milliseconds for one scenario & 0.16 & 0.006 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Precision cannot reach 1.00 because most scenarios contain fewer than three relevant items. The rules reach the highest possible value of 0.62. Their coverage is lower than that of the baseline, and this is intended: the rules stay silent in the three scenarios without a suitable item, while the baseline offers an unsuitable one in two of them.
+
+\subsection{Check of the simulation}
+
+A second evaluation checks the recommendation and the simulation together. It has \combatcases{} made-up cases: five damage types, four levels of resistance, three Strength values and two attack speeds. The attacks always hit in these cases, so the correct damage and the time of defeat can be calculated by a formula. All \combatcases{} cases gave the expected order of weapons, damage and time. In 60 of them the correct answer was to suggest no change. This confirms the arithmetic for these cases, not that the simulation resembles the game.
+
+\subsection{Database}
+
+The column names of all \dbtables{} tables in the documented ER diagram were compared with a freshly migrated PostgreSQL database, and there was no difference. The diagram in \cref{fig:er} was generated directly from that database. The integration job also writes a backup, restores it into an empty database and compares checksums of the account, character and activity tables. They were equal.
+
+\subsection{Process}
+\label{sec:process}
+
+\Cref{tab:process} summarizes the development record on GitHub.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Development record on \measureddate}
+  \label{tab:process}
+  \begin{tabular}{lr}
+    \toprule
+    Measure & Value \\
+    \midrule
+    Commits & \commits{} \\
+    Commits linked to an issue & \commitslinkedpercent\,\% \\
+    Issues, all with acceptance criteria & \issues{} (\issuesclosed{} closed, \issuesopen{} open) \\
+    Merged pull requests & \pullsmerged{} \\
+    CI runs on the main branch & \cimainruns{} (\cimainfailed{} failed) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Of the \commitsunlinked{} commits without an issue number, four are automatic merge commits. The one failed run on the main branch was corrected by the next commit.
