@@ -122,9 +122,15 @@ The default source is `instance/runemind.db`. Use `--sqlite-path PATH` for a dif
 ## Run the Application
 
 From the RuneMind project folder, start the configured application. For an empty
-local database, initialize it explicitly to `0009_login_sessions` before startup.
-Revisions `0010` to `0012` wait for approval, so do not run `alembic upgrade head` on
-the main database. The test commands below upgrade only their own databases.
+local database, run `python -m alembic upgrade head` first. To upgrade a main database
+that already holds accounts, use the command below. It makes a backup in `RuneMind-Backups`
+in your user folder, tests the upgrade on a restored copy, and changes nothing without `--apply`.
+
+```cmd
+python -m backend.upgrade_main
+```
+
+Then start RuneMind:
 
 ```cmd
 python backend/app.py
