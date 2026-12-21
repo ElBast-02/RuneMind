@@ -49,6 +49,8 @@ class PlayerJourney(unittest.TestCase):
         app = local_app(url, 0, 1025)
         with app.app_context():
             for name in ("Companion", "Stranger"):
+                if User.query.filter_by(username=name).first():
+                    continue
                 user = User(username=name, email=f"{name.lower()}@example.invalid", verification_status="verified")
                 user.set_password(PASSWORD)
                 db.session.add(user)
@@ -87,6 +89,48 @@ class PlayerJourney(unittest.TestCase):
                     Path(folder).mkdir(parents=True, exist_ok=True)
                     page.screenshot(path=Path(folder) / f"companion-{name}-{size}.png", full_page=True)
         page.set_viewport_size({"width": WIDTHS["desktop"], "height": 900})
+
+    def test_forms_show_that_they_are_working(self):
+        from playwright.sync_api import expect, sync_playwright
+
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            page = browser.new_page()
+            held = []
+            line = page.locator("#loading")
+
+            # A request sent by JavaScript, answered with an error.
+            page.route("**/api/login", lambda route: held.append(route))
+            page.goto(self.root + "/login")
+            page.locator("#username").fill("Companion")
+            page.locator("#password").fill("Wrong password 1!")
+            button = page.get_by_role("button", name="Sign in", exact=True)
+            button.click()
+            expect(button).to_have_attribute("aria-busy", "true")
+            expect(line).to_have_text("Loading…")
+            held.pop().continue_()
+            expect(page.locator("#message")).to_have_class("status status-error")
+            expect(button).not_to_have_attribute("aria-busy", "true")
+            expect(line).to_be_empty()
+            page.unroute("**/api/login")
+
+            # A plain form, sent only once. Status 204 keeps the browser on the same page.
+            self.login(page, "Companion")
+            page.goto(self.root + "/bosses")
+            sent = []
+
+            def answer(route):
+                sent.append(route.request.url)
+                route.fulfill(status=204)
+
+            page.route("**/bosses?*", answer)
+            button = page.get_by_role("button", name="Filter", exact=True)
+            button.click()
+            expect(button).to_have_attribute("aria-busy", "true")
+            expect(line).to_have_text("Loading…")
+            button.press("Enter")
+            page.wait_for_timeout(300)
+            self.assertEqual(len(sent), 1)
 
     def test_from_a_new_character_to_recommendations(self):
         from playwright.sync_api import expect, sync_playwright

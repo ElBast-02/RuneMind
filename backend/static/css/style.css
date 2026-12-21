@@ -189,6 +189,14 @@ body::after { inset: auto 0 0; background-position: center bottom; mask-image: l
 .danger-button .icon { color: #ff8d78; }
 .icon-button { min-width: 2.75rem; padding: 0; }
 button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* While RuneMind works: a spinner on the pressed button and a gold line at the top of the page. */
+button[aria-busy] { opacity: 1; cursor: progress; pointer-events: none; }
+button[aria-busy]::after { content: ""; flex: none; display: inline-block; width: 1em; height: 1em; margin-left: .4rem; border: 2px solid #ffe3b055; border-top-color: #ffe3b0; border-radius: 50%; vertical-align: -.12em; }
+.icon-button[aria-busy]::after { margin: 0; }
+.icon-button[aria-busy] > .icon { display: none; }
+.loading-line { position: fixed; z-index: 6; inset: 0 0 auto; height: 3px; overflow: hidden; background: linear-gradient(90deg, transparent, var(--gold-bright), transparent) center / 40% 100% no-repeat; color: transparent; font-size: 1px; }
+.loading-line:empty { background: none; }
 .text-button { padding: .2rem 0; border: 0; background: none; color: var(--gold-bright); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 form { display: grid; gap: .45rem; }
 label, legend { color: #e6d2ae; }
@@ -364,6 +372,10 @@ dialog::backdrop { background: #0b0405d9; }
     .auth-panel::before { top: -3.4rem; width: 8.6rem; }
     .content-panel { padding: .85rem .9rem; }
 }
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes sweep { from { background-position: -70% 0; } to { background-position: 170% 0; } }
 @media (prefers-reduced-motion: no-preference) {
+    button[aria-busy]::after { animation: spin .8s linear infinite; }
+    .loading-line { animation: sweep 1.1s ease-in-out infinite; }
     .rm-button, .site-header nav > a, .tile { transition: filter .15s ease, border-color .15s ease; }
 }
