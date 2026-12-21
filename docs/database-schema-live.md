@@ -1,6 +1,6 @@
 # Canonical PostgreSQL data dictionary
 
-Verified against canonical schema public at 0012_boss_assessments on 22 December 2026.
+Verified against canonical schema public at 0013_character_runes on 22 December 2026.
 
 The keys in each section define cardinality. A unique FK allows at most one referencing row for the same target; otherwise multiple child rows can reference one parent. A nullable FK is optional. Unique constraints and primary keys are backed by PostgreSQL indexes.
 
@@ -195,6 +195,7 @@ Owned character identity, attributes and progression.
 | &#96;starting_class&#96; | &#96;VARCHAR(20)&#96; | Yes | None |
 | &#96;level&#96; | &#96;INTEGER&#96; | Yes | None |
 | &#96;talisman_slots&#96; | &#96;SMALLINT&#96; | Yes | None |
+| &#96;runes&#96; | &#96;INTEGER&#96; | Yes | None |
 
 - Primary key: id.
 - FK characters_user_id_fkey: (user_id) → users(id). On delete NO ACTION. On update NO ACTION.
@@ -204,6 +205,7 @@ Owned character identity, attributes and progression.
 - CHECK ck_character_faith_range: &#96;faith >= 1 AND faith <= 99&#96;.
 - CHECK ck_character_intelligence_range: &#96;intelligence >= 1 AND intelligence <= 99&#96;.
 - CHECK ck_character_mind_range: &#96;mind >= 1 AND mind <= 99&#96;.
+- CHECK ck_character_runes_range: &#96;runes >= 0 AND runes <= 999999999&#96;.
 - CHECK ck_character_strength_range: &#96;strength >= 1 AND strength <= 99&#96;.
 - CHECK ck_character_vigor_range: &#96;vigor >= 1 AND vigor <= 99&#96;.
 - CHECK ck_character_talisman_slots: &#96;talisman_slots >= 1 AND talisman_slots <= 4&#96;.

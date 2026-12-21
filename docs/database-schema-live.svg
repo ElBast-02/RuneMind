@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1710" height="1177" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" width="1710" height="1195" role="img" aria-labelledby="title">
 <title id="title">RuneMind canonical PostgreSQL physical ER diagram</title>
 <style>text{font:14px monospace;fill:#ece7df}.head{font:bold 18px sans-serif;fill:#ffd69a}.title{font:bold 26px sans-serif}</style>
 <rect width="100%" height="100%" fill="#171e28"/>
-<text class="title" x="26" y="42">RuneMind | PostgreSQL physical ER diagram | 0012_boss_assessments</text>
+<text class="title" x="26" y="42">RuneMind | PostgreSQL physical ER diagram | 0013_character_runes</text>
 <text x="26" y="65">PK = primary key    FK = foreign key    → references the given target columns</text>
 <rect x="22" y="82" width="546" height="133" rx="6" fill="#263546" stroke="#8099b0"/>
 <text class="head" x="34" y="105">active_characters</text>
@@ -93,7 +93,7 @@
 <text x="1158" y="633">digest  VARCHAR(64)</text>
 <text x="1158" y="651">availability  VARCHAR(12)</text>
 <text x="1158" y="669">provenance  JSON</text>
-<rect x="22" y="571" width="546" height="313" rx="6" fill="#263546" stroke="#8099b0"/>
+<rect x="22" y="571" width="546" height="331" rx="6" fill="#263546" stroke="#8099b0"/>
 <text class="head" x="34" y="594">characters</text>
 <text x="34" y="615">id  INTEGER PK</text>
 <text x="34" y="633">user_id  INTEGER FK</text>
@@ -109,7 +109,8 @@
 <text x="34" y="813">starting_class  VARCHAR(20)</text>
 <text x="34" y="831">level  INTEGER</text>
 <text x="34" y="849">talisman_slots  SMALLINT</text>
-<text x="34" y="867">(user_id) → users(id)</text>
+<text x="34" y="867">runes  INTEGER</text>
+<text x="34" y="885">(user_id) → users(id)</text>
 <rect x="1146" y="698" width="546" height="187" rx="6" fill="#263546" stroke="#8099b0"/>
 <text class="head" x="1158" y="721">equipment_assignments</text>
 <text x="1158" y="742">build_id  INTEGER PK FK</text>
@@ -129,12 +130,12 @@
 <text class="head" x="596" y="901">item_categories</text>
 <text x="596" y="922">code  VARCHAR(24) PK</text>
 <text x="596" y="940">name  VARCHAR(40)</text>
-<rect x="22" y="896" width="546" height="115" rx="6" fill="#263546" stroke="#8099b0"/>
-<text class="head" x="34" y="919">login_sessions</text>
-<text x="34" y="940">digest  VARCHAR(64) PK</text>
-<text x="34" y="958">user_id  INTEGER FK</text>
-<text x="34" y="976">expires_at  BIGINT</text>
-<text x="34" y="994">(user_id) → users(id)</text>
+<rect x="22" y="914" width="546" height="115" rx="6" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="34" y="937">login_sessions</text>
+<text x="34" y="958">digest  VARCHAR(64) PK</text>
+<text x="34" y="976">user_id  INTEGER FK</text>
+<text x="34" y="994">expires_at  BIGINT</text>
+<text x="34" y="1012">(user_id) → users(id)</text>
 <rect x="1146" y="897" width="546" height="115" rx="6" fill="#263546" stroke="#8099b0"/>
 <text class="head" x="1158" y="920">password_resets</text>
 <text x="1158" y="941">user_id  INTEGER PK FK</text>
@@ -151,11 +152,11 @@
 <text x="596" y="1103">role  VARCHAR(8)</text>
 <text x="596" y="1121">session_version  INTEGER</text>
 <text x="596" y="1139">created_at  TIMESTAMP WITH TIME ZONE</text>
-<rect x="22" y="1023" width="546" height="133" rx="6" fill="#263546" stroke="#8099b0"/>
-<text class="head" x="34" y="1046">verification_challenges</text>
-<text x="34" y="1067">user_id  INTEGER PK FK</text>
-<text x="34" y="1085">digest  VARCHAR(64)</text>
-<text x="34" y="1103">issued_at  BIGINT</text>
-<text x="34" y="1121">attempts  INTEGER</text>
-<text x="34" y="1139">(user_id) → users(id)</text>
+<rect x="22" y="1041" width="546" height="133" rx="6" fill="#263546" stroke="#8099b0"/>
+<text class="head" x="34" y="1064">verification_challenges</text>
+<text x="34" y="1085">user_id  INTEGER PK FK</text>
+<text x="34" y="1103">digest  VARCHAR(64)</text>
+<text x="34" y="1121">issued_at  BIGINT</text>
+<text x="34" y="1139">attempts  INTEGER</text>
+<text x="34" y="1157">(user_id) → users(id)</text>
 </svg>

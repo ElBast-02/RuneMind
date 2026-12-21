@@ -1,6 +1,6 @@
 # RuneMind database relationships
 
-Canonical `runemind` was verified at `0012_boss_assessments` on 22 December 2026.
+Canonical `runemind` was verified at `0013_character_runes` on 22 December 2026.
 The first diagram records the historical pre-upgrade schema. The second is the
 editable physical ER diagram for the current schema. Checksums of all columns,
 constraints and indexes on the live PostgreSQL database matched the tested structure.
@@ -90,7 +90,7 @@ erDiagram
 
 ## Verified canonical physical schema
 
-The live database is at `0012_boss_assessments`. The two character references jointly allow at most one active row for a given character. Its owner is fixed, and that owner has only one selection row. The historical schema above had no composite ownership check.
+The live database is at `0013_character_runes`. The two character references jointly allow at most one active row for a given character. Its owner is fixed, and that owner has only one selection row. The historical schema above had no composite ownership check.
 
 [Connected overview](database-relationships.svg) · [Presentation PNG](database-relationships.png) · [Graphviz source](database-relationships.dot)
 
@@ -195,6 +195,7 @@ erDiagram
         varchar starting_class
         integer level
         smallint talisman_slots
+        integer runes
     }
     LOGIN_SESSIONS {
         varchar digest PK
@@ -257,7 +258,8 @@ erDiagram
 ## Boss tables
 
 Revision `0010_character_attributes` added only checks. Revision `0011_boss_encounters` added the fight log
-and `0012_boss_assessments` added the saved readiness ratings.
+and `0012_boss_assessments` added the saved readiness ratings. Revision `0013_character_runes` added `characters.runes`: the runes a character
+holds, typed in by the player, from 0 to 999,999,999 or empty. It depends only on the character, so 3NF still holds.
 
 - A boss is a catalog item with the category `boss`, so its name is stored once. The server checks the category before it saves a fight.
 - Status, total attempts and first win date are calculated from the fight log. Storing them again would allow two answers to disagree, which breaks 3NF.
@@ -291,12 +293,3 @@ erDiagram
 - The catalog source and item models already hold approval state, patch provenance and optional statistics. Boss reference profiles use reviewed catalog fields and are not a separate speculative table. Verified game records, scaling coverage and boss-specific facts remain pending. Preview findings are derived on request and are not persisted as fictitious analysis records.
 - Login sessions store only token digests and server-side expiration. Sign-out removes the active session. Password and role changes revoke the account's sessions.
 - Credentials and verification/reset material are excluded from activity history. A user can read their own events, while administrators can read the filtered oversight view.
-
-## Change waiting for approval
-
-Revision `0013_character_runes` is in test databases only. It adds one column to `characters`, so the diagram above
-stays correct for the live database until the owner approves the upgrade.
-
-| Column | Type | Rule |
-|---|---|---|
-| `characters.runes` | integer, may be empty | From 0 to 999,999,999. The player types it in, so it depends only on the character. |

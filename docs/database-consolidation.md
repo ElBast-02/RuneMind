@@ -65,3 +65,13 @@ A checksum of every row in the 14 existing tables was the same before and after.
 After another backup on the same day, `python -m backend.research_catalog FOLDER --main` loaded 1,075 private
 catalog records: 1,016 items and 59 bosses. The checksums of all 13 other tables stayed the same.
 The database structure did not change.
+
+## Upgrade to 0013 on 22 December 2026
+
+The owner approved the runes column and the spells. The same command made a backup, tested the upgrade on a restored
+copy and moved the main database from `0012_boss_assessments` to `0013_character_runes`. A checksum of every row, over
+the columns that existed before, was the same before and after. The database now has 97 columns, 64 constraints and 30 indexes.
+
+After another backup, catalog revision `research-1.17.3-2` added 169 spells, so the catalog holds 1,244 private records:
+1,016 items, 169 spells and 59 bosses. Every record outside the catalog tables stayed the same. The structure did not
+change, because the four spell slots are rows in `equipment_slot_categories`.
