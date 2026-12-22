@@ -22,7 +22,7 @@ from .models.equipment import DAMAGE_TYPES, STATUS_TYPES
 from .upgrade_main import BACKUPS, back_up, check_main, newest_revision, record_fingerprints, revision_of
 
 CATALOG_TABLES = {"catalog_items", "catalog_sources", "item_categories", "equipment_slot_categories"}
-REVISION = "research-1.17.3-3"
+REVISION = "research-1.17.3-4"
 FILES = {
     "worksheet": ("Task5C/proposed-import.private.json", "2f957a5b54689ffc657eb2b27968a74283a139f9a800f537040daa577896cf44"),
     "weapons": ("Task2C/raw/B/public/regulation-vanilla-v1.17.js", "6ae98b99429cf63f3f2c6a737cf90f6e7507fa67c1dd7e45cad5937a2f3824a5"),
@@ -30,6 +30,8 @@ FILES = {
     "talismans": ("Task5/raw/talismans.json", "00ecab7c5a48ac3f01e424a146ecf4968a157af9d5f8362e96960dbbcdcc87b4"),
     "sorceries": ("Task5/raw/sorceries.json", "fd9feed24055386d845c926f6f91aed4daf06964a0ad679c7cd2e31db5448cbb"),
     "incantations": ("Task5/raw/incantations.json", "da47a3037592921b5fa96fbdf96093a9b59ed784767712d96cf978c3f96bb976"),
+    "equipment": ("Task2C/normalized/equipment.json", "8d3cd987db894cf871299f61b9ba6f785ad051c520a1814169723ffcebd25ec5"),
+    "texts": ("Task5/raw/labels.json", "c381365e9eed36a3225533a5955518bad105359d031b50db6ada2084d4eed108"),
 }
 RAW = "https://raw.githubusercontent.com/"
 URLS = {
@@ -38,6 +40,9 @@ URLS = {
     "bosses": RAW + "kideuler/Elden-Ring-Calculator/7eb16017c50831d685ac95f95b8daadd700fa6b3/data/bosses.json",
     "talismans": RAW + "deliton/eldenring-api/1d2626ceda5eb8c08997e345e303344a64edc106/api/public/data/talismans.json",
     "spells": "https://github.com/deliton/eldenring-api/tree/1d2626ceda5eb8c08997e345e303344a64edc106/api/public/data",
+    "texts": "https://github.com/elden-ring-playground/elden-ring-data/tree/cf8ae8e28a250ad38ea72b21629301bac06539c6/msg/engus",
+    "extra_spells": "https://eldenring.wiki.gg/wiki/Fire_Monk_Incantations",
+    "assassin": "https://eldenring.wiki.gg/wiki/Assassin%27s_Approach",
     "capacity": "https://eldenring.wiki.gg/wiki/Equipment_Load",
 }
 FACTS = [
@@ -48,6 +53,10 @@ FACTS = [
     {"facts": "Talisman effects", "from": "Elden Ring Fan API", "url": URLS["talismans"], "terms": "No licence stated"},
     {"facts": "Spell requirements, FP cost, memory slots and effects", "from": "Elden Ring Fan API", "url": URLS["spells"],
      "terms": "No licence stated"},
+    {"facts": "Upgraded talismans, missing from the Fan API: effects", "from": "Elden Ring Data, English game texts",
+     "url": URLS["texts"], "terms": "Game text belongs to FromSoftware"},
+    {"facts": "Five incantations missing from the Fan API: requirements, FP cost and memory slots", "from": "Eldenpedia",
+     "url": URLS["extra_spells"], "terms": "CC BY-SA 4.0"},
     {"facts": "Boss health, defense, resistances and immunities", "from": "Elden Ring Infusion Calculator, from Fextralife",
      "url": URLS["bosses"], "terms": "No licence stated"},
     {"facts": "Equipment load limit for each Endurance level, and talismans that raise it", "from": "Owner's game files and Eldenpedia",
@@ -71,6 +80,18 @@ LOAD_EFFECTS = {
     "erdtree's favor": {"multiplier": 1.05}, "erdtree's favor +1": {"multiplier": 1.065}, "erdtree's favor +2": {"multiplier": 1.08},
     "radagon's scarseal": {"endurance": 3}, "radagon's soreseal": {"endurance": 5},
 }
+
+
+# Base-game incantations that the Fan API leaves out: FP cost, Faith, the ID of the game's own text and the source.
+EXTRA_SPELLS = {
+    "Catch Flame": (10, 8, "6000", URLS["extra_spells"]), "Flame Sling": (11, 10, "6010", URLS["extra_spells"]),
+    "Flame, Cleanse Me": (14, 12, "6040", URLS["extra_spells"]),
+    "Flame, Grant Me Strength": (28, 15, "6050", URLS["extra_spells"]),
+    "Assassin's Approach": (15, 10, "6510", URLS["assassin"]),
+}
+# The Fan API lists these spells a second time under a wrong name, or misspells the only entry.
+REPEATED_SPELLS = {"Ekzyke's Decay", "Ezykes's Decay", "Oracle Bubble"}
+SPELL_NAMES = {"Gurrang's Beast Claw": "Gurranq's Beast Claw", "Terra Magicus": "Terra Magica"}
 
 
 def read_pinned(folder, files=FILES):
@@ -121,6 +142,11 @@ def hand_facts(stats, export, data):
     return "standard" if upgrade_max == 25 else "somber" if upgrade_max == 10 else "none"
 
 
+def load_facts(name):
+    effect = LOAD_EFFECTS.get(name.casefold())
+    return {"load_neutral": False, "load_effect": effect} if effect else {"load_neutral": True}
+
+
 def item_rows(data):
     exports = {row["weaponName"].casefold(): row for row in data["weapons"]["weapons"] if row["affinityId"] in (-1, 0)}
     effects = {row["name"].casefold(): row.get("effect") for row in data["talismans"]}
@@ -135,12 +161,27 @@ def item_rows(data):
             row["type"] = WEAPON_TYPES.get(export["weaponType"])
             row["reinforcement"] = hand_facts(stats, export, data["weapons"])
         elif category == "talisman":
-            stats["load_neutral"] = key not in LOAD_EFFECTS
-            if key in LOAD_EFFECTS:
-                stats["load_effect"] = LOAD_EFFECTS[key]
+            stats |= load_facts(name)
             if effects.get(key):
                 stats["effect"] = effects[key].strip()
         yield row
+
+
+def game_texts(data, table):
+    """One table of the English game texts, such as AccessoryInfo. The file names it by its full path."""
+    return next(rows for path, rows in data["texts"].items() if path.endswith(f"\\{table}.fmg"))
+
+
+def extra_talisman_rows(data):
+    """Upgraded and other talismans that the worksheet leaves out. Items without a name are not in the base game."""
+    known = {source["identity"][1] for source in data["worksheet"]["records"] if source["category"] == "talisman"}
+    effects = game_texts(data, "AccessoryInfo")
+    for source in data["equipment"]:
+        if source["category"] != "talisman" or not source["name"] or source["id"] in known:
+            continue
+        stats = {"weight": float(source["weight"]), "effect": effects[str(source["id"])].strip()} | load_facts(source["name"])
+        yield {"category": "talisman", "id": source["id"], "name": source["name"], "scope": "base_game",
+               "evidence": URLS["worksheet"], "stat_evidence": URLS["texts"], "stats": stats}
 
 
 def text_id(value):
@@ -151,6 +192,8 @@ def text_id(value):
 def spell_rows(data):
     for category, key in (("sorcery", "sorceries"), ("incantation", "incantations")):
         for spell in data[key]:
+            if spell["name"] in REPEATED_SPELLS:
+                continue
             stats = {"fp_cost": spell["cost"], "memory_slots": spell["slots"]}
             if spell["effects"]:
                 stats["effect"] = spell["effects"].strip()
@@ -160,8 +203,16 @@ def spell_rows(data):
                 stats["requirements"] = needs
             else:
                 stats["notes"] = ["The source does not record the attribute requirements."]
-            yield {"category": category, "id": text_id(spell["id"]), "name": spell["name"], "scope": "base_game",
+            yield {"category": category, "id": text_id(spell["id"]), "name": SPELL_NAMES.get(spell["name"], spell["name"]), "scope": "base_game",
                    "evidence": URLS["spells"], "stat_evidence": URLS["spells"], "stats": stats}
+
+
+def extra_spell_rows(data):
+    effects = game_texts(data, "GoodsInfo")
+    for name, (cost, faith, number, url) in EXTRA_SPELLS.items():
+        yield {"category": "incantation", "id": text_id(name), "name": name, "scope": "base_game", "evidence": url,
+               "stat_evidence": url, "stats": {"fp_cost": cost, "memory_slots": 1, "effect": effects[number].strip(),
+                                               "requirements": {"intelligence": 0, "faith": faith, "arcane": 0}}}
 
 
 def boss_rows(data):
@@ -192,7 +243,7 @@ def build_catalog(folder, files=FILES):
             "endurance_capacity": capacity_curve(data["worksheet"]["capacity_curve_lead"]),
             "capacity_evidence": URLS["capacity"],
         },
-        "items": [*item_rows(data), *spell_rows(data), *boss_rows(data)],
+        "items": [*item_rows(data), *extra_talisman_rows(data), *spell_rows(data), *extra_spell_rows(data), *boss_rows(data)],
     }
     digest = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
     return validated_catalog(manifest, digest, "research")

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from sqlalchemy.engine import make_url
 
-from backend.research_catalog import build_catalog, capacity_curve, safe_database_url, scaling_grade
+from backend.research_catalog import EXTRA_SPELLS, build_catalog, capacity_curve, safe_database_url, scaling_grade
 from boss_fixture import BossFixture
 
 from backend.extensions import db
@@ -60,7 +60,11 @@ def write_research(folder, **changes):
         "bosses": {"bosses": [boss("Paper Knight"), boss("Later Knight", dlc=True)]},
         "talismans": [{"name": "Arsenal Charm", "effect": "Raises load"}, {"name": "Plain Ring", "effect": "Shines"}],
         "sorceries": [spell("Paper Comet", requires=False, effects=None)],
-        "incantations": [spell("Paper Prayer", 15), spell("Lost Prayer")],
+        "incantations": [spell("Paper Prayer", 15), spell("Lost Prayer"), spell("Ezykes's Decay", 23)],
+        "equipment": [{"category": "talisman", "id": number, "name": name, "weight": "1.5"} for number, name in
+                      ((4, "Arsenal Charm"), (7, "Arsenal Charm +1"), (8, "Plain Ring +1"), (9, None))],
+        "texts": {"C:\\AccessoryInfo.fmg": {"7": "Greatly raises load ", "8": "Shines more"},
+                  "C:\\GoodsInfo.fmg": {number: "Glows" for _, _, number, _ in EXTRA_SPELLS.values()}},
     } | changes
     for record in content["worksheet"]["records"]:
         record["verified_stats"] = {key: value for key, value in record["verified_stats"].items() if value is not None}
@@ -86,7 +90,7 @@ class ResearchCatalogRules(unittest.TestCase):
 
     def test_facts_from_every_source_are_joined(self):
         rows = self.rows()
-        self.assertEqual(len(rows), 10)
+        self.assertEqual(len(rows), 12 + len(EXTRA_SPELLS))
         sword = rows["Paper of Swords"]
         self.assertEqual((sword["item_type"], sword["reinforcement"], sword["stats"]["upgrade_max"]), ("Katana", "standard", 25))
         self.assertEqual(sword["stats"]["status_buildup"]["blood_loss"], 40)
@@ -98,6 +102,16 @@ class ResearchCatalogRules(unittest.TestCase):
         self.assertEqual([rows[name]["stats"]["load_neutral"] for name in ("Arsenal Charm", "Plain Ring")], [False, True])
         self.assertEqual(rows["Arsenal Charm"]["stats"]["load_effect"], {"multiplier": 1.15})
         self.assertNotIn("load_effect", rows["Plain Ring"]["stats"])
+
+    def test_items_missing_from_the_worksheet_are_added_once(self):
+        rows = self.rows()
+        self.assertEqual(rows["Arsenal Charm"]["stats"]["weight"], 1)
+        charm, ring = rows["Arsenal Charm +1"], rows["Plain Ring +1"]
+        self.assertEqual((charm["game_id"], charm["stats"]["effect"], charm["stats"]["load_effect"]),
+                         (7, "Greatly raises load", {"multiplier": 1.17}))
+        self.assertEqual((ring["stats"]["weight"], ring["stats"]["load_neutral"]), (1.5, True))
+        self.assertEqual(rows["Flame Sling"]["stats"]["requirements"]["faith"], 10)
+        self.assertNotIn("Ezykes's Decay", rows)
 
     def test_disputed_and_missing_values_are_labelled(self):
         rows = self.rows()
