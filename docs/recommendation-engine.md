@@ -165,6 +165,7 @@ faults of a build. This page also helps when a build has no fault.
 | Weapon, shield or catalyst | Usable items of the same role that score higher than the current item. An item the character cannot use scores zero. |
 | Same, with a boss chosen | The score uses the boss's resistances. The item must also improve damage or a status the boss is open to. |
 | Armor, light or medium load | More average defense at the same load class. |
+| Armor, unknown load | More average defense from a piece that is not heavier. |
 | Armor, heavy load or worse | Pieces that end the heavy load first, then the best defense. A piece that cannot end it must be at least a third lighter. |
 | Empty armor slot | The best defense that fits. The weight left before a heavy load is shared between the empty armor slots. |
 | Empty hands | Usable melee weapons, by score, without a heavy load. |

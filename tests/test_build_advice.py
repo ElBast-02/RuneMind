@@ -77,6 +77,14 @@ class SlotAdvice(unittest.TestCase):
         option = self.advise(*items, assigned={"chest": coat})[-1]["options"]
         self.assertEqual([(row["name"], row["score"], row["current_score"]) for row in option], [("Plate", 10, 8)])
 
+    def test_an_unknown_load_never_leads_to_heavier_armor(self):
+        coat = self.armor(20, "Coat", 20, 8)
+        strange = make(40, "Strange Ring", "talisman", None, load_neutral=False)
+        items = [coat, self.armor(21, "Plate", 25, 10), self.armor(22, "Mail", 20, 9)]
+        options = self.advise(*items, assigned={"chest": coat, "talisman_1": strange})[-1]["options"]
+        self.assertEqual([row["name"] for row in options], ["Mail"])
+        self.assertNotIn("load class", options[0]["benefits"][0])
+
     def test_empty_slots_get_usable_items_without_a_heavy_load(self):
         hat, helm = self.armor(30, "Hat", 2, 3, "head"), self.armor(31, "Helm", 9, 9, "head")
         # 42 is the limit for a medium load of 60. Four empty slots share it, so each gets 10.5.

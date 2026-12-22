@@ -8,11 +8,10 @@ from types import SimpleNamespace
 
 from ..models.character import CHARACTER_ATTRIBUTES, MAX_LEVEL
 from ..models.equipment import SLOTS, STAT_KEYS
-from .equipment_facts import equipment_load, requirements_for
+from .equipment_facts import HIGHEST_ATTRIBUTE as HIGHEST, equipment_load, load_limit, requirements_for
 from .readiness import STAGES, stage_for
 
 PLAN_LIMIT = 50
-HIGHEST = 99
 HEAVY_FROM = 70
 # Scaling grows more slowly after these values, according to the weapon damage curves in the game data.
 SOFT_CAPS = {"strength": 60, "dexterity": 60, "intelligence": 50, "faith": 50, "arcane": 45}
@@ -39,11 +38,11 @@ def expected_vigor(level, boss):
     return vigor, f"RuneMind expects about {vigor} Vigor around level {level}."
 
 
-def endurance_for_medium_load(load, curve, current):
+def endurance_for_medium_load(load, assigned, curve, current):
     """The lowest Endurance that brings the current weight under 70% of the limit."""
     for endurance in range(current + 1, HIGHEST + 1):
-        limit = curve.get(str(endurance))
-        if limit and float(load["weight"]) * 100 < limit * HEAVY_FROM:
+        limit = load_limit(assigned, curve, endurance)
+        if limit and load["weight"] * 100 < limit * HEAVY_FROM:
             return endurance
     return None
 
@@ -78,7 +77,7 @@ def plan_levels(character, assigned, sources, points, *, boss=None, focus=None):
     if load.get("band") in {"Heavy", "Overloaded"}:
         revision = next(iter(assigned.values())).source_revision
         curve = sources[revision].provenance["endurance_capacity"]
-        target = endurance_for_medium_load(load, curve, values["endurance"])
+        target = endurance_for_medium_load(load, assigned, curve, values["endurance"])
         if target and target - values["endurance"] <= left:
             spend("endurance", target, f"Your load is {load['band'].lower()}. {target} Endurance brings it down to medium.")
         else:

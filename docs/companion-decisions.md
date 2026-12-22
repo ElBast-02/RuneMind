@@ -76,7 +76,7 @@ The data files are private and are not in this repository.
 - Attack values are base values at +0. Upgrades, skills, spells, buffs, summons and two-handing are not counted.
 - The catalog does not record which damage a boss deals, so armor advice is the same for every boss.
 - Boss facts come from one source family and describe the first playthrough. DLC bosses and items are left out.
-- Talisman effects are matched by words. Five talismans change the load limit, and RuneMind then shows the load as unavailable.
+- Talisman effects are matched by words. Only their effect on the load limit is calculated. RuneMind does not stop a build from holding two versions of one talisman, which the game forbids.
 - Most items have no location in the data, so Acquisition reads Unavailable.
 - Spells show how many memory slots they use, but RuneMind does not limit the total. It does not know how many Memory Stones a character has.
 
