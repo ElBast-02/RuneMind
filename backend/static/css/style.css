@@ -21,6 +21,7 @@
     --warn: #f0c36c;
     --gap: clamp(.75rem, 1.5vw, 1.25rem);
     --header: 76px;
+    --gold-line: linear-gradient(90deg, #6d4a22, #d9a95c 50%, #6d4a22);
     --scene: url("../images/scene-builds.webp");
 }
 
@@ -83,7 +84,7 @@ summary { cursor: pointer; }
 .brand img { display: block; width: 15rem; height: auto; margin-top: 8px; }
 .site-header nav { display: flex; align-items: stretch; gap: .15rem; min-height: var(--header); }
 /* The gold line under the header stops at the ledge that carries the name. */
-.site-header nav::before { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: linear-gradient(90deg, #6d4a22, #d9a95c 50%, #6d4a22); }
+.site-header nav::before { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--gold-line); }
 .site-header nav > a, .nav-planned, .account-menu summary {
     position: relative;
     display: flex;
@@ -342,8 +343,9 @@ dialog::backdrop { background: #0b0405d9; }
 
 @media (min-width: 1241px) { .menu-toggle { display: none; } }
 @media (max-width: 1240px) {
-    .site-header.has-menu { flex-wrap: wrap; }
-    .site-header.menu-open { background: linear-gradient(#070505, #0c0909f2); }
+    /* The menu is closed here, so the header itself draws the gold line above the small logo words. */
+    .site-header.has-menu { flex-wrap: wrap; background: var(--gold-line) 0 calc(var(--header) - 1px) / 100% 1px no-repeat; }
+    .site-header.menu-open { background: var(--gold-line) 0 calc(var(--header) - 1px) / 100% 1px no-repeat, linear-gradient(#070505, #0c0909f2); }
     .site-header.has-menu nav { width: 100%; min-height: 0; padding: 2rem 0 1rem; }
     .site-header.has-menu nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .site-header.has-menu:not(.menu-open) nav { display: none; }
