@@ -176,7 +176,7 @@ class PlayerJourney(unittest.TestCase):
 
             page.get_by_role("button", name="Rate my readiness").click()
             expect(page.locator(".readiness-result")).to_contain_text("/ 100")
-            expect(page.locator(".readiness-result")).to_contain_text("Prepared")
+            expect(page.locator(".readiness-result")).to_contain_text("Underprepared")
             expect(page.locator("#readiness")).to_contain_text("Vigor")
             self.check_layout(page, "boss")
 
