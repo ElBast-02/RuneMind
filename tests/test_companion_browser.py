@@ -32,7 +32,7 @@ def made_up_catalog():
             hand(1, "Paper Sword"), hand(2, "Steel Sword", base_damage=dict(physical=140, magic=0, fire=0, lightning=0, holy=0)),
             worksheet_item("head", 6, "Paper Hat", weight=1, defenses={"physical": 1.5}),
         ]}, weapons={"scalingTiers": TIERS, "reinforceTypes": {"0": [{}] * 26}, "statusSpEffectParams": {"7": {"7": 40}},
-                     "weapons": [export("Paper Sword", 0), export("Steel Sword", 0, 140)]})
+                     "weapons": [export("Paper Sword", 0), export("Steel Sword", 0, 140)]}, equipment=[])
         return research_catalog.build_catalog(folder, files)
 
 
