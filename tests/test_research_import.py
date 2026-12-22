@@ -27,9 +27,9 @@ class ResearchImport(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             catalog = research_catalog.build_catalog(folder, write_research(folder))
             with patch.object(research_catalog, "build_catalog", return_value=catalog):
-                self.assertEqual(research_catalog.prepare_database(url, folder), 10)
+                self.assertEqual(research_catalog.prepare_database(url, folder), len(catalog[1]))
                 before = self.items(url)
-                self.assertEqual(research_catalog.prepare_database(url, folder), 10)
+                self.assertEqual(research_catalog.prepare_database(url, folder), len(catalog[1]))
                 self.assertEqual(self.items(url), before)
         engine = create_engine(url)
         self.addCleanup(engine.dispose)
@@ -48,7 +48,7 @@ class ResearchImport(unittest.TestCase):
             with patch.object(research_catalog, "build_catalog", return_value=catalog):
                 research_catalog.prepare_database(url, folder)
                 count, records = research_catalog.load_main(url, folder, folder)
-                self.assertEqual((count, len(list(Path(folder).glob("*.dump")))), (10, 1))
+                self.assertEqual((count, len(list(Path(folder).glob("*.dump")))), (len(catalog[1]), 1))
                 self.assertIn("users", records)
                 self.assertNotIn("catalog_items", records)
 
@@ -58,7 +58,7 @@ class ResearchImport(unittest.TestCase):
                 with patch.object(research_catalog, "write_catalog", damaging_write):
                     with self.assertRaisesRegex(ValueError, "undone"):
                         research_catalog.load_main(url, folder, folder)
-                self.assertEqual(research_catalog.load_main(url, folder, folder), (10, records))
+                self.assertEqual(research_catalog.load_main(url, folder, folder), (len(catalog[1]), records))
 
     def items(self, url):
         engine = create_engine(url)
