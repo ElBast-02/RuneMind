@@ -264,7 +264,7 @@ class Task3ABrowserTests(unittest.TestCase):
                     boss_group = owner.locator(".recommendation-group").last
                     expect(owner.get_by_role("heading", name="Boss-specific alternatives")).to_be_visible()
                     expect(boss_group.locator(".recommendation-option").first).to_contain_text("Fictional Glass Blade")
-                    expect(boss_group.locator(".recommendation-option").first).to_contain_text("Recorded".lower(), ignore_case=True)
+                    expect(boss_group.locator(".recommendation-option").first).to_contain_text("suit this boss better")
                     option = boss_group.locator(".recommendation-option").first
                     option.get_by_text("How the score adds up", exact=True).click()
                     expect(option.get_by_text(re.compile(r"^Damage:"))).to_be_visible()

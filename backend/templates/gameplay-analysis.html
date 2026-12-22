@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "equipment-components.html" import build_rail, build_tabs, catalog_sources, context, findings, item_stats %}
+{% from "ui.html" import empty %}
 {% from "recommendation-components.html" import ranked_options %}
 {% block title %}Build Analysis{% endblock %}
 {% macro build_address(id) %}{{ url_for('equipment.analysis', build=id) }}{% endmacro %}
@@ -10,18 +11,19 @@
   {% if build %}{{ build_rail(character, builds, build, build_address, limit) }}
   {% else %}<aside class="equipment-rail"><a class="back-link" href="{{ url_for('equipment.landing') }}">&larr; Back to Builds</a>{{ context(character) }}</aside>{% endif %}
   <div class="equipment-main">
-    <header class="equipment-heading"><h1 class="engraved">Build Analysis</h1><p>Strengths, limits and boss matchups of a saved build. </p></header>
+    <header class="equipment-heading"><h1 class="engraved">Build Analysis</h1><p>Strengths, limits and boss matchups of a saved build.</p></header>
     {% if build %}{{ build_tabs(build, 'analysis') }}{% endif %}
     {% if fixture %}<p class="equipment-notice">Synthetic test catalog. These items and numbers are not Elden Ring data.</p>{% endif %}
     {% if not build %}
-    <p class="frame content-panel">{{ 'Create a build to review its saved equipment.' if character else 'Choose an active character to see its builds.' }}</p>
+    {% if character %}{{ empty('equipment', 'No builds yet', 'Create a build for ' ~ character.name ~ ' to see its strengths and limits.', url_for('equipment.landing') ~ '#create-build', 'Create a build') }}
+    {% else %}{{ empty('characters', 'Choose a character first', 'The analysis looks at the builds of your active character.', url_for('pages.characters_page'), 'Go to Characters') }}{% endif %}
     {% else %}
     <section class="frame content-panel analysis-section">
       <h2>{{ build.name }}</h2>
-      <p>Based on saved base attributes and recorded equipment. Upgrades, buffs, and two-handing can affect in-game outcomes.</p>
+      <p>Based on your saved attributes and equipment. Upgrades, buffs and two-handing can change how it plays in the game.</p>
       <div class="analysis-findings">
-        {{ findings('Strengths', 'strength', 'good', assessment.strengths, 'Available data does not establish a strength.') }}
-        {{ findings('Limitations', 'limitation', 'bad', assessment.limitations, 'Available data does not establish a limitation.') }}
+        {{ findings('Strengths', 'strength', 'good', assessment.strengths, 'No clear strength yet.') }}
+        {{ findings('Limitations', 'limitation', 'bad', assessment.limitations, 'No limitation found.') }}
       </div>
       <p><a class="rm-button" href="{{ url_for('equipment.recommendations', build_id=build.id) }}">Get recommendations</a></p>
       {% if assessment.tips %}

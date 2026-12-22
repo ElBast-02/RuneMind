@@ -150,6 +150,19 @@ class EquipmentTests(AuthFixture, unittest.TestCase):
             self.assertNotIn("First build", page)
             self.assertNotIn("Sword Fixture", page)
 
+    def test_empty_pages_link_to_the_next_step(self):
+        self.login()
+        self.assertIn('href="#create-build"', self.client.get("/equipment").get_data(as_text=True))
+        self.assertIn('href="/equipment#create-build"', self.client.get("/equipment/analysis").get_data(as_text=True))
+        self.assertIn("Show all items", self.client.get("/equipment/catalog?q=nothing").get_data(as_text=True))
+        self.form("/equipment/builds", name="First build")
+        self.assertIn("Show all builds", self.client.get("/equipment?q=nothing").get_data(as_text=True))
+        with self.app.app_context():
+            db.session.query(ActiveCharacter).delete()
+            db.session.commit()
+        for path in ("/equipment", "/equipment/analysis", "/bosses"):
+            self.assertIn("Go to Characters", self.client.get(path).get_data(as_text=True))
+
     def test_talisman_progression_applies_across_builds(self):
         self.login()
         self.form("/equipment/builds", name="First")
@@ -218,14 +231,14 @@ class EquipmentTests(AuthFixture, unittest.TestCase):
         analysis = self.client.get(f"/equipment/analysis?build=1&boss={boss_id}").data
         self.assertIn(b"Compatible Fixture", analysis)
         self.assertIn(b"immune to blood loss", analysis)
-        self.assertIn(b"-10% recorded fire damage negation", analysis)
+        self.assertIn(b"-10% resistance to fire damage", analysis)
         with self.app.app_context():
             assignment = db.session.get(EquipmentAssignment, (1, "right_1"))
             self.assertEqual(assignment.item_id, self.sword)
             db.session.query(Character).filter_by(name="Smith").one().strength = 14
             db.session.commit()
         refreshed = self.client.get("/equipment/analysis?build=1").data
-        self.assertIn(b"saved base attributes meet recorded requirements", refreshed)
+        self.assertIn(b"you meet its requirements", refreshed)
         self.assertNotIn(b"unmet base requirements", refreshed)
         self.app.config["CATALOG_TEST_FIXTURES"] = False
         disabled = self.client.get("/equipment/analysis?build=1").data

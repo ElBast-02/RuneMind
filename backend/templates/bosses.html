@@ -13,7 +13,7 @@
     <header class="equipment-heading">{{ title('bosses', 'Bosses') }}<p>Track every fight and see what to prepare for next.</p></header>
     {{ messages() }}
     {% if character and totals.bosses %}{{ totals_panel(totals) }}{% endif %}
-    {% if not character %}<p class="equipment-notice">Choose an active character to track their fights.</p>{% endif %}
+    {% if not character %}<p class="equipment-notice">Choose an active character to track their fights. <a href="{{ url_for('pages.characters_page') }}">Go to Characters</a></p>{% endif %}
     <form class="equipment-filter boss-section" method="get">
       <label>Search bosses or places <input type="search" name="q" maxlength="80" value="{{ search }}"></label>
       <label>Status <select name="status"><option value="">All statuses</option>
@@ -32,7 +32,7 @@
         <a class="rm-button secondary-button" href="{{ url_for('bosses.detail', boss_id=boss.id) }}" aria-label="Open {{ boss.name }}">Open</a>
       </li>
       {% else %}
-      <li class="tile">{{ 'No bosses match these filters.' if totals.bosses else 'The boss list has not been imported yet.' }}</li>
+      <li class="tile">{{ 'No bosses match these filters.' if totals.bosses else 'The boss list has not been imported yet.' }}{% if search or status %} <a href="{{ request.path }}">Show all bosses</a>{% endif %}</li>
       {% endfor %}
     </ul>
     {{ catalog_sources(sources) }}

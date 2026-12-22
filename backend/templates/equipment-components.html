@@ -19,7 +19,7 @@
   <div><small>Active character</small><strong>{{ character.name }}</strong>
     <small>{% if character.level is not none %}Lv. {{ character.level }} | {% endif %}{{ character.starting_class or 'Class unknown' }}</small></div>
   {% else %}<p>Choose an active character to manage their builds.</p>{% endif %}
-  <a href="{{ url_for('pages.characters_page') }}">Change</a>
+  <a href="{{ url_for('pages.characters_page') }}">{{ 'Change' if character else 'Choose' }}</a>
 </section>
 {% endmacro %}
 

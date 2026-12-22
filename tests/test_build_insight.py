@@ -42,7 +42,7 @@ class StrongAndWeak(unittest.TestCase):
                               boss("Statue", {"blood_loss": "immune"}, physical=10))
         self.assertEqual(result["strong"]["names"], ["Bleeds"])
         self.assertEqual(result["strong"]["facts"], ["1 of 2 bosses is open to blood loss."])
-        self.assertEqual(result["weak"], {"count": 0, "total": 2, "names": [], "summary": "Poor matchup with 0 of 2 bosses.",
+        self.assertEqual(result["weak"], {"count": 0, "total": 2, "names": [], "summary": "None of the 2 bosses is a poor matchup.",
                                           "facts": ["1 of 2 bosses is immune to blood loss."]})
 
     def test_the_best_usable_weapon_counts_for_each_boss(self):

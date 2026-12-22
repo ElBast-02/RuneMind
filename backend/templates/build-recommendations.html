@@ -37,7 +37,7 @@
       {% if boss %}<p>Weapon advice uses this boss's resistances and immunities. Armor advice stays general, because the catalog does not record which damage a boss deals.</p>{% endif %}
       {% for entry in advice %}
       <details class="recommendation-group" id="advice-{{ entry.slot }}"{% if loop.first %} open{% endif %}>
-        <summary><strong>{{ entry.label }} &middot; {{ entry.item.name if entry.item else 'Empty' }}</strong> <span>Best option: {{ entry.options[0].name }}</span></summary>
+        <summary><h3>{{ entry.label }} &middot; {{ entry.item.name if entry.item else 'Empty' }}</h3> <span>Best option: {{ entry.options[0].name }}</span></summary>
         {% if entry.item %}{{ option_list(entry.options, entry.item.name, build, entry.slot, boss) }}
         {% else %}
         <ol class="recommendation-list">{% for option in entry.options %}

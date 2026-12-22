@@ -71,6 +71,9 @@ def side(matchups, chosen, title, facts):
     # Phases and repeated encounters share a name, so one example covers them.
     unique = list(dict.fromkeys(boss.name.split(" (")[0] for boss, _ in chosen))
     names, total = unique[:EXAMPLES], len(matchups)
+    if not chosen:
+        return {"count": 0, "total": total, "names": [], "facts": facts,
+                "summary": f"None of the {total} bosses is a {title.lower()} matchup."}
     summary = f"{title} matchup with {len(chosen)} of {total} bosses"
     if names:
         # Boss names contain commas, so semicolons separate them.
