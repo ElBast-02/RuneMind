@@ -250,13 +250,13 @@ Evaluation source files (original RuneMind):
 ## Private catalog for the test database
 
 `backend/research_catalog.py` joins eight reviewed research files into one private catalog of 1,045 items,
-171 spells and 59 base-game boss fights, revision `research-1.17.3-4`. It refuses a file whose SHA-256 differs from
+171 spells and 59 base-game boss fights, revision `research-1.17.3-5`. It refuses a file whose SHA-256 differs from
 the pinned value. The files and their contents are not in this repository.
 
 | Facts | Source | Terms |
 |---|---|---|
 | Names, weight, requirements, base damage, scaling, guard, defenses | Owner's installed game files, 1.17.3 | Private use only |
-| Status buildup, upgrade limits, scaling grades, weapon types | Elden Ring Weapon Calculator, 1.17 | MIT for its code; game data belongs to FromSoftware |
+| Status buildup, upgrades, attribute curves, scaling grades, weapon types | Elden Ring Weapon Calculator, 1.17 | MIT for its code; game data belongs to FromSoftware |
 | Talisman effects | Elden Ring Fan API | No licence stated |
 | Spell requirements, FP cost, memory slots, effects | Elden Ring Fan API | No licence stated |
 | Effects of 29 talismans that the Fan API leaves out | English game texts from Elden Ring Data | Game text belongs to FromSoftware |

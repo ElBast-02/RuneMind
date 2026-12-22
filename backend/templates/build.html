@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "recommendation-components.html" import attack_line %}
 {% from "ui.html" import icon, card_title %}
 {% from "equipment-components.html" import build_rail, build_tabs, catalog_sources, csrf, findings, messages, item_stats, picture %}
 {% from "build-insight-components.html" import grade_panel, matchup_boxes %}
@@ -39,6 +40,7 @@
             {% endif %}
             {% if item %}
             <details class="slot-stat-details"><summary>Item details</summary>
+              {% if attacks[slot] %}{{ attack_line(attacks[slot]) }}{% endif %}
               {{ item_stats(item) }}
               {% if slot in upgrade_issues %}<p class="status-error">Saved upgrade needs review against this catalog.</p>{% endif %}
               {% if requirements[slot] is none %}<p>Requirement check unavailable.</p>

@@ -1,4 +1,6 @@
 {% from "equipment-components.html" import picture, stat_values %}
+{% macro attack_line(attack) %}<p><strong>Attack at +{{ attack.level }}: {{ attack.total }}</strong> from {{ stat_values(attack.damage) }}</p>{% endmacro %}
+
 {# One side of a comparison. "side" is the prefix used by the ranking result: "current_" or "". #}
 {% macro facts(option, side, load) %}
 <p>{{ option.measure or 'Score' }}: {{ option[side ~ 'score'] }}{% if not option.measure %} / 100{% endif %}</p>
@@ -6,7 +8,8 @@
 <p>Load: {{ load }}</p>
 {% if option.category in ('weapon', 'shield', 'catalyst') %}
 <p>Requirements: {{ stat_values(option[side ~ 'requirements']) }}</p>
-<p>Base damage: {{ stat_values(option[side ~ 'damage']) }}</p>
+{% if option[side ~ 'attack'] %}{{ attack_line(option[side ~ 'attack']) }}
+{% else %}<p>Base damage at +0: {{ stat_values(option[side ~ 'damage']) }}</p>{% endif %}
 <p>Scaling values: {{ stat_values(option[side ~ 'scaling']) }}</p>
 <p>Status buildup: {{ stat_values(option[side ~ 'status']) }}</p>
 {% endif %}
@@ -46,7 +49,7 @@
 </ol>
 {% endmacro %}
 
-{% macro score_note() %}<p class="equipment-note">Scores compare base values at +0: load, scaling, damage, status and defense. Missing data earns no points. Upgrades, skills, buffs and exact combat damage are not included.</p>{% endmacro %}
+{% macro score_note() %}<p class="equipment-note">Weapons are compared by their attack with your attributes, held in one hand. Your weapon counts at the upgrade level you saved, or +0 if you saved none. Every alternative counts at the same share of its own limit, so +4 of 10 is compared with +10 of 25. Shields, spell tools and weapons without upgrade data are compared by their base values at +0, and the option says so. Attack speed, skills and buffs are not included.</p>{% endmacro %}
 
 {% macro ranked_options(tips, build, slot_labels, target=none) %}
 {% if tips %}

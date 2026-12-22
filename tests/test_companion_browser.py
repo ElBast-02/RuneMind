@@ -14,7 +14,7 @@ from unittest.mock import patch
 from sqlalchemy.engine import make_url
 from werkzeug.serving import make_server
 
-from test_research_catalog import KNOTS, TIERS, export, hand, worksheet_item, write_research
+from test_research_catalog import KNOTS, SHARED_TABLES, TIERS, export, hand, upgrades, worksheet_item, write_research
 
 from backend import research_catalog
 from backend.extensions import db
@@ -31,7 +31,7 @@ def made_up_catalog():
         files = write_research(folder, worksheet={"capacity_curve_lead": KNOTS, "records": [
             hand(1, "Paper Sword"), hand(2, "Steel Sword", base_damage=dict(physical=140, magic=0, fire=0, lightning=0, holy=0)),
             worksheet_item("head", 6, "Paper Hat", weight=1, defenses={"physical": 1.5}),
-        ]}, weapons={"scalingTiers": TIERS, "reinforceTypes": {"0": [{}] * 26}, "statusSpEffectParams": {"7": {"7": 40}},
+        ]}, weapons=SHARED_TABLES | {"scalingTiers": TIERS, "reinforceTypes": {"0": upgrades(25)}, "statusSpEffectParams": {"7": {"7": 40}},
                      "weapons": [export("Paper Sword", 0), export("Steel Sword", 0, 140)]}, equipment=[])
         return research_catalog.build_catalog(folder, files)
 

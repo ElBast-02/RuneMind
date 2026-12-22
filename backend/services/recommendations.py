@@ -1,6 +1,7 @@
 """Deterministic, read-only replacement ranking using recorded catalog facts."""
 
 from ..models.equipment import DAMAGE_TYPES, SLOT_CATEGORIES, STAT_KEYS, STATUS_TYPES
+from .attack_power import attack_power, same_share_level
 from .equipment_facts import equipment_load, requirements_for
 
 HAND = {"weapon", "shield", "catalyst"}
@@ -9,6 +10,7 @@ RANGED = {"Light Bow", "Bow", "Greatbow", "Crossbow", "Ballista"}
 LOAD_BANDS = {"Light": 0, "Medium": 1, "Heavy": 2, "Overloaded": 3}
 GAINS = {"damage": "Higher base damage", "scaling": "Better scaling for this character's attributes",
          "status": "More status buildup", "defense": "Better guard"}
+ATTACK_FULL_SCORE = 1000  # Attack power that earns every damage point
 GRADE = {"S": 1, "A": .8, "B": .6, "C": .4, "D": .2, "E": .1, "-": 0}
 
 
@@ -16,11 +18,15 @@ def bounded(value):
     return max(0.0, min(float(value), 1.0))
 
 
-def score_weights(category, boss):
+def score_weights(category, boss, attack=None):
     if category in ARMOR:
         return {"load": .55, "defense": .45}
     if category == "talisman":
         return {"load": 1.0}
+    if attack is not None:
+        # Attack power already contains the scaling.
+        return ({"load": .25, "damage": .55, "status": .10, "defense": .10} if boss is None
+                else {"load": .15, "damage": .55, "status": .20, "defense": .10})
     if boss is not None:
         return {"load": .15, "scaling": .15, "damage": .40, "status": .20, "defense": .10}
     return {"load": .25, "scaling": .25, "damage": .30, "status": .10, "defense": .10}
@@ -91,12 +97,13 @@ def preferred_scaling_improves(character, candidate, current, focus):
     return preferred in grades and GRADE[candidate["scaling"][preferred]] > GRADE[grades[preferred]]
 
 
-def offensive_fit(item, boss, *, normalized=True):
-    """Fixed-denominator heuristic; missing channels earn no credit."""
-    damage = item.stats.get("base_damage", {})
+def offensive_fit(item, boss, *, normalized=True, attack=None):
+    """Fixed-denominator heuristic; missing channels earn no credit. Attack power replaces base damage when it is known."""
+    damage = attack["damage"] if attack else item.stats.get("base_damage", {})
+    full = ATTACK_FULL_SCORE if attack else 300
     buildup = item.stats.get("status_buildup", {})
     if boss is None:
-        return bounded(sum(damage.values()) / 300), bounded(sum(buildup.values()) / 100)
+        return bounded(sum(damage.values()) / full), bounded(sum(buildup.values()) / 100)
     negation = boss.stats.get("damage_negation", {})
     response = boss.stats.get("status_response", {})
     damage_fit = sum(damage[k] * bounded((100 - negation[k]) / 200)
@@ -107,7 +114,7 @@ def offensive_fit(item, boss, *, normalized=True):
                       if k in buildup and response.get(k) == "susceptible"), default=0)
     if not normalized:
         return damage_fit, status_fit
-    return bounded(damage_fit / 300), bounded(status_fit / 100)
+    return bounded(damage_fit / full), bounded(status_fit / 100)
 
 
 def immune_statuses(item, boss):
@@ -122,9 +129,9 @@ def boss_problem(item, boss):
     )
 
 
-def components(character, item, load, boss=None, focus=None):
+def components(character, item, load, boss=None, focus=None, attack=None):
     stats = item.stats
-    damage, status = offensive_fit(item, boss)
+    damage, status = offensive_fit(item, boss, attack=attack)
     defense = stats.get("defenses", stats.get("guard", {}))
     return {
         "load": bounded(1 - float(load["ratio"]) / 100) if "ratio" in load else 0,
@@ -135,9 +142,9 @@ def components(character, item, load, boss=None, focus=None):
     }
 
 
-def score_candidate(character, item, load, boss=None, focus=None):
-    weights = score_weights(item.category, boss)
-    values = components(character, item, load, boss, focus)
+def score_candidate(character, item, load, boss=None, focus=None, attack=None):
+    weights = score_weights(item.category, boss, attack)
+    values = components(character, item, load, boss, focus, attack)
     contributions = {key: round(100 * weight * values[key], 4) for key, weight in weights.items()}
     return round(sum(contributions.values()), 2), contributions
 
@@ -184,11 +191,15 @@ def role(item):
     return kind if item.category == "catalyst" else None
 
 
-def current_score(character, item, load, boss=None, focus=None):
+def current_score(character, item, load, boss=None, focus=None, attack=None):
     """An item the character cannot use scores zero, so any usable item is an improvement."""
     if item.category in HAND and requirements_for(item, character):
         return 0
-    return score_candidate(character, item, load, boss, focus)[0]
+    return score_candidate(character, item, load, boss, focus, attack)[0]
+
+
+def weapon_attack(character, item, sources, level):
+    return attack_power(item, character, sources[item.source_revision], level) if item.category == "weapon" else None
 
 
 def rank_replacements(character, assigned, sources, alternatives, slot, *,
@@ -205,7 +216,8 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
         return []
     focus = (focus or "").strip().casefold()
     original_load = equipment_load(character, assigned, sources)
-    score_now = current_score(character, current, original_load, boss, focus)
+    attack_now = weapon_attack(character, current, sources, level)
+    score_now = current_score(character, current, original_load, boss, focus, attack_now)
     results = []
     for candidate in alternatives:
         if (candidate.id == current.id or candidate.category != current.category
@@ -214,6 +226,12 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
             continue
         if candidate.category in HAND and requirements_for(candidate, character) != []:
             continue
+        attack = None
+        if attack_now:
+            shared = same_share_level(level, current.stats.get("upgrade_max"), candidate.stats.get("upgrade_max"))
+            attack = weapon_attack(character, candidate, sources, shared)
+            if attack is None:
+                continue
         projected = equipment_load(character, assigned | {slot: candidate}, sources)
         known = "ratio" in projected and "ratio" in original_load
         if "ratio" in original_load and "ratio" not in projected:
@@ -231,21 +249,22 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
         band_change = (LOAD_BANDS[original_load["band"]] - LOAD_BANDS[projected["band"]]
                        if known else 0)
         if boss is not None:
-            old_damage, old_status = offensive_fit(current, boss, normalized=False)
-            damage, status = offensive_fit(candidate, boss, normalized=False)
+            old_damage, old_status = offensive_fit(current, boss, normalized=False, attack=attack_now)
+            damage, status = offensive_fit(candidate, boss, normalized=False, attack=attack)
             if (immune_statuses(current, boss) & immune_statuses(candidate, boss)
                     or not (damage > old_damage or status > old_status)):
                 continue
 
-        score, contributions = score_candidate(character, candidate, projected, boss, focus)
+        score, contributions = score_candidate(character, candidate, projected, boss, focus, attack)
         if better_only and not load_problem and score <= score_now:
             continue
         benefits = ["Fits the saved slot and matching catalog revision."]
         if better_only:
-            old_values, new_values = (components(character, item, load, boss, focus)
-                                      for item, load in ((current, original_load), (candidate, projected)))
+            old_values, new_values = (components(character, item, load, boss, focus, power)
+                                      for item, load, power in ((current, original_load, attack_now), (candidate, projected, attack)))
+            gains = GAINS | ({"damage": "More attack power"} if attack else {})
             benefits = [f"{text}{' against this boss' if boss is not None and key in ('damage', 'status') else ''}."
-                        for key, text in GAINS.items() if new_values[key] > old_values[key]]
+                        for key, text in gains.items() if new_values[key] > old_values[key]]
         disadvantages = []
         if candidate.category in HAND:
             benefits.append("You meet its requirements.")
@@ -263,9 +282,12 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
             disadvantages.append("The projected build remains overloaded.")
         if candidate.category in HAND:
             if (candidate.stats.get("base_damage") and current.stats.get("base_damage")
-                    and offensive_fit(candidate, boss)[0] < offensive_fit(current, boss)[0]):
-                disadvantages.append("Lower damage against this boss." if boss is not None else "Lower base damage.")
-            if scaling_change is not None and scaling_change < 0:
+                    and offensive_fit(candidate, boss, attack=attack)[0] < offensive_fit(current, boss, attack=attack_now)[0]):
+                disadvantages.append("Lower damage against this boss." if boss is not None
+                                     else "Less attack power." if attack else "Lower base damage.")
+            if attack and getattr(candidate, "item_type", None) != getattr(current, "item_type", None):
+                disadvantages.append("It is another weapon type, so its attacks have a different speed and reach.")
+            if not attack and scaling_change is not None and scaling_change < 0:
                 disadvantages.append("Scales less well with your attributes.")
         if boss is not None and not better_only:
             if damage > old_damage:
@@ -276,7 +298,8 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
             if immune_statuses(candidate, boss):
                 disadvantages.append("This boss is immune to one of its status effects.")
         if level is not None and level > 0:
-            disadvantages.append(f"The current item is +{level}. Compare base properties; upgrades are selected separately.")
+            if not attack:
+                disadvantages.append(f"The current item is +{level}. Compare base properties; upgrades are selected separately.")
             maximum = candidate.stats.get("upgrade_max")
             if maximum is not None and maximum < level:
                 disadvantages.append(f"This item can only be upgraded to +{maximum}.")
@@ -297,6 +320,7 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
             "disadvantages": disadvantages, "missing": missing_evidence(candidate, boss, projected),
             "evidence": candidate.stats.get("stat_evidence"), "current_evidence": current.stats.get("stat_evidence"),
             "revision": candidate.source_revision,
+            "current_attack": attack_now, "attack": attack,
             "current_upgrade": level, "upgrade_max": candidate.stats.get("upgrade_max"),
             "current_damage": current.stats.get("base_damage"), "damage": candidate.stats.get("base_damage"),
             "current_scaling": current.stats.get("scaling_coefficients") or current.stats.get("scaling"),
@@ -319,8 +343,9 @@ def rank_for_empty_slot(character, assigned, sources, candidates, slot, *, boss=
         load = equipment_load(character, assigned | {slot: item}, sources)
         if load.get("band") not in {"Light", "Medium"}:
             continue
-        score, contributions = score_candidate(character, item, load, boss, focus)
-        results.append({"id": item.id, "name": item.name, "category": item.category, "stats": item.stats, "score": score,
+        attack = weapon_attack(character, item, sources, 0)
+        score, contributions = score_candidate(character, item, load, boss, focus, attack)
+        results.append({"id": item.id, "name": item.name, "category": item.category, "stats": item.stats, "score": score, "attack": attack,
                         "components": contributions, "projected_load": load_description(load),
                         "missing": missing_evidence(item, boss, load)})
     return sorted(results, key=lambda row: (-row["score"], row["name"].casefold(), row["id"]))[:limit]
