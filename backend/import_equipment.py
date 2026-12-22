@@ -21,7 +21,7 @@ DEFENSE = (*DAMAGE_TYPES, "strike", "slash", "pierce", "immunity", "robustness",
 HAND = {"weapon", "shield", "catalyst"}
 ARMOR = {"head", "chest", "arms", "legs"}
 STAT_FIELDS = {"requirements", "weight", "base_damage", "scaling", "defenses", "effect",
-               "upgrade_max", "load_neutral", "status_buildup", "damage_negation", "status_response",
+               "upgrade_max", "load_neutral", "load_effect", "status_buildup", "damage_negation", "status_response",
                "acquisition", "encounter", "health", "flat_defense", "scaling_coefficients", "guard",
                "status_threshold", "notes", "fp_cost", "memory_slots"}
 PHYSICAL_TYPES = ("strike", "slash", "pierce")
@@ -77,6 +77,8 @@ def validate_stats(value, category):
         "effect": lambda v: category in SPELLS | {"talisman"} and label(v, 500),
         "upgrade_max": lambda v: category in HAND and type(v) is int and 0 <= v <= 255,
         "load_neutral": lambda v: category == "talisman" and type(v) is bool,
+        "load_effect": lambda v: category == "talisman" and isinstance(v, dict) and len(v) == 1
+        and (number(v.get("multiplier"), 1, 2) or (type(v.get("endurance")) is int and 1 <= v["endurance"] <= 98)),
         "acquisition": lambda v: category != "boss" and isinstance(v, dict)
         and set(v) == {"location", "condition"} and all(label(text, 500) for text in v.values()),
         "encounter": lambda v: category == "boss" and isinstance(v, dict)

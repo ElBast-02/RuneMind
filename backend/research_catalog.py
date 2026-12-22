@@ -22,7 +22,7 @@ from .models.equipment import DAMAGE_TYPES, STATUS_TYPES
 from .upgrade_main import BACKUPS, back_up, check_main, newest_revision, record_fingerprints, revision_of
 
 CATALOG_TABLES = {"catalog_items", "catalog_sources", "item_categories", "equipment_slot_categories"}
-REVISION = "research-1.17.3-2"
+REVISION = "research-1.17.3-3"
 FILES = {
     "worksheet": ("Task5C/proposed-import.private.json", "2f957a5b54689ffc657eb2b27968a74283a139f9a800f537040daa577896cf44"),
     "weapons": ("Task2C/raw/B/public/regulation-vanilla-v1.17.js", "6ae98b99429cf63f3f2c6a737cf90f6e7507fa67c1dd7e45cad5937a2f3824a5"),
@@ -50,7 +50,7 @@ FACTS = [
      "terms": "No licence stated"},
     {"facts": "Boss health, defense, resistances and immunities", "from": "Elden Ring Infusion Calculator, from Fextralife",
      "url": URLS["bosses"], "terms": "No licence stated"},
-    {"facts": "Equipment load limit for each Endurance level", "from": "Owner's game files, checked against Eldenpedia",
+    {"facts": "Equipment load limit for each Endurance level, and talismans that raise it", "from": "Owner's game files and Eldenpedia",
      "url": URLS["capacity"], "terms": "CC BY-SA 4.0"},
 ]
 HANDS = {"weapon", "shield", "catalyst"}
@@ -64,8 +64,13 @@ WEAPON_TYPES = {
     55: "Crossbow", 56: "Ballista", 57: "Glintstone Staff", 61: "Sacred Seal", 65: "Small Shield",
     67: "Medium Shield", 69: "Greatshield", 87: "Torch",
 }
-# These talismans change the load limit or Endurance, so a build that wears one has no exact load.
-LOAD_TALISMANS = {"arsenal charm", "great-jar's arsenal", "erdtree's favor", "radagon's scarseal", "radagon's soreseal"}
+# How talismans change the load limit, from Eldenpedia. The owner's game shows the same limits for
+# Great-Jar's Arsenal and Erdtree's Favor +1, alone and together.
+LOAD_EFFECTS = {
+    "arsenal charm": {"multiplier": 1.15}, "arsenal charm +1": {"multiplier": 1.17}, "great-jar's arsenal": {"multiplier": 1.19},
+    "erdtree's favor": {"multiplier": 1.05}, "erdtree's favor +1": {"multiplier": 1.065}, "erdtree's favor +2": {"multiplier": 1.08},
+    "radagon's scarseal": {"endurance": 3}, "radagon's soreseal": {"endurance": 5},
+}
 
 
 def read_pinned(folder, files=FILES):
@@ -130,7 +135,9 @@ def item_rows(data):
             row["type"] = WEAPON_TYPES.get(export["weaponType"])
             row["reinforcement"] = hand_facts(stats, export, data["weapons"])
         elif category == "talisman":
-            stats["load_neutral"] = key not in LOAD_TALISMANS
+            stats["load_neutral"] = key not in LOAD_EFFECTS
+            if key in LOAD_EFFECTS:
+                stats["load_effect"] = LOAD_EFFECTS[key]
             if effects.get(key):
                 stats["effect"] = effects[key].strip()
         yield row

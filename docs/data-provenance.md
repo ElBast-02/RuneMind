@@ -250,7 +250,7 @@ Evaluation source files (original RuneMind):
 ## Private catalog for the test database
 
 `backend/research_catalog.py` joins six reviewed research files into one private catalog of 1,016 items,
-169 spells and 59 base-game boss fights, revision `research-1.17.3-2`. It refuses a file whose SHA-256 differs from
+169 spells and 59 base-game boss fights, revision `research-1.17.3-3`. It refuses a file whose SHA-256 differs from
 the pinned value. The files and their contents are not in this repository.
 
 | Facts | Source | Terms |
@@ -267,4 +267,4 @@ the pinned value. The files and their contents are not in this repository.
 - The load limits match Eldenpedia at every Endurance level that was compared: 8, 9, 10, 20, 25, 30, 40, 50, 60, 70, 80 and 99.
 - Boss facts come from one source family, so they are not cross-checked. The boss page links to the original page.
 - Spell facts come from one source and are not cross-checked. Where the source has no requirement or effect, RuneMind shows it as unknown.
-- Five talismans change the load limit or Endurance. RuneMind reports the load of a build that wears one as unavailable instead of guessing.
+- Some talismans change the load limit or Endurance. The amounts come from [Eldenpedia](https://eldenring.wiki.gg/wiki/Equipment_Load). The owner's game confirms two of them: at Endurance 25 the limit is 72.0, Great-Jar's Arsenal makes it 85.7, Erdtree's Favor +1 makes it 76.7, and both together make it 91.2. The others were not checked in the game.

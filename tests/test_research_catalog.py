@@ -96,6 +96,8 @@ class ResearchCatalogRules(unittest.TestCase):
         self.assertEqual(rows["Odd Blade"]["reinforcement"], "somber")
         self.assertEqual(rows["Plain Ring"]["stats"]["effect"], "Shines")
         self.assertEqual([rows[name]["stats"]["load_neutral"] for name in ("Arsenal Charm", "Plain Ring")], [False, True])
+        self.assertEqual(rows["Arsenal Charm"]["stats"]["load_effect"], {"multiplier": 1.15})
+        self.assertNotIn("load_effect", rows["Plain Ring"]["stats"])
 
     def test_disputed_and_missing_values_are_labelled(self):
         rows = self.rows()

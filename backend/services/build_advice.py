@@ -30,8 +30,12 @@ def best_armor(rows, limit=3):
 
 
 def armor_replacements(character, assigned, sources, candidates, slot, burdened):
-    """Heavy builds get the best defense among lighter pieces. Other builds get more defense at the same load class."""
+    """Heavy builds get the best defense among lighter pieces. Other builds get more defense at the same load class.
+
+    When the load is unknown, only pieces that are not heavier are safe to suggest.
+    """
     current = assigned[slot]
+    load_known = "band" in equipment_load(character, assigned, sources)
     burdened = burdened and current.stats.get("weight", 0) > 0
     now = average_defense(current.stats)
     kept = []
@@ -40,9 +44,12 @@ def armor_replacements(character, assigned, sources, candidates, slot, burdened)
                 "score": average_defense({"defenses": row["defense"] or {}})}
         if burdened:
             useful = row["load_band_change"] > 0 or row["weight"] <= current.stats["weight"] * LIGHTER_SHARE
-        else:
+        elif load_known:
             useful = row["load_band_change"] == 0 and row["score"] > now
             row["benefits"] = ["More average defense, and the load class stays the same."]
+        else:
+            useful = row["score"] > now and (row["weight"] or 0) <= current.stats.get("weight", 0)
+            row["benefits"] = ["More average defense, and it is not heavier."]
         if useful:
             kept.append(row)
     return best_armor(kept)
@@ -99,7 +106,7 @@ def talisman_ideas(character, assigned, sources, talismans, limit=4):
     """Match a need of this build with words in a talisman's effect. Effect strength is not scored."""
     needs = []
     if equipment_load(character, assigned, sources).get("band") in {"Heavy", "Overloaded"}:
-        needs.append((("maximum equip", "equip load"), "Your load is heavy, and this raises the limit. RuneMind cannot add this effect to its load total yet."))
+        needs.append((("maximum equip", "equip load"), "Your load is heavy, and this raises the limit. Equip it to see the new load."))
     held = [assigned[slot] for slot in SLOTS["Hands"] if slot in assigned and assigned[slot].source_revision in sources]
     for item in held:
         for name, actual, needed in requirements_for(item, character) or []:
