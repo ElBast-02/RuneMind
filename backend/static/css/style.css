@@ -79,7 +79,8 @@ summary { cursor: pointer; }
 .dashboard-realm .site-header::after { width: 15vw; aspect-ratio: 504 / 460; background-image: url("../images/rot-right.webp"); }
 .brand { position: relative; flex: none; display: block; align-self: start; margin-bottom: -26px; }
 .brand::before { content: ""; position: absolute; z-index: -1; left: 50%; top: calc(var(--header) - 1px); width: 19rem; height: 33px; transform: translateX(-50%); background: url("../images/header-ledge.svg") center / 100% 100% no-repeat; }
-.brand img { display: block; width: 15rem; height: auto; margin-top: 3px; }
+/* The top margin places the small words of the logo midway between the header line and the ledge line. */
+.brand img { display: block; width: 15rem; height: auto; margin-top: 8px; }
 .site-header nav { display: flex; align-items: stretch; gap: .15rem; min-height: var(--header); }
 /* The gold line under the header stops at the ledge that carries the name. */
 .site-header nav::before { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: linear-gradient(90deg, #6d4a22, #d9a95c 50%, #6d4a22); }
@@ -354,7 +355,7 @@ dialog::backdrop { background: #0b0405d9; }
 }
 @media (max-width: 700px) {
     :root { --header: 64px; }
-    .brand img { width: 11.2rem; }
+    .brand img { width: 11.2rem; margin-top: 13px; }
     .brand::before { width: 14rem; height: 24px; }
     .brand { margin-bottom: -18px; }
     .site-header::before { width: 62vw; }
