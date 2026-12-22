@@ -177,6 +177,7 @@ class AccountManagementTests(AuthFixture, unittest.TestCase):
         page = self.client.get("/about")
         self.assertEqual(page.status_code, 200)
         self.assertIn("Less tab-hopping. More boss-dropping.", page.get_data(as_text=True))
+        self.assertIn("Still to come: gameplay analysis", page.get_data(as_text=True))
         self.assertIn("isn't affiliated with FromSoftware or Bandai Namco", page.get_data(as_text=True))
         self.assertIn('href="/about"', self.client.get("/login").get_data(as_text=True))
 
