@@ -44,7 +44,8 @@ def analyzed_build(character, assigned, sources, alternatives=(), *, levels=None
         if invalid_upgrade:
             limits.append(f"{item.name}: +{level} is higher than this item can be upgraded.")
         elif level is not None:
-            missing.append(f"{item.name}: saved at +{level}, but options are compared at +0.")
+            if item.category != "weapon" or "attack_model" not in item.stats:
+                missing.append(f"{item.name}: saved at +{level}, but options are compared at +0.")
 
         damage = [kind.title() for kind in DAMAGE_TYPES if item.stats.get("base_damage", {}).get(kind, 0) > 0]
         if damage:

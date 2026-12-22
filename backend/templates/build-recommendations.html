@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "equipment-components.html" import build_rail, build_tabs, catalog_sources, item_stats, messages %}
-{% from "recommendation-components.html" import option_heading, option_list, score_breakdown, score_note %}
+{% from "recommendation-components.html" import attack_line, option_heading, option_list, score_breakdown, score_note %}
 {% block title %}Recommendations for {{ build.name }}{% endblock %}
 {% macro build_address(id) %}{{ url_for('equipment.recommendations', build_id=id) }}{% endmacro %}
 {% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/equipment.css') }}">
@@ -43,7 +43,7 @@
         <ol class="recommendation-list">{% for option in entry.options %}
           <li class="recommendation-option">{{ option_heading(option) }}
             <p>Your character can use it. Load with it: {{ option.projected_load }}.</p>
-            {{ item_stats(option) }}{{ score_breakdown(option) }}
+            {% if option.attack %}{{ attack_line(option.attack) }}{% endif %}{{ item_stats(option) }}{{ score_breakdown(option) }}
             <a class="rm-button secondary-button" href="{{ url_for('equipment.catalog', build=build.id, slot=entry.slot, q=option.name) }}" aria-label="Open {{ option.name }} in the catalog">Open in catalog</a></li>
         {% endfor %}</ol>
         {% endif %}

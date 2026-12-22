@@ -22,7 +22,7 @@ from .models.equipment import DAMAGE_TYPES, STATUS_TYPES
 from .upgrade_main import BACKUPS, back_up, check_main, newest_revision, record_fingerprints, revision_of
 
 CATALOG_TABLES = {"catalog_items", "catalog_sources", "item_categories", "equipment_slot_categories"}
-REVISION = "research-1.17.3-4"
+REVISION = "research-1.17.3-5"
 FILES = {
     "worksheet": ("Task5C/proposed-import.private.json", "2f957a5b54689ffc657eb2b27968a74283a139f9a800f537040daa577896cf44"),
     "weapons": ("Task2C/raw/B/public/regulation-vanilla-v1.17.js", "6ae98b99429cf63f3f2c6a737cf90f6e7507fa67c1dd7e45cad5937a2f3824a5"),
@@ -48,7 +48,7 @@ URLS = {
 FACTS = [
     {"facts": "Names, weight, requirements, base damage, scaling, guard and defenses", "from": "Owner's game files, version 1.17.3",
      "url": URLS["worksheet"], "terms": "Private use only"},
-    {"facts": "Status buildup, upgrade limits and scaling grades", "from": "Elden Ring Weapon Calculator, version 1.17",
+    {"facts": "Status buildup, upgrades, scaling grades and attack power", "from": "Elden Ring Weapon Calculator, version 1.17",
      "url": URLS["weapons"], "terms": "MIT code licence, game data belongs to FromSoftware"},
     {"facts": "Talisman effects", "from": "Elden Ring Fan API", "url": URLS["talismans"], "terms": "No licence stated"},
     {"facts": "Spell requirements, FP cost, memory slots and effects", "from": "Elden Ring Fan API", "url": URLS["spells"],
@@ -63,6 +63,7 @@ FACTS = [
      "url": URLS["capacity"], "terms": "CC BY-SA 4.0"},
 ]
 HANDS = {"weapon", "shield", "catalyst"}
+ATTRIBUTES = {"str": "strength", "dex": "dexterity", "int": "intelligence", "fai": "faith", "arc": "arcane"}
 BOSS_STATUS = {"poison": "poison", "rot": "scarlet_rot", "bleed": "blood_loss", "frost": "frostbite",
                "sleep": "sleep", "madness": "madness"}
 WEAPON_TYPES = {
@@ -118,6 +119,38 @@ def capacity_curve(lead):
     return curve
 
 
+def attribute_curve(points):
+    """How much an attribute adds to the damage, for 1 to 99. A negative power bends the curve the other way."""
+    curve = []
+    for value in range(1, 100):
+        low, high = next((low, high) for low, high in zip(points, points[1:]) if low["maxVal"] <= value <= high["maxVal"])
+        share, power = (value - low["maxVal"]) / (high["maxVal"] - low["maxVal"]), low["adjPt"]
+        share = share ** power if power > 0 else 1 - (1 - share) ** -power
+        curve.append(round(low["maxGrowVal"] + (high["maxGrowVal"] - low["maxGrowVal"]) * share, 6))
+    return curve
+
+
+def weapon_tables(data):
+    """The upgrade and attribute tables that many weapons share, so they are stored once with the source."""
+    upgrades = {}
+    for number, levels in data["reinforceTypes"].items():
+        upgrades[number] = {
+            "damage": {kind: [level["attack"][str(index)] for level in levels] for index, kind in enumerate(DAMAGE_TYPES)},
+            "scaling": {name: [level["attributeScaling"][short] for level in levels] for short, name in ATTRIBUTES.items()},
+        }
+    return {"upgrades": upgrades, "curves": {number: attribute_curve(points) for number, points in data["calcCorrectGraphs"].items()}}
+
+
+def attack_model(export, data):
+    """Which shared tables and attributes this weapon uses. Damage type 0 is physical, as in DAMAGE_TYPES."""
+    corrects = data["attackElementCorrects"][str(export["attackElementCorrectId"])]
+    return {
+        "upgrades": str(export["reinforceTypeId"]),
+        "curves": {kind: str(export["calcCorrectGraphIds"].get(str(index), 0)) for index, kind in enumerate(DAMAGE_TYPES)},
+        "scales_with": {kind: [ATTRIBUTES[short] for short in corrects.get(str(index), {})] for index, kind in enumerate(DAMAGE_TYPES)},
+    }
+
+
 def scaling_grade(value, tiers):
     return next((grade for limit, grade in tiers if value >= limit), "-")
 
@@ -131,6 +164,7 @@ def hand_facts(stats, export, data):
             # The export numbers damage types from 0 to 4 and status effects from 5.
             buildup[STATUS_TYPES[int(kind) - len(DAMAGE_TYPES)]] += amount
     stats["status_buildup"] = buildup
+    stats["attack_model"] = attack_model(export, data)
     if upgrade_max:
         stats["upgrade_max"] = upgrade_max
     stats["scaling"] = {key: scaling_grade(value, data["scalingTiers"]) for key, value in stats["scaling_coefficients"].items()}
@@ -242,6 +276,7 @@ def build_catalog(folder, files=FILES):
             "facts": FACTS, "inputs": {name: digest for name, digest in files.values()},
             "endurance_capacity": capacity_curve(data["worksheet"]["capacity_curve_lead"]),
             "capacity_evidence": URLS["capacity"],
+            "weapon_tables": weapon_tables(data["weapons"]),
         },
         "items": [*item_rows(data), *extra_talisman_rows(data), *spell_rows(data), *extra_spell_rows(data), *boss_rows(data)],
     }

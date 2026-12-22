@@ -21,7 +21,7 @@ DEFENSE = (*DAMAGE_TYPES, "strike", "slash", "pierce", "immunity", "robustness",
 HAND = {"weapon", "shield", "catalyst"}
 ARMOR = {"head", "chest", "arms", "legs"}
 STAT_FIELDS = {"requirements", "weight", "base_damage", "scaling", "defenses", "effect",
-               "upgrade_max", "load_neutral", "load_effect", "status_buildup", "damage_negation", "status_response",
+               "upgrade_max", "load_neutral", "load_effect", "attack_model", "status_buildup", "damage_negation", "status_response",
                "acquisition", "encounter", "health", "flat_defense", "scaling_coefficients", "guard",
                "status_threshold", "notes", "fp_cost", "memory_slots"}
 PHYSICAL_TYPES = ("strike", "slash", "pierce")
@@ -79,6 +79,11 @@ def validate_stats(value, category):
         "load_neutral": lambda v: category == "talisman" and type(v) is bool,
         "load_effect": lambda v: category == "talisman" and isinstance(v, dict) and len(v) == 1
         and (number(v.get("multiplier"), 1, 2) or (type(v.get("endurance")) is int and 1 <= v["endurance"] <= 98)),
+        "attack_model": lambda v: category in HAND and isinstance(v, dict) and set(v) == {"upgrades", "curves", "scales_with"}
+        and label(v["upgrades"], 20) and isinstance(v["curves"], dict) and set(v["curves"]) == set(DAMAGE_TYPES)
+        and all(label(curve, 20) for curve in v["curves"].values())
+        and isinstance(v["scales_with"], dict) and set(v["scales_with"]) == set(DAMAGE_TYPES)
+        and all(isinstance(names, list) and set(names) <= set(STAT_KEYS) for names in v["scales_with"].values()),
         "acquisition": lambda v: category != "boss" and isinstance(v, dict)
         and set(v) == {"location", "condition"} and all(label(text, 500) for text in v.values()),
         "encounter": lambda v: category == "boss" and isinstance(v, dict)
