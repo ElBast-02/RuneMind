@@ -2,7 +2,8 @@
 
 RuneMind rates one character and one saved build against one boss. The code is
 `backend/services/readiness.py`. It only calculates; `routes/bosses.py` checks ownership
-and saves the result. The method version is `readiness-1` and is stored with each rating.
+and saves the result. The method version is `readiness-2` and is stored and shown with each rating.
+Older ratings keep the score and the version they were made with.
 
 ## How the score works
 
@@ -10,23 +11,34 @@ The score is out of 100 and is the sum of six parts.
 
 | Part | Points | Rule |
 |---|---:|---|
-| Level | 20 | Character level divided by the expected level |
-| Vigor | 20 | Vigor divided by the expected Vigor |
-| Weapon upgrade | 20 | Saved upgrade divided by the expected upgrade |
+| Level | 20 | Character level against the expected level, see below |
+| Vigor | 20 | Vigor against the expected Vigor, see below |
+| Weapon upgrade | 20 | Saved upgrade against the expected upgrade, see below |
 | Weapon requirements | 15 | Full points when every requirement is met, otherwise zero |
 | Damage matchup | 15 | Share of base damage left after the boss's resistances, plus 10% when a status effect works |
 | Equipment load | 10 | Light 10, Medium 8, Heavy 3, Overloaded 0 |
+
+Level, Vigor and weapon upgrade earn full points at the expected value and none at 60% of it or lower.
+Between them the points follow a straight line: `(actual / expected - 0.6) / 0.4`. For example, 44 Vigor
+where 55 is expected is 80%, so it earns 10 of the 20 points.
 
 No part can go above its maximum. When a build holds several weapons, the best one counts,
 because a player fights with one at a time.
 
 | Score | Rating |
 |---|---|
-| 80 to 100 | Well Prepared |
-| 55 to 79 | Reasonably Prepared |
+| 85 to 100 | Well Prepared |
+| 55 to 84 | Reasonably Prepared |
 | 0 to 54 | Underprepared |
 
 A weapon the character cannot use, or an overloaded build, prevents Well Prepared.
+
+### What changed from `readiness-1`
+
+The first version divided the actual value by the expected one, so 44 of 55 Vigor still earned 16 of 20 points.
+Well Prepared started at 80. A real level 119 build with 44 Vigor and a +9 weapon was then Well Prepared for all
+59 bosses. Now the same build is Well Prepared for bosses up to the Mountaintops and Reasonably Prepared for the
+final areas. The new numbers were checked with this one build, so they are still a design choice and not a measurement.
 
 ## Expected values
 

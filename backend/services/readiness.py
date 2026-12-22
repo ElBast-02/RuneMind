@@ -7,10 +7,10 @@ They are not official Elden Ring numbers. See docs/boss-readiness.md.
 from ..models.equipment import DAMAGE_TYPES, SLOTS, STATUS_TYPES
 from .equipment_facts import equipment_load, requirements_for
 
-METHOD = "readiness-1"
+METHOD = "readiness-2"
 WELL, REASONABLE, UNDER = "Well Prepared", "Reasonably Prepared", "Underprepared"
 RATINGS = (UNDER, REASONABLE, WELL)
-WELL_FROM, REASONABLE_FROM = 80, 55
+WELL_FROM, REASONABLE_FROM = 85, 55
 MINIMUM_ASSESSED = 60  # Out of 100 points. Below this there is too little data for a rating.
 
 # Bosses in later areas have a higher flat defense, so it tells us the stage of the game.
@@ -25,6 +25,7 @@ STAGES = (
 )
 LOAD_POINTS = {"Light": 10, "Medium": 8, "Heavy": 3, "Overloaded": 0}
 STATUS_BONUS = 0.1
+NO_POINTS_AT = 0.6  # A value at 60% of the expected one, or lower, earns nothing.
 
 
 def stage_for(boss):
@@ -41,8 +42,13 @@ def part(name, maximum, share, reason):
     return {"name": name, "points": points, "maximum": maximum, "reason": reason}
 
 
+def share_of_expected(actual, expected):
+    """0 at 60% of the expected value and 1 when it is reached, with a straight line between them."""
+    return (actual / expected - NO_POINTS_AT) / (1 - NO_POINTS_AT)
+
+
 def expected_part(name, maximum, actual, expected, stage):
-    return part(name, maximum, actual / expected, f"{name} {actual}. RuneMind expects about {expected} for the {stage}.")
+    return part(name, maximum, share_of_expected(actual, expected), f"{name} {actual}. RuneMind expects about {expected} for the {stage}.")
 
 
 def expected_upgrade(stage, limit):
@@ -59,7 +65,7 @@ def upgrade_part(item, level, stage):
     if level is None:
         return part(name, 20, None, f"Save the upgrade level of {item.name} in your build.")
     expected = expected_upgrade(stage, limit)
-    return part(name, 20, level / expected, f"{item.name} is +{level}. RuneMind expects about +{expected} for the {stage['name']}.")
+    return part(name, 20, share_of_expected(level, expected), f"{item.name} is +{level}. RuneMind expects about +{expected} for the {stage['name']}.")
 
 
 def requirements_part(item, character):

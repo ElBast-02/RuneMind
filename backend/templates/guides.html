@@ -25,7 +25,7 @@
       <section class="frame content-panel" id="readiness"><h2>Boss readiness</h2>
         <p>RuneMind compares your level, Vigor, weapon and equipment load with what it expects for that boss. The boss's own defense shows which stage of the game it belongs to.</p>
         {{ table(('Stage', 'Level', 'Vigor', 'Weapon'), stages) }}
-        <p>Weapons that stop at +10 use the same share of their own limit.</p>
+        <p>Reaching these values earns full points. At {{ no_points_at }}% of a value or lower, that part earns nothing. Weapons that stop at +10 use the same share of their own limit.</p>
         {{ table(('Rating', 'Score'), ratings) }}
         <p>A weapon that you cannot use yet, or an overloaded build, is never Well Prepared.</p>
       </section>

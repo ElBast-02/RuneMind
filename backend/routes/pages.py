@@ -204,7 +204,7 @@ def guides():
         stages=[(name[0].upper() + name[1:], level, vigor, f"+{upgrade}") for _, name, level, vigor, upgrade in readiness.STAGES],
         ratings=[(readiness.WELL, f"{readiness.WELL_FROM} or more"), (readiness.REASONABLE, f"{readiness.REASONABLE_FROM} or more"),
                  (readiness.UNDER, f"Below {readiness.REASONABLE_FROM}")],
-        status_bonus=round(readiness.STATUS_BONUS * 100), strong_from=round(build_insight.STRONG_FROM * 100),
+        status_bonus=round(readiness.STATUS_BONUS * 100), no_points_at=round(readiness.NO_POINTS_AT * 100), strong_from=round(build_insight.STRONG_FROM * 100),
         weak_up_to=round(build_insight.WEAK_UP_TO * 100), way_points=build_insight.WAY_POINTS,
         grade_limits=[(letter, f"{limit} or more") for limit, letter in build_insight.GRADES],
         soft_caps=[(name.title(), value) for name, value in SOFT_CAPS.items()],

@@ -68,7 +68,7 @@
   <ul class="record-list">
     {% for past in assessments[1:] %}
     <li><div class="score-line"><span>{{ day(past.created_at) }} &middot; {{ past.build_name }}{% if past.character_level is not none %} &middot; Level {{ past.character_level }}{% endif %}</span>{{ rating_badge(past.rating) }}</div>
-      <details><summary>{{ past.score }} / 100, see why</summary>{{ score_parts(past.parts) }}</details></li>
+      <details><summary>{{ past.score }} / 100, see why</summary>{{ score_parts(past.parts) }}<p class="equipment-note">Method {{ past.method }}.</p></details></li>
     {% endfor %}
   </ul>
 </section>
