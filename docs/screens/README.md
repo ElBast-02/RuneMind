@@ -37,8 +37,9 @@ These images record design intent. The file history determines when each referen
 | [Build advice wording](31_RuneMind_Build_Advice_Wording.jpg) | #137 | Plain notes and one section on how it is calculated |
 | [My Profile](32_RuneMind_My_Profile.jpg) | #144 | Plain words for an older account |
 | [Item details on hover](33_RuneMind_Item_Details_Hover.jpg) | #146 | Underline for the mouse and the Tab key |
+| [Verified email](34_RuneMind_Verified_Email.jpg) | #150 | Icon next to the email on My Profile and in Account Settings |
 
-Designs 08 to 19, 21 to 23 and 25 to 33 were drawn before their screens were coded. Images 12 to 19 were then replaced with pictures of the finished pages, and images 20 and 24 show the finished About page and loading state. Their names and numbers are examples, not game data. Designs 12 to 15 and 18 follow references 01 to 07 and leave out ratings and guides, which designs 21 to 23 add, and spells. Each one shows the desktop and phone layout.
+Designs 08 to 19, 21 to 23 and 25 to 34 were drawn before their screens were coded. Images 12 to 19 were then replaced with pictures of the finished pages, and images 20 and 24 show the finished About page and loading state. Their names and numbers are examples, not game data. Designs 12 to 15 and 18 follow references 01 to 07 and leave out ratings and guides, which designs 21 to 23 add, and spells. Each one shows the desktop and phone layout.
 
 Earlier references include [login](login-design.png), [dashboard](dashboard-design.png) and [attributes](character-design.png). AI tools assisted design. The current application persists records in PostgreSQL.
 
