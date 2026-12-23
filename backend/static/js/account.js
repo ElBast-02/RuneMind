@@ -41,6 +41,11 @@ for (const form of document.querySelectorAll("[data-account-form]")) {
         let finished = false;
         try {
             const { ok, body } = await api(form.getAttribute("action"), data);
+            if (ok && form.dataset.next) {
+                finished = true;
+                window.location.assign(form.dataset.next);
+                return;
+            }
             if (!ok && errors.has(body.field)) {
                 errors.get(body.field).textContent = body.error;
                 form.elements.namedItem(body.field).focus();
@@ -55,8 +60,7 @@ for (const form of document.querySelectorAll("[data-account-form]")) {
                 const link = form.querySelector("[data-sign-in]");
                 link.hidden = false;
                 link.focus();
-                const secondary = document.querySelector("[data-settings-secondary]");
-                if (secondary) secondary.hidden = true;
+                for (const panel of document.querySelectorAll("[data-settings-secondary]")) panel.hidden = true;
             }
             if (ok && form.hasAttribute("data-username")) {
                 document.querySelector(".account-menu summary").textContent = data.username.trim();

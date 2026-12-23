@@ -6,6 +6,7 @@ EVENT_LABELS = {
     "verification": "Email verification",
     "login": "Sign-in attempt",
     "logout": "Signed out",
+    "logout_all": "Signed out of all devices",
     "reset_request": "Password reset requested",
     "reset_complete": "Password reset completed",
     "password_change": "Password changed in settings",

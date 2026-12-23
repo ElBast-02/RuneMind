@@ -222,6 +222,18 @@ def update_username():
     return jsonify(message="Username updated.")
 
 
+@bp.post("/api/settings/sign-out-everywhere")
+@login_required
+@csrf_required
+def sign_out_everywhere():
+    record("logout_all", actor=current_user.id)
+    # Each signed-in device has one row. Without its row, a device has to sign in again.
+    revoke_all(current_user.id)
+    db.session.commit()
+    session.clear()
+    return jsonify(message="Signed out of all devices.")
+
+
 def activity_context(admin):
     kind = request.args.get("event", "")
     search = request.args.get("q", "").strip()[:50]

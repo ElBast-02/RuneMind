@@ -17,7 +17,7 @@ Maintain the reference and provenance registers when introducing new data, resea
 
 ### User Authentication (Implemented)
 - Register a new account with password confirmation and verify its email with a six-digit code.
-- Sign in with a username or email and sign out.
+- Sign in with a username or email. Sign out of one device or all of them.
 - Secure password hashing using Werkzeug.
 - User sessions using Flask-Login.
 - Protected dashboard for authenticated users.
