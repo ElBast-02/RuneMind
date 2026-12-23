@@ -6,8 +6,8 @@
 .equipment-heading .gold-divider { width: 100%; max-width: 23rem; height: 20px; margin: .1rem 0; background-position: left center; }
 .equipment-heading p { margin: .25rem 0 0; color: #dcc8a6; font-size: 1.15rem; text-shadow: 0 1px 5px #000; }
 .equipment-notice { overflow-wrap: anywhere; }
-.equipment-note { color: var(--muted); }
-details.equipment-note { margin-top: 1rem; padding: .4rem .8rem; background: #0b0808cc; }
+/* The page artwork is bright here, so the note has its own dark background. */
+.equipment-note { margin-top: 1rem; padding: .4rem .8rem; background: #0b0808e6; color: var(--text); }
 .data-note { padding: .3rem .7rem; border-left: 3px solid #d39a4a; background: #2a1a10; color: #ffd694; }
 
 /* Left column */
