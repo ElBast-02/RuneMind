@@ -78,7 +78,7 @@ def register():
         db.session.add(user)
         db.session.flush()
         user_id = user.id
-        verification.issue_code(user)
+        verification.issue_code(user, user.email)
         record("registration", actor=user_id)
         db.session.commit()
     except IntegrityError:
@@ -118,7 +118,7 @@ def verify_email():
     if user is None or user.verification_status != "pending":
         return jsonify(error="Sign in with your credentials to continue verification."), 400
     challenge = db.session.get(VerificationChallenge, user.id)
-    error = verification.check_code(challenge, code)
+    error = verification.check_code(challenge, user.email, code)
     if error:
         record("verification", subject=user.id, success=False)
         db.session.commit()
@@ -144,7 +144,7 @@ def resend_verification():
     if retry > 0:
         return jsonify(error="Wait before requesting another code."), 429, {"Retry-After": str(retry)}
     try:
-        verification.issue_code(user, challenge)
+        verification.issue_code(user, user.email, challenge)
         db.session.commit()
     except DeliveryError:
         db.session.rollback()
