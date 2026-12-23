@@ -33,7 +33,7 @@
     </section>
     <section class="frame content-panel boss-section"><h2>Equipment changes{% if boss %} for {{ boss.name }}{% endif %}</h2>
       <p>Armor is compared by its average defense. Heavy builds see the best defense among lighter pieces.</p>
-      {% if boss %}<p>Weapon advice uses this boss's resistances and immunities. Armor advice uses average defense, so it is the same for every boss.</p>{% endif %}
+      {% if boss %}<p>Weapon advice uses this boss's resistances and immunities. Armor advice uses average defense, and staff and seal advice uses spell power, so both are the same for every boss.</p>{% endif %}
       {% for entry in advice %}
       <details class="recommendation-group" id="advice-{{ entry.slot }}"{% if loop.first %} open{% endif %}>
         <summary><h3>{{ entry.label }} &middot; {{ entry.item.name if entry.item else 'Empty' }}</h3> <span>Best option: {{ entry.options[0].name }}</span></summary>
