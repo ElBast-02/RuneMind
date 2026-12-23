@@ -9,13 +9,16 @@ They do not support a second claim that would be easy to make: that a character 
 
 The results on missing data are more informative. The rules gave no suggestion in every scenario without a suitable item. For a player, a wrong suggestion costs more than none, because upgrading a weapon uses materials that are hard to replace. Lower coverage is therefore an acceptable price.
 
+The check with a real character was the most useful test, although it was the smallest. All automated tests passed while the application rated one character as ready for every boss. The tests compared the code with the rule, and the rule itself was weak. This is the main reason to treat the current limits as provisional too.
+
 \subsection{Why fixed rules}
 
-A learned model needs examples with a known result. For this project, that would mean many fights by many players, each with the build used and the outcome. Such data did not exist at the start, because the application that could collect it had yet to be built. Rules work from the first user. They can also be explained and corrected one by one, as recommended for systems that should be transparent \cite{tintarev2007}.
+A learned model needs examples with a known result. For this project, that would mean many fights by many players, each with the build used and the outcome. The data check in \cref{sec:ml} found no such data. The trial shows that learning from fights is possible, but for a different question. Rules work from the first user. They can also be explained and corrected one by one, as recommended for systems that should be transparent \cite{tintarev2007}.
 
-The price is that the knowledge has to be written by hand, as Burke describes for knowledge-based systems \cite{burke2002}. The weights are judgments. Another author could give Vigor 25 points instead of 20 and defend it equally well. RuneMind handles this by showing the points of each part, so a player who disagrees with a weight can still use the facts. The name of the method is saved with every assessment, so old ratings remain understandable if the rules change.
+The price is that the knowledge has to be written by hand, as Burke describes for knowledge-based systems \cite{burke2002}. The weights are judgments. Another author could give Vigor 25 points instead of 20 and defend it equally well. RuneMind handles this by showing the points of each part, so a player who disagrees with a weight can still use the facts. The name of the method is saved with every assessment. This proved useful when the rules became stricter: old ratings kept their score and show the version that produced them.
 
 \subsection{Main design decisions}
+\label{sec:decisions}
 
 \paragraph{PostgreSQL instead of SQLite.} The proposal chose SQLite because it needs no server. During development, two needs changed this choice. The limits on characters and email codes need a lock on one user's row, and the composite keys and checks should be enforced strictly. SQLite allows one writer at a time for the whole database file, and its authors recommend a client/server database when many clients write at the same time \cite{sqlite_whentouse}. The cost is a more difficult setup. A start script and a separate test configuration reduce it. SQLite is still used for the unit tests.
 
@@ -44,7 +47,7 @@ The price is that the knowledge has to be written by hand, as Burke describes fo
     Tables for weapons and character weapons & Catalog, builds and equipment slots & A character can have several builds, and slots also hold armor, talismans and spells. \\
     Table for boss progress & Calculated from fights & Two records of the same fact could disagree. \\
     Table for recommendations & Calculated on request & Saved advice would be outdated after each change of the build. \\
-    Machine-learning model saved with Pickle & Not built \todo{update with the final decision} & See \cref{sec:ml}. \\
+    Machine-learning model saved with Pickle & \mldeparture{} & No suitable labels for readiness, \cref{sec:ml}. \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -56,6 +59,7 @@ Boss progress was part of the proposal but was lost when the user stories were w
 \todo{confirm that the reasons in this section match why you made each choice}
 
 \subsection{Objectives}
+\label{sec:objectivestate}
 
 \Cref{tab:objectives} gives the state of each objective from \cref{sec:objectives}.
 
@@ -68,12 +72,12 @@ Boss progress was part of the proposal but was lost when the user stories were w
     Objective & State & Evidence or gap \\
     \midrule
     O1 Web application & Met & \Cref{sec:finalstate} \\
-    O2 Accounts and private records & Met & \Cref{sec:security}, 29 account tests \\
+    O2 Accounts and private records & Met & \Cref{sec:security}, \testsaccount{} account tests \\
     O3 Characters, equipment, progress & Met & \Cref{fig:characters,fig:build,fig:boss} \\
     O4 Explainable recommendations & Met & \Cref{fig:advice,tab:evaluation} \\
-    O5 Machine-learning classifier & Open & Depends on data, \cref{sec:ml} \\
-    O6 Dashboard & Met & \Cref{fig:home}. Past assessments are on the boss pages. \\
-    O7 Engineering practice & Mostly met & \Cref{sec:process}. Many finished issues are not closed yet. \\
+    O5 Machine-learning classifier & \mlobjective{} & The condition of suitable data was not met, \cref{sec:ml,sec:mlresults} \\
+    O6 Dashboard & Partly met & \Cref{fig:home}. Progress is there. Past assessments are only on the boss pages. \todo{change to Met when they are on the home page} \\
+    O7 Engineering practice & Met & \Cref{sec:process} \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -84,9 +88,10 @@ Boss progress was part of the proposal but was lost when the user stories were w
 \paragraph{Validity of the advice.}
 \begin{itemize}
   \item The expected values, weights and limits have not been compared with real fights.
-  \item Weapons are compared by their values before upgrades. The attribute scaling is considered separately, so the score is not a damage calculation.
+  \item Attack power is for one hand. Attack speed, skills, special attacks and temporary effects are not considered, so a fast weapon may be better than its value suggests.
+  \item Shields, spell tools and the damage matchup of the readiness rating still use values before upgrades.
   \item The attack types of bosses are not recorded. Armor advice is therefore general and not specific to a boss.
-  \item Skill, weapon speed, special attacks and temporary effects are not considered, although they matter in a fight.
+  \item The readiness limits were adjusted with only one real character.
   \item The number of memory slots for spells is not checked.
 \end{itemize}
 
@@ -94,18 +99,15 @@ Boss progress was part of the proposal but was lost when the user stories were w
 \begin{itemize}
   \item It has run only on local computers. Its behavior with many users is unknown.
   \item The registration page says when a username or email address is already in use, which reveals that the account exists. The password reset page does not.
-  \item Some forms give little feedback while they wait for the server.
-  \item The proposal promised to mark fight records as reported by the user and to explain their use in a data notice. This notice is still missing.
+  \item The proposal promised to mark fight records as reported by the user and to explain their use in a data notice. This notice is still missing. \todo{remove this point when the label and the notice are merged}
   \item The real catalog cannot be published, so another person can repeat the evaluations only with the made-up catalog.
 \end{itemize}
 
 \paragraph{Process.}
 \begin{itemize}
-  \item About three quarters of the commits were made in the last three days before the measurement. This left less time for feedback between the steps than a steady pace would have.
+  \item About 80\% of the commits were made in the last five days before the measurement. This left less time for feedback between the steps than a steady pace would have.
   \item The unit and evaluation tests were written with knowledge of the code. No systematic study with players was done.
 \end{itemize}
-
-\todo{add one or two examples from your own testing or from friends who tried the application: what they did, what was unclear and what changed}
 
 \subsection{What would strengthen the evidence}
 

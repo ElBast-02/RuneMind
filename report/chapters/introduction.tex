@@ -1,0 +1,61 @@
+\chapter{Introduction}
+\label{sec:introduction}
+
+\section{Problem}
+
+An Elden Ring character has a level, eight attributes and a set of equipment. Together they are called a \emph{build}. The attributes decide which weapons the character can use, how much damage those weapons deal, how much health the character has and how much equipment it can carry. Bosses differ too: one resists fire, another cannot bleed.
+
+General guides describe good builds, but they do not know the player's character. A player who loses to a boss has to answer several questions alone. Is my level too low? Is my weapon unsuitable for this boss? Should I spend my next levels on health or on damage? The answers depend on facts spread over many pages.
+
+\section{Relevance and question}
+
+The project is relevant to computer engineering beyond the game. It combines a normalized database, a secure multi-user web application and advice that can be checked, on a subject where facts are numerous and change between versions. The engineering question is:
+
+\begin{quote}
+  Can a web application turn general game facts into advice for one player's own character, so that the player can see and check the reason for every result?
+\end{quote}
+
+The strategy is to store the facts and the player's records in a relational database, and to calculate the advice with small, fixed rules that return their reasons. Machine learning is considered only where suitable labeled data exists.
+
+\section{Aim and objectives}
+\label{sec:objectives}
+
+The aim is a working web application that helps a player prepare a character for a boss, and that explains every piece of advice. The approved proposal sets these objectives:
+
+\begin{enumerate}[label=O\arabic*.,leftmargin=*]
+  \item A web application with a user interface, a backend and a persistent relational database.
+  \item Registration and login with password hashing, input validation and private records.
+  \item Management of characters, equipment and boss progress.
+  \item Explainable recommendations for builds and boss preparation.
+  \item A machine-learning classifier for readiness, \emph{if} enough suitable labeled data can be obtained.
+  \item A dashboard with character summaries, past assessments and progress.
+  \item Good engineering practice: issues, linked commits, designs, tests and continuous integration.
+\end{enumerate}
+
+\Cref{sec:objectivestate} returns to these objectives and states which ones are met.
+
+\section{Scope}
+
+RuneMind covers one player's own characters. It does not read the game's save files, play the game or predict the chance of winning. It is an independent student project and is not connected to the publisher of the game. The application runs on the author's computer and has not been published on the internet.
+
+\section{Thesis outline}
+
+The remainder of this thesis is organized as follows. \Cref{sec:background} explains the game terms and technologies that are needed and reviews existing tools and related research. \Cref{sec:method} presents the requirements, the design, the database, the security measures, the advice rules and the test method. \Cref{sec:results} shows the finished application beside its designs, reports the tests and evaluations, and discusses their meaning and limits. \Cref{sec:conclusion} summarizes the work and suggests future work.
+
+The chapters follow the Software-IMRAD structure. \Cref{tab:imrad} shows where each part of the engineering work is described.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{How the engineering work maps to the Software-IMRAD structure}
+  \label{tab:imrad}
+  \begin{tabularx}{\textwidth}{P{2.4cm}LP{2.9cm}}
+    \toprule
+    IMRAD part & Engineering work & Where \\
+    \midrule
+    Introduction & Problem, question, objectives, scope and related work & \Cref{sec:introduction,sec:background} \\
+    Methods & Process, requirements, screen designs, architecture, data model, security, advice rules and test method & \Cref{sec:method} \\
+    Results & Finished application beside its designs, tests, evaluations and process figures & \Cref{sec:finalstate} to \cref{sec:process} \\
+    Discussion & Meaning of the results, design decisions, departures from the proposal and limits & \Cref{sec:discussion} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

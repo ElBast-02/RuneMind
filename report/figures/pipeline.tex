@@ -4,7 +4,7 @@
   node distance=0.45cm,
   end/.style={draw=crimson,fill=sand,rounded corners=6pt,align=center,minimum height=0.85cm,text width=4.9cm},
   flow/.style={-{Stealth[length=2.2mm]},thick,black!75}]
-  \node[job] (t) {\textbf{Test}\\Ruff lint\\Python and JavaScript syntax\\Unit tests\\Application starts and answers};
+  \node[job] (t) {\textbf{Test}\\Ruff lint\\Python and JS syntax\\Unit tests\\Application start-up};
   \node[job,left=0.5cm of t.north west,anchor=north east] (c) {\textbf{Commit messages}\\Every new commit names\\its issue number};
   \node[job,right=0.5cm of t.north east,anchor=north west] (p) {\textbf{PostgreSQL}\\Migrations and constraints\\Catalog import and rollback\\Backup and restore\\Browser journeys with email\\Fails if any suite is skipped};
   \node[end,above=0.8cm of t] (push) {Push or pull request};

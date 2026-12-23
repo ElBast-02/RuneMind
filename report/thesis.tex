@@ -1,0 +1,88 @@
+% RuneMind capstone report in the thesis template of T.C. Istanbul Arel University.
+% arel_thesis.sty and logo.png come from the template and are not changed.
+% Build with: latexmk -pdf thesis.tex
+\documentclass[12pt]{report}
+\usepackage{arel_thesis}
+
+\usepackage[top= 1cm, bottom= 2.54cm, left= 3.17cm, right= 3.17cm]{geometry}
+
+% Fonts with the Turkish letters
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+% Content
+\usepackage{amsmath}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xcolor}
+\usepackage{caption,subcaption}
+\usepackage{enumitem}
+\usepackage{pdflscape}
+\usepackage{placeins}
+\usepackage{etoolbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage[lined,vlined]{algorithm2e}
+\usepackage[nameinlink,noabbrev,capitalise]{cleveref}
+
+\graphicspath{{./}{figures/}}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font={small,stretch=1.1},labelfont=bf}
+\AtBeginEnvironment{table}{\setstretch{1.1}}
+\AtBeginEnvironment{algorithm}{\setstretch{1.15}}
+\crefname{algocf}{Algorithm}{Algorithms}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\definecolor{crimson}{HTML}{8B1E1E}
+\definecolor{sand}{HTML}{F3ECE0}
+
+% Open points that only the author can fill in. Remove them all before submission.
+\newcommand{\todo}[1]{\textcolor{crimson}{\textbf{[TO DO: #1]}}}
+
+\input{numbers}
+\input{ml-decision}
+\input{metadata}
+\hypersetup{pdftitle={\reporttitle},pdfauthor={\reportauthor}}
+
+\begin{document}
+
+\setstretch{1.5}
+\maketitle
+
+\begin{preliminary}
+	\input{chapters/acknowledgement}
+	\input{chapters/undertaking}
+	\newpage
+	\input{chapters/abstract}
+	\input{chapters/ozet}
+
+%%%%%%%%%%DO NOT CHANGE BELOW%%%%%%%%%%%%%%%
+%Add Table of Contents
+\setstretch{1.0}
+\tableofcontents
+
+%Add List of Figures
+\listoffigures
+\addcontentsline{toc}{chapter}{\listfigurename}%
+
+%Add List of Table
+\listoftables
+\addcontentsline{toc}{chapter}{\listtablename}%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\end{preliminary}
+\setstretch{1.5}
+
+\input{chapters/introduction}
+\input{chapters/background}
+\input{chapters/method}
+\input{chapters/results}
+\input{chapters/conclusion}
+\input{chapters/ai-use}
+
+\setstretch{1.0}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

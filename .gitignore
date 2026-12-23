@@ -19,4 +19,8 @@ ml/models/
 /report/*.log
 /report/*.out
 /report/*.toc
-/report/main.pdf
+/report/*.lof
+/report/*.lot
+/report/thesis.pdf
+# Student number for the title page
+/report/private.tex
