@@ -61,6 +61,7 @@
       {% if count %}{{ empty('equipment', 'No builds match', 'Try another name or show every build again.', url_for('equipment.landing'), 'Show all builds') }}
       {% else %}{{ empty('equipment', 'No builds yet', 'A build holds the weapons, armor and talismans of ' ~ character.name ~ '.', '#create-build', 'Create your first build') }}{% endif %}
       {% endfor %}
+      {% if count < limit %}<a class="tile add-build-card" href="#create-build">{{ icon('add') }}Create New Build</a>{% endif %}
     </div>
     <p class="equipment-count"><span>{{ count }} / {{ limit }} Builds{% if count == limit %} &middot; Limit reached{% endif %}</span></p>
     {% else %}

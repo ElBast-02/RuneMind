@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
+from sqlalchemy.exc import SQLAlchemyError
 
 # Support direct script execution from a source checkout.
 if __name__ == "__main__" and not __package__:
@@ -63,6 +64,19 @@ def create_app(config=None):
         if request.path.startswith("/api/") or not wants_html():
             return jsonify(error="Not found."), 404
         return render_template("missing.html"), 404
+
+    @app.errorhandler(SQLAlchemyError)
+    def database_failed(error):
+        # Undo the unfinished change, so nothing is half saved.
+        db.session.rollback()
+        # Only the kind of error is logged. Its full text can hold a player's data.
+        app.logger.error("Database error in %s: %s", request.endpoint, type(error).__name__)
+        saving = request.method not in ("GET", "HEAD")
+        if request.path.startswith("/api/") or not wants_html():
+            message = "Your change was not saved. Please try again." if saving else "RuneMind cannot load this right now."
+            return jsonify(error=message), 503
+        # render_template would ask the database who is signed in, so the page is filled in directly.
+        return app.jinja_env.get_template("database-error.html").render(saving=saving), 503
 
     @app.after_request
     def secure_response(response):

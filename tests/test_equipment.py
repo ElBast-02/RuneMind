@@ -150,6 +150,20 @@ class EquipmentTests(AuthFixture, unittest.TestCase):
             self.assertNotIn("First build", page)
             self.assertNotIn("Sword Fixture", page)
 
+    def test_home_shows_gameplay_analysis_as_planned(self):
+        self.login()
+        for available in (True, False):
+            self.app.config["EQUIPMENT_ENABLED"] = available
+            page = self.client.get("/dashboard").get_data(as_text=True)
+            self.assertIn("<strong>Gameplay Analysis</strong><small>Planned. Not available yet.</small>", page)
+
+    def test_add_card_is_shown_until_the_build_limit(self):
+        self.login()
+        for number in range(5):
+            self.assertIn("add-build-card", self.client.get("/equipment").get_data(as_text=True))
+            self.form("/equipment/builds", name=f"Build {number}")
+        self.assertNotIn("add-build-card", self.client.get("/equipment").get_data(as_text=True))
+
     def test_empty_pages_link_to_the_next_step(self):
         self.login()
         self.assertIn('href="#create-build"', self.client.get("/equipment").get_data(as_text=True))
