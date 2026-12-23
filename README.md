@@ -43,6 +43,7 @@ Maintain the reference and provenance registers when introducing new data, resea
 - Advice for a chosen boss, using its resistances and immunities.
 
 The boss and build features need catalog data. The real item data is private and is not in this repository.
+The [quick start](#quick-start-without-private-data) shows them with made-up items.
 The [decisions and limits](docs/companion-decisions.md) page explains the design.
 
 ### Gameplay Analyzer (Planned)
@@ -62,8 +63,37 @@ The [decisions and limits](docs/companion-decisions.md) page explains the design
 ## Requirements
 
 - Python 3.11 or newer
-- PostgreSQL 19 with the local `runemind` database available on port 5432
+- PostgreSQL 19 on port 5432, with a local `runemind` database for the main website
 - Git (for cloning and version control)
+
+## Quick start without private data
+
+These steps need only this repository. They open the full website with 23 made-up items and bosses,
+so the boss, build, readiness and advice pages all work.
+
+1. Install [Python 3.11 or newer](https://www.python.org/downloads/), [PostgreSQL](https://www.postgresql.org/download/) and [Git](https://git-scm.com/downloads). Remember the password you choose for PostgreSQL.
+2. Get the code:
+
+   ```cmd
+   git clone https://github.com/ElBast-02/RuneMind.git
+   cd RuneMind
+   copy .env.example .env
+   ```
+
+3. Open `.env` and set `PGUSER` (usually `postgres`) and `PGPASSWORD`. The demo needs nothing else in this file.
+4. Download [Mailpit](https://github.com/axllent/mailpit/releases/latest), a local inbox for the verification codes. On Windows, take `mailpit-windows-amd64.zip` and put `mailpit.exe` in the RuneMind folder.
+5. Double-click `demo-runemind.cmd`. On macOS or Linux, run:
+
+   ```sh
+   python -m pip install -r requirements.txt
+   python -m backend.local_demo --mailpit path/to/mailpit
+   ```
+
+6. Open the RuneMind address it prints and register with any email address. The six-digit code arrives at the printed Mailpit address.
+7. Create a character, press **Set active**, create a build and equip a weapon. Then open **Bosses** to record a fight and rate your readiness, and follow **See build changes for this boss** for advice.
+
+The demo creates its own database, `runemind_test_task5j_demo`, and never opens the main one. The PostgreSQL role
+needs permission to create databases. Press Ctrl+C to stop. Your demo account stays for the next run.
 
 ## Installation
 
