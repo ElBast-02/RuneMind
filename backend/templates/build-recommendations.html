@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "equipment-components.html" import build_rail, build_tabs, catalog_sources, item_stats, messages %}
-{% from "recommendation-components.html" import attack_line, option_heading, option_list, score_breakdown, score_note %}
+{% from "recommendation-components.html" import attack_line, how_calculated, option_heading, option_list, score_breakdown %}
 {% block title %}Recommendations for {{ build.name }}{% endblock %}
 {% macro build_address(id) %}{{ url_for('equipment.recommendations', build_id=id) }}{% endmacro %}
 {% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/equipment.css') }}">
@@ -10,7 +10,7 @@
 <main class="realm-layout equipment-layout" id="main">
   {{ build_rail(character, siblings, build, build_address, limit) }}
   <div class="equipment-main">
-    <header class="equipment-heading"><h1 class="engraved">Build Recommendations</h1><p>{{ build.name }} &middot; {{ character.name }}. Nothing here changes your character or build.</p></header>
+    <header class="equipment-heading"><h1 class="engraved">Build Recommendations</h1><p>{{ build.name }} &middot; {{ character.name }}. These are suggestions, so your build stays as it is until you change it.</p></header>
     {{ build_tabs(build, 'recommendations') }}
     {{ messages() }}
     <form class="tile equipment-filter boss-section" method="get">
@@ -32,9 +32,8 @@
       {% for note in plan.notes %}<p class="data-note">{{ note }}</p>{% endfor %}
     </section>
     <section class="frame content-panel boss-section"><h2>Equipment changes{% if boss %} for {{ boss.name }}{% endif %}</h2>
-      {{ score_note() }}
       <p>Armor is compared by its average defense. Heavy builds see the best defense among lighter pieces.</p>
-      {% if boss %}<p>Weapon advice uses this boss's resistances and immunities. Armor advice stays general, because the catalog does not record which damage a boss deals.</p>{% endif %}
+      {% if boss %}<p>Weapon advice uses this boss's resistances and immunities. Armor advice uses average defense, so it is the same for every boss.</p>{% endif %}
       {% for entry in advice %}
       <details class="recommendation-group" id="advice-{{ entry.slot }}"{% if loop.first %} open{% endif %}>
         <summary><h3>{{ entry.label }} &middot; {{ entry.item.name if entry.item else 'Empty' }}</h3> <span>Best option: {{ entry.options[0].name }}</span></summary>
@@ -49,12 +48,13 @@
         {% endif %}
       </details>
       {% else %}
-      <p>{% if advice_ready %}No compatible item scores better than what this build already has.{% else %}The item catalog is not available, so there is nothing to compare.{% endif %}</p>
+      <p>{% if advice_ready %}Your equipment already scores best among the items that fit this build.{% else %}Advice appears here once the item catalog is loaded.{% endif %}</p>
       {% endfor %}
+      {{ how_calculated() }}
     </section>
     {% if ideas %}
     <section class="frame content-panel boss-section"><h2>Talisman ideas</h2>
-      <p>These match a need of this build. RuneMind does not score how strong an effect is.</p>
+      <p>Each effect matches a need of this build. Read it to judge how strong it is.</p>
       <ul class="score-parts">{% for idea in ideas %}
         <li><div class="score-line"><strong>{{ idea.item.name }}</strong><a href="{{ url_for('equipment.catalog', q=idea.item.name, category='talisman') }}">Open in catalog</a></div><p>{{ idea.item.stats.effect }}. {{ idea.reason }}</p></li>
       {% endfor %}</ul>

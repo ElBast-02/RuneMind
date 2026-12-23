@@ -17,8 +17,9 @@ from ..services.combat import Scenario, ScenarioError, compare_shortlist, with_a
 from ..services.build_advice import slot_advice, talisman_ideas
 from ..services.build_insight import grades, playstyle, strong_and_weak
 from ..services.level_plan import PLAN_LIMIT, plan_levels
-from ..services.recommendations import rank_replacements, weapon_attack
+from ..services.recommendations import load_description, rank_replacements, weapon_attack
 from ..services.equipment import SLOT_LABELS, analyzed_build, boss_comparison, requirements_for, upgrade_valid
+from ..services.equipment_facts import equipment_load
 
 bp = Blueprint("equipment", __name__, url_prefix="/equipment")
 
@@ -378,7 +379,7 @@ def simulation(build_id):
                 if results:
                     results[0]["comparison"] = {
                         "projected_load": ranked[0]["current_load"] if ranked else
-                        analyzed_build(character, assigned, sources)["load"].get("band", "Unavailable"),
+                        load_description(equipment_load(character, assigned, sources)),
                         "benefits": [], "disadvantages": [], "missing": [],
                     }
     return render_template("combat-simulation.html", build=build, character=character, hands=hands,

@@ -256,7 +256,7 @@ class EquipmentTests(AuthFixture, unittest.TestCase):
         self.assertNotIn(b"unmet base requirements", refreshed)
         self.app.config["CATALOG_TEST_FIXTURES"] = False
         disabled = self.client.get("/equipment/analysis?build=1").data
-        self.assertIn(b"None are available for this catalog", disabled)
+        self.assertIn(b"Bosses appear here once the item catalog is loaded", disabled)
         self.assertNotIn(b"Sword Fixture", disabled)
         self.assertEqual(self.client.get(f"/equipment/analysis?build=1&boss={boss_id}").status_code, 404)
 

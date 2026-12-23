@@ -150,7 +150,7 @@ def score_candidate(character, item, load, boss=None, focus=None, attack=None):
 
 
 def load_description(load):
-    return f"{load['weight']} / {load['capacity']} ({load['ratio']:.1f}%, {load['band']})" if "band" in load else "Unavailable"
+    return f"{load['weight']} / {load['capacity']} ({load['ratio']:.1f}%, {load['band']})" if "band" in load else "Not recorded"
 
 
 def missing_evidence(item, boss, load):
@@ -159,27 +159,28 @@ def missing_evidence(item, boss, load):
     if "band" not in load:
         missing.append(load.get("reason", "Projected equipment load is unavailable."))
     if item.category in HAND:
-        for key, label in (("base_damage", "Complete base damage"), ("status_buildup", "Complete status buildup")):
+        for key, label in (("base_damage", "Damage counts only the recorded damage types."),
+                           ("status_buildup", "Status buildup counts only the recorded effects.")):
             recorded = stats.get(key, {})
             expected = DAMAGE_TYPES if key == "base_damage" else STATUS_TYPES
             if not set(expected) <= recorded.keys():
-                missing.append(f"{label} is unavailable, so it does not count.")
+                missing.append(label)
         if not set(STAT_KEYS) <= (stats.get("scaling", {}).keys() | stats.get("scaling_coefficients", {}).keys()):
-            missing.append("Some scaling inputs are unavailable.")
+            missing.append("Scaling counts only the recorded attributes.")
         if set(stats.get("requirements", {})) != set(STAT_KEYS):
-            missing.append("Only the known attribute requirements were checked.")
+            missing.append("Requirements were checked for the recorded attributes only.")
         if boss is not None:
             if any(amount > 0 and key not in boss.stats.get("damage_negation", {})
                    for key, amount in stats.get("base_damage", {}).items()):
-                missing.append("Some boss damage negation values are unavailable.")
+                missing.append("Boss resistances count only for the recorded damage types.")
             if any(amount > 0 and key not in boss.stats.get("status_response", {})
                    for key, amount in stats.get("status_buildup", {}).items()):
-                missing.append("Some boss status responses are unavailable.")
+                missing.append("Status effects count only where the boss's response is recorded.")
     if item.category in ARMOR | {"shield"}:
         if not set(DAMAGE_TYPES) <= stats.get("defenses", stats.get("guard", {})).keys():
-            missing.append("Some defensive properties are unavailable.")
+            missing.append("Defense counts only the recorded damage types.")
     if item.category == "talisman":
-        missing.append("Talisman effect strength is not scored.")
+        missing.append("Talismans are scored by weight only. Read the effect before you choose.")
     return missing
 
 
@@ -258,7 +259,7 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
         score, contributions = score_candidate(character, candidate, projected, boss, focus, attack)
         if better_only and not load_problem and score <= score_now:
             continue
-        benefits = ["Fits the saved slot and matching catalog revision."]
+        benefits = ["Fits this slot."]
         if better_only:
             old_values, new_values = (components(character, item, load, boss, focus, power)
                                       for item, load, power in ((current, original_load, attack_now), (candidate, projected, attack)))
@@ -275,11 +276,11 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
         elif known and projected["weight"] > original_load["weight"]:
             disadvantages.append("Raises your equipment load.")
         if band_change > 0:
-            benefits.append(f"Improves the load classification from {original_load['band']} to {projected['band']}.")
+            benefits.append(f"Improves your load from {original_load['band']} to {projected['band']}.")
         elif band_change < 0:
-            disadvantages.append(f"Worsens the load classification from {original_load['band']} to {projected['band']}.")
+            disadvantages.append(f"Changes your load from {original_load['band']} to {projected['band']}.")
         if projected.get("band") == "Overloaded":
-            disadvantages.append("The projected build remains overloaded.")
+            disadvantages.append("You would still be overloaded.")
         if candidate.category in HAND:
             if (candidate.stats.get("base_damage") and current.stats.get("base_damage")
                     and offensive_fit(candidate, boss, attack=attack)[0] < offensive_fit(current, boss, attack=attack_now)[0]):
@@ -299,7 +300,7 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
                 disadvantages.append("This boss is immune to one of its status effects.")
         if level is not None and level > 0:
             if not attack:
-                disadvantages.append(f"The current item is +{level}. Compare base properties; upgrades are selected separately.")
+                disadvantages.append(f"Compared at +0. Your current item is saved at +{level}.")
             maximum = candidate.stats.get("upgrade_max")
             if maximum is not None and maximum < level:
                 disadvantages.append(f"This item can only be upgraded to +{maximum}.")
