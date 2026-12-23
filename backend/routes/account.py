@@ -16,10 +16,12 @@ from .auth import EMAIL_PATTERN, password_error
 from ..extensions import db
 from ..models import Character, User
 from ..models.account import Activity, PasswordReset
+from ..models.verification import VerificationChallenge
 from ..security import csrf_required, rate_limited
+from ..services import verification
 from ..services.activity import EVENT_LABELS, record
-from ..services.login_sessions import revoke_all
-from ..services.email import DeliveryError, delivery_ready, send_reset
+from ..services.login_sessions import revoke_all, revoke_others
+from ..services.email import DeliveryError, delivery_ready, send_email_changed, send_reset
 
 bp = Blueprint("account", __name__)
 TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_-]{43}")
@@ -220,6 +222,84 @@ def update_username():
         db.session.rollback()
         return jsonify(error="This username is already registered.", field="username"), 409
     return jsonify(message="Username updated.")
+
+
+def new_email(data):
+    email = data.get("email")
+    email = email.strip().lower() if isinstance(email, str) else ""
+    return email if len(email) <= 120 and EMAIL_PATTERN.fullmatch(email) else None
+
+
+@bp.post("/api/settings/email")
+@login_required
+@csrf_required
+@rate_limited(8, 300)
+def request_email_change():
+    """Step 1: check the password and send a code to the new address. The account does not change yet."""
+    data = json_object()
+    email = new_email(data)
+    if email is None:
+        return jsonify(error="Enter a valid email address.", field="email"), 400
+    user = locked_user(current_user.id)
+    password = data.get("current_password")
+    if not isinstance(password, str) or not user.check_password(password):
+        record("email_change", actor=user.id, success=False)
+        db.session.commit()
+        return jsonify(error="Current password is incorrect.", field="current_password"), 400
+    # An older account may confirm the address it already has.
+    if email == user.email.lower() and user.verification_status == "verified":
+        return jsonify(error="This is already your verified email.", field="email"), 400
+    if db.session.scalar(select(User.id).where(func.lower(User.email) == email, User.id != user.id)):
+        return jsonify(error="This email address is already registered.", field="email"), 409
+    try:
+        verification.issue_code(user, email, db.session.get(VerificationChallenge, user.id))
+        db.session.commit()
+    except DeliveryError:
+        db.session.rollback()
+        return jsonify(error="Email delivery is unavailable. Please try again later."), 503
+    return jsonify(message=f"We sent a code to {email}. It expires in five minutes.")
+
+
+@bp.post("/api/settings/email/confirm")
+@login_required
+@csrf_required
+@rate_limited(30, 300)
+def confirm_email_change():
+    """Step 2: the right code proves that the player can read mail at the new address."""
+    data = json_object()
+    email = new_email(data)
+    code = data.get("code")
+    if email is None or not isinstance(code, str) or not re.fullmatch(r"[0-9]{6}", code):
+        return jsonify(error="Enter the six-digit code from the email."), 400
+    user = locked_user(current_user.id)
+    challenge = db.session.get(VerificationChallenge, user.id)
+    error = verification.check_code(challenge, email, code)
+    if error:
+        record("email_change", actor=user.id, success=False)
+        db.session.commit()
+        return jsonify(error=error[0]), error[1]
+
+    old_email = user.email
+    db.session.delete(challenge)
+    # A reset link sent to the old address must not open the account any more.
+    db.session.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
+    revoke_others(user.id)
+    record("email_change", actor=user.id)
+    user.email = email
+    user.verification_status = "verified"
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # Someone registered this address after the code was sent.
+        db.session.rollback()
+        return jsonify(error="This email address is already registered."), 409
+    if old_email.lower() != email:
+        try:
+            send_email_changed(old_email)
+        except DeliveryError:
+            # The change is already saved. A lost notice must not undo it.
+            current_app.logger.warning("Email change notice was not delivered.")
+    return jsonify(message="Email changed.")
 
 
 @bp.post("/api/settings/sign-out-everywhere")

@@ -10,6 +10,7 @@ EVENT_LABELS = {
     "reset_request": "Password reset requested",
     "reset_complete": "Password reset completed",
     "password_change": "Password changed in settings",
+    "email_change": "Email address change",
     "profile_update": "Username updated",
     "character_create": "Character created",
     "character_edit": "Character updated",

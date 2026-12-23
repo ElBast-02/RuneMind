@@ -62,6 +62,14 @@ for (const form of document.querySelectorAll("[data-account-form]")) {
                 link.focus();
                 for (const panel of document.querySelectorAll("[data-settings-secondary]")) panel.hidden = true;
             }
+            if (ok && form.hasAttribute("data-email-request")) {
+                // Show step 2 for the address the code was sent to.
+                const confirm = document.querySelector("[data-email-confirm]");
+                confirm.reset();
+                confirm.elements.email.value = data.email;
+                confirm.hidden = false;
+                confirm.elements.code.focus();
+            }
             if (ok && form.hasAttribute("data-username")) {
                 document.querySelector(".account-menu summary").textContent = data.username.trim();
             }
