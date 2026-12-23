@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "equipment-components.html" import catalog_sources, csrf, messages, context, item_stats, picture %}
-{% from "boss-components.html" import status_badge, day, attempts, rail_nav, readiness, record_fields %}
+{% from "boss-components.html" import status_badge, day, attempts, rail_nav, readiness, record_fields, data_notice %}
 {% block title %}{{ boss.name }}{% endblock %}
 {% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/equipment.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/bosses.css') }}">{% endblock %}
@@ -31,10 +31,11 @@
             {{ record_fields('new', today, attempt_limit, note_limit) }}
             <button class="rm-button" type="submit">Save record</button>
           </form>
+          {{ data_notice() }}
         </section>
         <section class="frame content-panel boss-section" id="records"><h2>{{ character.name }}&rsquo;s records</h2>
           {% if records %}
-          <p>{{ attempts(progress.attempts) }} in total{% if progress.first_win %} &middot; first win {{ day(progress.first_win) }}{% endif %}</p>
+          <p>{{ status_badge('Self-reported') }} {{ attempts(progress.attempts) }} in total{% if progress.first_win %} &middot; first win {{ day(progress.first_win) }}{% endif %}</p>
           <ul class="record-list">
             {% for record in records %}
             <li>
