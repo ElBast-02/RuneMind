@@ -17,7 +17,7 @@ from ..services.combat import Scenario, compare_shortlist
 from ..services.build_advice import slot_advice, talisman_ideas
 from ..services.build_insight import grades, playstyle, strong_and_weak
 from ..services.level_plan import PLAN_LIMIT, plan_levels
-from ..services.recommendations import rank_replacements
+from ..services.recommendations import rank_replacements, weapon_attack
 from ..services.equipment import SLOT_LABELS, analyzed_build, boss_comparison, requirements_for, upgrade_valid
 
 bp = Blueprint("equipment", __name__, url_prefix="/equipment")
@@ -197,12 +197,13 @@ def detail(build_id):
     visible = {slot: item for slot, item in assigned.items() if item.source_revision in sources}
     upgrades = {assignment.slot: assignment.upgrade_level for assignment, item in rows if assignment.slot in visible}
     requirements = {slot: requirements_for(item, character) for slot, item in visible.items()}
+    attacks = {slot: weapon_attack(character, item, sources, upgrades[slot]) for slot, item in visible.items()}
     upgrade_issues = {slot for slot, item in visible.items() if not upgrade_valid(item, upgrades[slot])}
     assessment = analyzed_build(character, assigned, sources)
     bosses = visible_bosses()
     return render_template("build.html", build=build, character=character, siblings=siblings,
                            assigned=visible, unavailable=set(assigned) - visible.keys(), upgrades=upgrades,
-                           requirements=requirements, upgrade_issues=upgrade_issues, load=assessment["load"],
+                           requirements=requirements, upgrade_issues=upgrade_issues, load=assessment["load"], attacks=attacks,
                            fixture=any(source.availability == "fixture" for source in sources.values()),
                            slot_groups=SLOTS, limit=BUILD_LIMIT, assessment=assessment, sources=sources.values(),
                            style=playstyle(character, assigned, sources, bosses),

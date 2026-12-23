@@ -14,7 +14,7 @@ class Guides(AuthFixture, unittest.TestCase):
 
     def test_visitors_can_read_the_real_limits(self):
         page = self.page()
-        for text in ("Getting started", "<td>Leyndell</td><td>90</td><td>40</td><td>+15</td>", "<td>Well Prepared</td><td>80 or more</td>",
+        for text in ("Getting started", "<td>Leyndell</td><td>90</td><td>40</td><td>+15</td>", "<td>Well Prepared</td><td>85 or more</td>",
                      "100% or more gets through", "70% or less gets through", "<td>A+</td><td>95 or more</td>", "<td>Arcane</td><td>45</td>"):
             self.assertIn(text, page)
 

@@ -41,13 +41,22 @@ class ReadinessRules(unittest.TestCase):
         ready = assess(weapon=item())
         self.assertEqual((ready["score"], ready["rating"]), (100, WELL))
         self.assertEqual(sum(row["maximum"] for row in ready["parts"]), 100)
-        self.assertEqual(assess(person(level=40, vigor=20), item(), 5)["rating"], REASONABLE)
+        self.assertEqual(assess(person(level=55, vigor=30), item(), 8)["rating"], REASONABLE)
         self.assertEqual(assess(person(level=15, vigor=10), item(), 0)["rating"], UNDER)
 
     def test_rating_limits(self):
         def rated(score):
             return rate([{"name": "Level", "points": score, "maximum": 100, "reason": ""}])[1]
-        self.assertEqual([rated(54), rated(55), rated(79), rated(80)], [UNDER, REASONABLE, REASONABLE, WELL])
+        self.assertEqual([rated(54), rated(55), rated(84), rated(85)], [UNDER, REASONABLE, REASONABLE, WELL])
+
+    def test_a_value_earns_nothing_at_60_percent_and_everything_at_100(self):
+        vigor = [points(assess(person(vigor=value), item()))["Vigor"] for value in (10, 21, 28, 35, 60)]
+        self.assertEqual(vigor, [0, 0, 10, 20, 20])
+
+    def test_one_build_is_rated_differently_for_early_and_final_bosses(self):
+        character, weapon = person(level=119, vigor=44), item(upgrade_max=10)
+        self.assertEqual([assess(character, weapon, 9, boss(defense, damage_negation={"physical": 35}))["rating"] for defense in (103, 124)],
+                         [WELL, REASONABLE])
 
     def test_the_boss_stage_sets_what_is_expected(self):
         self.assertEqual([stage_for(boss(value))["level"] for value in (103, 106, 107, 113, 115, 118, 119, 124)],
@@ -56,7 +65,8 @@ class ReadinessRules(unittest.TestCase):
 
     def test_ten_step_weapons_use_their_own_scale(self):
         self.assertEqual(points(assess(weapon=item(upgrade_max=10), level=4))["Weapon upgrade"], 20)
-        self.assertEqual(points(assess(weapon=item(upgrade_max=25), level=4))["Weapon upgrade"], 8)
+        self.assertEqual(points(assess(weapon=item(upgrade_max=25), level=4))["Weapon upgrade"], 0)
+        self.assertEqual(points(assess(weapon=item(upgrade_max=25), level=8))["Weapon upgrade"], 10)
 
     def test_unmet_requirements_and_overload_prevent_the_top_rating(self):
         weak = assess(weapon=item(requirements={"strength": 40}))
@@ -122,7 +132,12 @@ class ReadinessPages(BossFixture, unittest.TestCase):
             rows = BossAssessment.query.order_by(BossAssessment.id).all()
             self.assertEqual([row.build_name for row in rows], ["First build", "Renamed"])
             self.assertEqual([len(row.parts) for row in rows], [6, 6])
-            self.assertEqual({row.method for row in rows}, {"readiness-1"})
+            self.assertEqual({row.method for row in rows}, {"readiness-2"})
+            rows[0].method = "readiness-1"
+            db.session.commit()
+        page = self.page(f"/bosses/{self.boss}")
+        self.assertIn("Method readiness-1", page)
+        self.assertIn("Method readiness-2", page)
 
     def test_too_little_data_saves_nothing(self):
         self.rate(self.build, self.other_boss)

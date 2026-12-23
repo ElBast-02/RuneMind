@@ -3,7 +3,7 @@
 {% block body_class %}realm-page character-realm{% endblock %}
 {% block content %}
 <main class="realm-layout account-layout" id="main">
-  <section class="frame content-panel">
+  <section class="frame content-panel account-panel activity-panel">
     <h1 class="engraved">{{ 'Admin Dashboard' if admin else 'My Activity' }}</h1>
     <div class="gold-divider" aria-hidden="true"></div>
     {% if admin %}
@@ -31,7 +31,7 @@
         <option value="success"{% if status == 'success' %} selected{% endif %}>Succeeded</option>
         <option value="failure"{% if status == 'failure' %} selected{% endif %}>Failed</option>
       </select></label>
-      <button class="rm-button" type="submit">Filter activity</button>
+      <button class="rm-button secondary-button" type="submit">Filter activity</button>
     </form>
     {% if history.items %}
     <ul class="activity-list">

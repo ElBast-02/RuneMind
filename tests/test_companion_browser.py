@@ -14,7 +14,7 @@ from unittest.mock import patch
 from sqlalchemy.engine import make_url
 from werkzeug.serving import make_server
 
-from test_research_catalog import KNOTS, TIERS, export, hand, worksheet_item, write_research
+from test_research_catalog import KNOTS, SHARED_TABLES, TIERS, export, hand, upgrades, worksheet_item, write_research
 
 from backend import research_catalog
 from backend.extensions import db
@@ -31,8 +31,8 @@ def made_up_catalog():
         files = write_research(folder, worksheet={"capacity_curve_lead": KNOTS, "records": [
             hand(1, "Paper Sword"), hand(2, "Steel Sword", base_damage=dict(physical=140, magic=0, fire=0, lightning=0, holy=0)),
             worksheet_item("head", 6, "Paper Hat", weight=1, defenses={"physical": 1.5}),
-        ]}, weapons={"scalingTiers": TIERS, "reinforceTypes": {"0": [{}] * 26}, "statusSpEffectParams": {"7": {"7": 40}},
-                     "weapons": [export("Paper Sword", 0), export("Steel Sword", 0, 140)]})
+        ]}, weapons=SHARED_TABLES | {"scalingTiers": TIERS, "reinforceTypes": {"0": upgrades(25)}, "statusSpEffectParams": {"7": {"7": 40}},
+                     "weapons": [export("Paper Sword", 0), export("Steel Sword", 0, 140)]}, equipment=[])
         return research_catalog.build_catalog(folder, files)
 
 
@@ -49,6 +49,8 @@ class PlayerJourney(unittest.TestCase):
         app = local_app(url, 0, 1025)
         with app.app_context():
             for name in ("Companion", "Stranger"):
+                if User.query.filter_by(username=name).first():
+                    continue
                 user = User(username=name, email=f"{name.lower()}@example.invalid", verification_status="verified")
                 user.set_password(PASSWORD)
                 db.session.add(user)
@@ -88,6 +90,48 @@ class PlayerJourney(unittest.TestCase):
                     page.screenshot(path=Path(folder) / f"companion-{name}-{size}.png", full_page=True)
         page.set_viewport_size({"width": WIDTHS["desktop"], "height": 900})
 
+    def test_forms_show_that_they_are_working(self):
+        from playwright.sync_api import expect, sync_playwright
+
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            page = browser.new_page()
+            held = []
+            line = page.locator("#loading")
+
+            # A request sent by JavaScript, answered with an error.
+            page.route("**/api/login", lambda route: held.append(route))
+            page.goto(self.root + "/login")
+            page.locator("#username").fill("Companion")
+            page.locator("#password").fill("Wrong password 1!")
+            button = page.get_by_role("button", name="Sign in", exact=True)
+            button.click()
+            expect(button).to_have_attribute("aria-busy", "true")
+            expect(line).to_have_text("Loading…")
+            held.pop().continue_()
+            expect(page.locator("#message")).to_have_class("status status-error")
+            expect(button).not_to_have_attribute("aria-busy", "true")
+            expect(line).to_be_empty()
+            page.unroute("**/api/login")
+
+            # A plain form, sent only once. Status 204 keeps the browser on the same page.
+            self.login(page, "Companion")
+            page.goto(self.root + "/bosses")
+            sent = []
+
+            def answer(route):
+                sent.append(route.request.url)
+                route.fulfill(status=204)
+
+            page.route("**/bosses?*", answer)
+            button = page.get_by_role("button", name="Filter", exact=True)
+            button.click()
+            expect(button).to_have_attribute("aria-busy", "true")
+            expect(line).to_have_text("Loading…")
+            button.press("Enter")
+            page.wait_for_timeout(300)
+            self.assertEqual(len(sent), 1)
+
     def test_from_a_new_character_to_recommendations(self):
         from playwright.sync_api import expect, sync_playwright
 
@@ -109,7 +153,13 @@ class PlayerJourney(unittest.TestCase):
             expect(page.locator("#activation-message")).to_contain_text("updated")
 
             page.goto(self.root + "/equipment")
+            add_card = page.locator(".add-build-card")
+            add_card.click()
+            expect(page.locator("#build-name")).to_be_focused()
+            # Closing the form and using the same card again must open it again.
             page.locator("[data-open-build]").click()
+            expect(page.locator("#build-name")).to_be_hidden()
+            add_card.click()
             page.locator("#build-name").fill("Paper build")
             page.get_by_role("button", name="Create build").click()
             expect(page.get_by_role("heading", name="Paper build")).to_be_visible()
@@ -132,7 +182,7 @@ class PlayerJourney(unittest.TestCase):
 
             page.get_by_role("button", name="Rate my readiness").click()
             expect(page.locator(".readiness-result")).to_contain_text("/ 100")
-            expect(page.locator(".readiness-result")).to_contain_text("Prepared")
+            expect(page.locator(".readiness-result")).to_contain_text("Underprepared")
             expect(page.locator("#readiness")).to_contain_text("Vigor")
             self.check_layout(page, "boss")
 

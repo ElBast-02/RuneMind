@@ -7,6 +7,11 @@
 <h1 class="page-title">{{ icon(icon_name) }}<span>{{ text }}</span></h1>
 {%- endmacro %}
 
+{# A panel for a page with nothing to show yet: what is missing and the next step. #}
+{% macro empty(icon_name, heading, text, address, label) -%}
+<section class="frame content-panel empty-panel">{{ icon(icon_name) }}<h2>{{ heading }}</h2><p>{{ text }}</p><a class="rm-button" href="{{ address }}">{{ label }}</a></section>
+{%- endmacro %}
+
 {# A panel heading with its icon. "level" is the heading level, such as 2 or 3. #}
 {% macro card_title(icon_name, text, level=3) -%}
 <div class="card-title">{{ icon(icon_name) }}<h{{ level }}>{{ text }}</h{{ level }}></div>

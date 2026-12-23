@@ -21,6 +21,7 @@
     --warn: #f0c36c;
     --gap: clamp(.75rem, 1.5vw, 1.25rem);
     --header: 76px;
+    --gold-line: linear-gradient(90deg, #6d4a22, #d9a95c 50%, #6d4a22);
     --scene: url("../images/scene-builds.webp");
 }
 
@@ -33,7 +34,8 @@ body {
     min-height: 100vh;
     margin: 0;
     color: var(--text);
-    background: #0e0909;
+    /* The header strip belongs to the page, so the hanging plants can lie on it and behind the text. */
+    background: linear-gradient(#070505, #0c0909) center top / 100% var(--header) no-repeat, #0e0909;
     font: 400 1.09rem/1.42 "EB Garamond", Georgia, serif;
 }
 h1, h2, h3, h4, h5 { margin: 0; font-weight: 500; line-height: 1.14; color: #f9ecd4; overflow-wrap: anywhere; }
@@ -54,17 +56,15 @@ summary { cursor: pointer; }
 .skip-link { position: fixed; z-index: 9; inset: 1rem auto auto 1rem; padding: .5rem 1rem; background: var(--black); clip-path: inset(50%); }
 .skip-link:focus { clip-path: none; }
 
-/* Header. The red plants hang from the header, behind its links and above the scenery. */
+/* Header. The red plants hang from the header, above the scenery and behind everything else. */
 .site-header {
     position: relative;
-    z-index: 4;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
     min-height: var(--header);
     padding: 0 clamp(1rem, 3.4vw, 3.6rem);
-    background: linear-gradient(#070505, #0c0909f2);
 }
 .site-header::before, .site-header::after {
     content: "";
@@ -80,10 +80,11 @@ summary { cursor: pointer; }
 .dashboard-realm .site-header::after { width: 15vw; aspect-ratio: 504 / 460; background-image: url("../images/rot-right.webp"); }
 .brand { position: relative; flex: none; display: block; align-self: start; margin-bottom: -26px; }
 .brand::before { content: ""; position: absolute; z-index: -1; left: 50%; top: calc(var(--header) - 1px); width: 19rem; height: 33px; transform: translateX(-50%); background: url("../images/header-ledge.svg") center / 100% 100% no-repeat; }
-.brand img { display: block; width: 15rem; height: auto; margin-top: 3px; }
+/* The top margin places the small words of the logo midway between the header line and the ledge line. */
+.brand img { display: block; width: 15rem; height: auto; margin-top: 8px; }
 .site-header nav { display: flex; align-items: stretch; gap: .15rem; min-height: var(--header); }
 /* The gold line under the header stops at the ledge that carries the name. */
-.site-header nav::before { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: linear-gradient(90deg, #6d4a22, #d9a95c 50%, #6d4a22); }
+.site-header nav::before { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--gold-line); }
 .site-header nav > a, .nav-planned, .account-menu summary {
     position: relative;
     display: flex;
@@ -114,7 +115,7 @@ summary { cursor: pointer; }
 .account-menu-items { position: absolute; z-index: 5; top: calc(100% + 1px); right: 0; display: grid; min-width: 13rem; padding: .5rem; border: 1px solid var(--border); background: #100b0a; box-shadow: 0 10px 26px #000c; }
 .account-menu-items a, .nav-button { padding: .5rem .8rem; border: 0; background: none; color: var(--text); text-align: left; text-decoration: none; cursor: pointer; }
 .account-menu-items a:hover, .nav-button:hover { background: #4a0f0c; color: #fff3dc; }
-.menu-toggle { min-height: 44px; padding: .3rem 1.1rem; border: 1px solid var(--border); background: #120c0a; color: var(--gold-bright); cursor: pointer; }
+.menu-toggle { align-self: flex-start; min-height: 44px; margin-top: calc((var(--header) - 44px) / 2); padding: .3rem 1.1rem; border: 1px solid var(--border); background: #120c0a; color: var(--gold-bright); cursor: pointer; }
 .header-status { display: block; padding-inline: 1rem; color: var(--bad); text-align: right; }
 .header-status:empty { display: none; }
 
@@ -125,6 +126,7 @@ body::before, body::after {
     position: absolute;
     z-index: -1;
     inset: var(--header) 0 auto;
+    width: 100%;
     aspect-ratio: 2508 / 1290;
     max-height: calc(100% - var(--header));
     background: var(--scene) center top / 100% auto no-repeat;
@@ -189,6 +191,14 @@ body::after { inset: auto 0 0; background-position: center bottom; mask-image: l
 .danger-button .icon { color: #ff8d78; }
 .icon-button { min-width: 2.75rem; padding: 0; }
 button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* While RuneMind works: a spinner on the pressed button and a gold line at the top of the page. */
+button[aria-busy] { opacity: 1; cursor: progress; pointer-events: none; }
+button[aria-busy]::after { content: ""; flex: none; display: inline-block; width: 1em; height: 1em; margin-left: .4rem; border: 2px solid #ffe3b055; border-top-color: #ffe3b0; border-radius: 50%; vertical-align: -.12em; }
+.icon-button[aria-busy]::after { margin: 0; }
+.icon-button[aria-busy] > .icon { display: none; }
+.loading-line { position: fixed; z-index: 6; inset: 0 0 auto; height: 3px; overflow: hidden; background: linear-gradient(90deg, transparent, var(--gold-bright), transparent) center / 40% 100% no-repeat; color: transparent; font-size: 1px; }
+.loading-line:empty { background: none; }
 .text-button { padding: .2rem 0; border: 0; background: none; color: var(--gold-bright); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 form { display: grid; gap: .45rem; }
 label, legend { color: #e6d2ae; }
@@ -207,7 +217,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--gold); }
 select { text-overflow: ellipsis; cursor: pointer; }
 select option { background: #120c0a; }
 textarea { min-height: 4.2rem; }
-input[type="checkbox"] { flex: none; width: 1.2rem; min-height: 1.2rem; height: 1.2rem; padding: 0; border-radius: 2px; appearance: none; cursor: pointer; }
+input[type="checkbox"] { flex: none; width: 1.5rem; min-height: 1.5rem; height: 1.5rem; padding: 0; border-radius: 2px; appearance: none; cursor: pointer; }
 input[type="checkbox"]:checked { background: #8f1c12 linear-gradient(#ffd9a0, #ffd9a0) center / 45% 45% no-repeat; }
 .check-label { display: flex; align-items: center; gap: .55rem; }
 [aria-invalid="true"] { border-color: var(--bad); }
@@ -304,12 +314,13 @@ dialog::backdrop { background: #0b0405d9; }
 /* Profile, settings, activity and about */
 .account-layout { display: grid; gap: var(--gap); max-width: 66rem; }
 .account-panel { width: min(100%, 46rem); margin-inline: auto; }
-.account-panel > h1 { text-align: center; }
+.account-panel > h1, .auth-panel > h1 { text-align: center; }
 #about-content { display: grid; gap: 1rem; font-size: 1.15rem; line-height: 1.55; }
 #about-content p { margin: 0; }
 .about-tagline { color: var(--gold-bright); font-size: 1.5rem; line-height: 1.2; text-align: center; text-wrap: balance; }
 .about-note { padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 1rem; text-align: center; }
 .content-panel > h2 { margin-bottom: .5rem; }
+.content-panel > :not(h1, .gold-divider) + h2 { margin-top: 1.4rem; }
 .account-facts, .admin-metrics { display: grid; gap: 0 var(--gap); }
 .account-facts div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: .5rem 0; border-bottom: 1px solid #3f2c19; }
 .account-facts dt, .admin-metrics dt { color: var(--muted); }
@@ -321,13 +332,20 @@ dialog::backdrop { background: #0b0405d9; }
 .activity-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem 1rem; padding: .5rem 0; border-bottom: 1px solid #3f2c19; overflow-wrap: anywhere; }
 .activity-list strong { flex: 1 1 10rem; }
 
+/* A page with nothing to show yet: what is missing and the next step. */
+.empty-panel { display: grid; justify-items: center; gap: .3rem; padding-block: 2rem; text-align: center; }
+.empty-panel > .icon { width: 3rem; height: 3rem; }
+.empty-panel p { max-width: 32rem; margin: 0 0 .8rem; color: #dcc8a6; }
+
 /* A wrong or private address */
 .lost-panel { max-width: 35rem; margin: 6rem auto; text-align: center; }
 .lost-panel h1 { font-size: 2.6rem; }
 
 @media (min-width: 1241px) { .menu-toggle { display: none; } }
 @media (max-width: 1240px) {
-    .site-header.has-menu { flex-wrap: wrap; }
+    /* The menu is closed here, so the header itself draws the gold line above the small logo words. */
+    .site-header.has-menu { flex-wrap: wrap; background: var(--gold-line) 0 calc(var(--header) - 1px) / 100% 1px no-repeat; }
+    .site-header.menu-open { background: var(--gold-line) 0 calc(var(--header) - 1px) / 100% 1px no-repeat, linear-gradient(#070505, #0c0909f2); }
     .site-header.has-menu nav { width: 100%; min-height: 0; padding: 2rem 0 1rem; }
     .site-header.has-menu nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .site-header.has-menu:not(.menu-open) nav { display: none; }
@@ -339,7 +357,7 @@ dialog::backdrop { background: #0b0405d9; }
 }
 @media (max-width: 700px) {
     :root { --header: 64px; }
-    .brand img { width: 11.2rem; }
+    .brand img { width: 11.2rem; margin-top: 13px; }
     .brand::before { width: 14rem; height: 24px; }
     .brand { margin-bottom: -18px; }
     .site-header::before { width: 62vw; }
@@ -350,12 +368,17 @@ dialog::backdrop { background: #0b0405d9; }
     body::before, body::after { aspect-ratio: auto; height: 760px; background-size: auto 100%; background-position: var(--phone-view, 88%) top; }
     body::before { background-image: linear-gradient(#0d0808a8, #0d080866 45%), var(--scene); }
     body::after { background-position: left bottom; }
+    .auth-page::before { height: auto; background: linear-gradient(#0d080880, #0d080833), var(--scene) 16% bottom / cover no-repeat; }
     .realm-layout { padding-top: 1.9rem; }
     .auth-layout { padding: 5.9rem .8rem 3.5rem; }
     .auth-panel { padding: 2.9rem 1.5rem 1.8rem; border-image-width: 200px 122px 125px; border-image-outset: 45px 14px 30px 11px; }
     .auth-panel::before { top: -3.4rem; width: 8.6rem; }
     .content-panel { padding: .85rem .9rem; }
 }
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes sweep { from { background-position: -70% 0; } to { background-position: 170% 0; } }
 @media (prefers-reduced-motion: no-preference) {
+    button[aria-busy]::after { animation: spin .8s linear infinite; }
+    .loading-line { animation: sweep 1.1s ease-in-out infinite; }
     .rm-button, .site-header nav > a, .tile { transition: filter .15s ease, border-color .15s ease; }
 }

@@ -29,7 +29,7 @@ Linked pages hold the detail.
 | Feature | Rule in one line | Code | Detail |
 |---|---|---|---|
 | Boss progress | A win gives Defeated, a fight without a win gives In Progress, no fight gives Not Attempted | `services/boss_progress.py` | |
-| Readiness | Six parts add up to 100. From 80 is Well Prepared and from 55 is Reasonably Prepared | `services/readiness.py` | [Boss readiness](boss-readiness.md) |
+| Readiness | Six parts add up to 100. From 85 is Well Prepared and from 55 is Reasonably Prepared | `services/readiness.py` | [Boss readiness](boss-readiness.md) |
 | Level plan | Requirements first, then Vigor, then load, then the main damage attribute | `services/level_plan.py` | [Level plan](recommendation-engine.md#level-plan) |
 | Equipment advice | Drop items that do not fit, score the rest, keep those better than the current one | `services/build_advice.py`, `services/recommendations.py` | [Equipment advice](recommendation-engine.md#equipment-advice) |
 
@@ -73,10 +73,10 @@ The data files are private and are not in this repository.
 ## Limits
 
 - Readiness targets, point weights and score limits are design choices. They have not been measured against real fights.
-- Attack values are base values at +0. Upgrades, skills, spells, buffs, summons and two-handing are not counted.
+- Weapon recommendations use attack power at the saved upgrade level. Readiness, grades and the playstyle still use base values at +0. Skills, spells, buffs, summons, attack speed and two-handing are not counted.
 - The catalog does not record which damage a boss deals, so armor advice is the same for every boss.
 - Boss facts come from one source family and describe the first playthrough. DLC bosses and items are left out.
-- Talisman effects are matched by words. Five talismans change the load limit, and RuneMind then shows the load as unavailable.
+- Talisman effects are matched by words. Only their effect on the load limit is calculated. RuneMind does not stop a build from holding two versions of one talisman, which the game forbids.
 - Most items have no location in the data, so Acquisition reads Unavailable.
 - Spells show how many memory slots they use, but RuneMind does not limit the total. It does not know how many Memory Stones a character has.
 

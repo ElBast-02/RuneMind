@@ -2,7 +2,7 @@
 
 ## Scope and integration
 
-The optional administrator preview at /equipment/builds/<build_id>/simulation reads a saved build, its owner's character, and visible items from the same catalog revision. It offers a current hand item and alternatives produced by the existing ranker, then compares them using identical trial seeds and timing assumptions. The selected boss must come from that same visible revision. The route performs no database writes, and simulation results have no effect on recommendation scores or saved equipment.
+The page at /equipment/builds/<build_id>/simulation reads a saved build, its owner's character, and visible items from the same catalog revision. It offers a current hand item and alternatives produced by the existing ranker, then compares them using identical trial seeds and timing assumptions. The selected boss must come from that same visible revision. The route performs no database writes, and simulation results have no effect on recommendation scores or saved equipment.
 
 The supplied combat prototype was unavailable. This independently implemented synthetic model is deliberately separated from game-specific formulas. The publisher confirms that attacks, stamina, guards and status effects exist and that these properties vary between patches. Existing private Task 5 evidence validates only specific parameter mappings. It does not validate exact motion values, damage defense curves, attack timings, stamina consumption, status thresholds, phase timings or real-world boss DPS for the target regulation.
 

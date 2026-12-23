@@ -8,7 +8,7 @@ from pathlib import Path
 
 from sqlalchemy.engine import make_url
 
-from backend.research_catalog import build_catalog, capacity_curve, safe_database_url, scaling_grade
+from backend.research_catalog import EXTRA_SPELLS, attribute_curve, build_catalog, capacity_curve, safe_database_url, scaling_grade
 from boss_fixture import BossFixture
 
 from backend.extensions import db
@@ -18,6 +18,17 @@ TIERS = [[1.75, "S"], [1.4, "A"], [0.9, "B"], [0.6, "C"], [0.25, "D"], [0.01, "E
 KNOTS = {"knots": [{"stageMaxVal": "1", "stageMaxGrowVal": "10", "adjPt_maxGrowVal": "1"},
                    {"stageMaxVal": "9", "stageMaxGrowVal": "26", "adjPt_maxGrowVal": "1"},
                    {"stageMaxVal": "99", "stageMaxGrowVal": "100", "adjPt_maxGrowVal": "1"}]}
+
+
+def upgrades(limit, step=0.1):
+    """Made-up upgrade levels: every level adds the same share of damage."""
+    return [{"attack": {str(kind): 1 + step * level for kind in range(5)},
+             "attributeScaling": dict.fromkeys(("str", "dex", "int", "fai", "arc"), 1)} for level in range(limit + 1)]
+
+
+# A curve that rises in a straight line from 0 at attribute 1 to 0.98 at 99.
+SHARED_TABLES = {"calcCorrectGraphs": {"0": [{"maxVal": 1, "maxGrowVal": 0, "adjPt": 1}, {"maxVal": 99, "maxGrowVal": 0.98, "adjPt": 1}]},
+                 "attackElementCorrects": {"1": {"0": {"str": True, "dex": True}}}}
 
 
 def worksheet_item(category, number, name, **stats):
@@ -32,7 +43,8 @@ def hand(number, name, **stats):
 
 def export(name, reinforce, attack=90):
     return {"weaponName": name, "affinityId": 0, "weaponType": 13, "reinforceTypeId": reinforce,
-            "attack": [[0, attack]], "statusSpEffectParamIds": [7, 0, 0]}
+            "attack": [[0, attack]], "statusSpEffectParamIds": [7, 0, 0],
+            "attackElementCorrectId": 1, "calcCorrectGraphIds": {}}
 
 
 def boss(name, dlc=False):
@@ -54,13 +66,17 @@ def write_research(folder, **changes):
             hand(1, "Paper Of Swords"), hand(2, "Odd Blade"), hand(3, "Lost Blade", base_damage=None),
             worksheet_item("talisman", 4, "Arsenal Charm", weight=1), worksheet_item("talisman", 5, "Plain Ring", weight=1),
             worksheet_item("head", 6, "Paper Hat", weight=1, defenses={"physical": 1.5})]},
-        "weapons": {"scalingTiers": TIERS, "reinforceTypes": {"0": [{}] * 26, "1": [{}] * 11},
+        "weapons": SHARED_TABLES | {"scalingTiers": TIERS, "reinforceTypes": {"0": upgrades(25), "1": upgrades(10)},
                     "statusSpEffectParams": {"7": {"7": 40}},
                     "weapons": [export("Paper of Swords", 0), export("Odd Blade", 1, 95), export("Lost Blade", 0)]},
         "bosses": {"bosses": [boss("Paper Knight"), boss("Later Knight", dlc=True)]},
         "talismans": [{"name": "Arsenal Charm", "effect": "Raises load"}, {"name": "Plain Ring", "effect": "Shines"}],
         "sorceries": [spell("Paper Comet", requires=False, effects=None)],
-        "incantations": [spell("Paper Prayer", 15), spell("Lost Prayer")],
+        "incantations": [spell("Paper Prayer", 15), spell("Lost Prayer"), spell("Ezykes's Decay", 23)],
+        "equipment": [{"category": "talisman", "id": number, "name": name, "weight": "1.5"} for number, name in
+                      ((4, "Arsenal Charm"), (7, "Arsenal Charm +1"), (8, "Plain Ring +1"), (9, None))],
+        "texts": {"C:\\AccessoryInfo.fmg": {"7": "Greatly raises load ", "8": "Shines more"},
+                  "C:\\GoodsInfo.fmg": {number: "Glows" for _, _, number, _ in EXTRA_SPELLS.values()}},
     } | changes
     for record in content["worksheet"]["records"]:
         record["verified_stats"] = {key: value for key, value in record["verified_stats"].items() if value is not None}
@@ -86,7 +102,7 @@ class ResearchCatalogRules(unittest.TestCase):
 
     def test_facts_from_every_source_are_joined(self):
         rows = self.rows()
-        self.assertEqual(len(rows), 10)
+        self.assertEqual(len(rows), 12 + len(EXTRA_SPELLS))
         sword = rows["Paper of Swords"]
         self.assertEqual((sword["item_type"], sword["reinforcement"], sword["stats"]["upgrade_max"]), ("Katana", "standard", 25))
         self.assertEqual(sword["stats"]["status_buildup"]["blood_loss"], 40)
@@ -96,6 +112,18 @@ class ResearchCatalogRules(unittest.TestCase):
         self.assertEqual(rows["Odd Blade"]["reinforcement"], "somber")
         self.assertEqual(rows["Plain Ring"]["stats"]["effect"], "Shines")
         self.assertEqual([rows[name]["stats"]["load_neutral"] for name in ("Arsenal Charm", "Plain Ring")], [False, True])
+        self.assertEqual(rows["Arsenal Charm"]["stats"]["load_effect"], {"multiplier": 1.15})
+        self.assertNotIn("load_effect", rows["Plain Ring"]["stats"])
+
+    def test_items_missing_from_the_worksheet_are_added_once(self):
+        rows = self.rows()
+        self.assertEqual(rows["Arsenal Charm"]["stats"]["weight"], 1)
+        charm, ring = rows["Arsenal Charm +1"], rows["Plain Ring +1"]
+        self.assertEqual((charm["game_id"], charm["stats"]["effect"], charm["stats"]["load_effect"]),
+                         (7, "Greatly raises load", {"multiplier": 1.17}))
+        self.assertEqual((ring["stats"]["weight"], ring["stats"]["load_neutral"]), (1.5, True))
+        self.assertEqual(rows["Flame Sling"]["stats"]["requirements"]["faith"], 10)
+        self.assertNotIn("Ezykes's Decay", rows)
 
     def test_disputed_and_missing_values_are_labelled(self):
         rows = self.rows()
@@ -126,6 +154,11 @@ class ResearchCatalogRules(unittest.TestCase):
         (self.folder / "talismans.json").write_text("[]", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "not the reviewed file"):
             build_catalog(self.folder, self.files)
+
+    def test_attribute_curves_bend_both_ways(self):
+        points = [{"maxVal": 1, "maxGrowVal": 0, "adjPt": 2}, {"maxVal": 51, "maxGrowVal": 0.5, "adjPt": -2}, {"maxVal": 101, "maxGrowVal": 1, "adjPt": 1}]
+        curve = attribute_curve(points)
+        self.assertEqual((len(curve), curve[0], curve[25], curve[50], curve[75]), (99, 0, 0.125, 0.5, 0.875))
 
     def test_load_curve_and_grades(self):
         curve = capacity_curve(KNOTS)

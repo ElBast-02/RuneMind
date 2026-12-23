@@ -214,12 +214,12 @@ class BrowserMilestoneTests(unittest.TestCase):
             steward.locator("#right_1").get_by_role("link").click()
             steward.get_by_role("button", name="Equip Test weapon 1", exact=True).click()
             steward.goto(root + "/equipment/analysis")
-            expect(steward.get_by_text("unmet base requirements", exact=False)).to_be_visible()
+            expect(steward.get_by_text("you don't meet its requirements", exact=False)).to_be_visible()
             steward.get_by_label("Search bosses").fill("Synthetic")
             steward.get_by_role("button", name="Search", exact=True).click()
             steward.locator("#analysis-boss").select_option(label="Synthetic boss")
             steward.get_by_role("button", name="Compare build").click()
-            expect(steward.get_by_text("-10% recorded physical damage negation", exact=False)).to_be_visible()
+            expect(steward.get_by_text("-10% resistance to physical damage", exact=False)).to_be_visible()
             capture(steward, "analysis")
 
             # Exercise the released policy in this isolated test without publishing fixtures.

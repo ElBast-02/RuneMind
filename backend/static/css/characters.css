@@ -24,6 +24,11 @@
     clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
 }
 .character-card:hover { filter: brightness(1.18); }
+/* A small lift under the mouse. The chosen card keeps its red glow, so the two cannot be confused. */
+@media (prefers-reduced-motion: no-preference) {
+    .character-card { transition: transform .15s ease, filter .15s ease; }
+    .character-card:hover { transform: translateY(-5px); }
+}
 .character-card[aria-current="true"]::after { border-image-source: url("../images/tile-hot.svg"); }
 .character-card[aria-current="true"] { box-shadow: 0 0 20px #ff3b1d99; }
 .card-copy { position: absolute; inset: auto 0 .2rem 49%; display: grid; gap: .15rem; text-shadow: 0 1px 5px #000; }
@@ -69,7 +74,11 @@
 
 @media (max-width: 1150px) {
     .roster-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .character-profile { grid-template-columns: 14rem minmax(0, 1fr); }
+    .character-profile { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.2rem 0; }
+    .profile-art { grid-column: span 2; }
+    .profile-facts, .profile-column { grid-column: span 3; }
+    .profile-column:last-child { grid-column: span 2; }
+    .profile-facts { padding-right: 1.3rem; }
     .profile-column { margin: 0 1.2rem 1.2rem; padding: .8rem 0 0; border: 0; border-top: 1px solid var(--line); }
     .creation-workspace { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .creation-summary { grid-column: 1 / -1; }
@@ -82,6 +91,7 @@
     .add-card { grid-column: 1 / -1; grid-template-columns: auto auto; align-items: center; justify-content: center; min-height: 4.4rem; }
     .add-card .icon { width: 1.7rem; height: 1.7rem; }
     .character-profile { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .profile-art, .profile-facts, .profile-column, .profile-column:last-child { grid-column: auto; }
     .profile-art { min-height: 13.5rem; background-position: 22% 12%; mask-image: linear-gradient(#000 70%, transparent); }
     .profile-facts { padding: .3rem 1rem 1rem; }
     .profile-column { margin-inline: 1rem; }

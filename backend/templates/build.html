@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "recommendation-components.html" import attack_line %}
 {% from "ui.html" import icon, card_title %}
 {% from "equipment-components.html" import build_rail, build_tabs, catalog_sources, csrf, findings, messages, item_stats, picture %}
 {% from "build-insight-components.html" import grade_panel, matchup_boxes %}
@@ -31,7 +32,7 @@
             {% set legacy = slot in unavailable %}
             {% set locked = slot.startswith('talisman_') and character.talisman_slots and slot[-1]|int > character.talisman_slots %}
             {% if locked %}
-            <span class="slot-pick">Locked by recorded progression</span>
+            <span class="slot-pick">Not unlocked yet</span>
             {% else %}
             <a class="slot-pick" href="{{ url_for('equipment.catalog', build=build.id, slot=slot) }}">
               {% if item %}{{ picture(item.category, item.name, item.item_type) }}{% else %}<span class="slot-art empty-slot">{{ icon('limitation' if legacy else 'add') }}</span>{% endif %}<span>{{ item.name if item else 'Item unavailable' if legacy else 'Choose item' }}{% if upgrades.get(slot) %} +{{ upgrades[slot] }}{% endif %}</span>
@@ -39,12 +40,13 @@
             {% endif %}
             {% if item %}
             <details class="slot-stat-details"><summary>Item details</summary>
+              {% if attacks[slot] %}{{ attack_line(attacks[slot]) }}{% endif %}
               {{ item_stats(item) }}
               {% if slot in upgrade_issues %}<p class="status-error">Saved upgrade needs review against this catalog.</p>{% endif %}
               {% if requirements[slot] is none %}<p>Requirement check unavailable.</p>
               {% elif requirements[slot] %}
               <ul>{% for stat, actual, minimum in requirements[slot] %}<li>{{ stat }} {{ actual }} / {{ minimum }} required</li>{% endfor %}</ul>
-              {% else %}<p>Base attributes meet the recorded requirements.</p>{% endif %}
+              {% else %}<p>You meet its requirements.</p>{% endif %}
               {% if 'upgrade_max' in item.stats and not locked %}
               <form method="post" action="{{ url_for('equipment.update_slot', build_id=build.id, slot=slot) }}">
                 {{ csrf() }}<label>Upgrade level <input name="upgrade_level" type="number" min="0" max="{{ item.stats.upgrade_max }}" value="{{ upgrades[slot] if upgrades[slot] is not none else '' }}"></label>
@@ -65,12 +67,12 @@
       {% endfor %}
       {% if analysis_available %}{{ grade_panel(grades) }}{% endif %}
       </div>
-      <aside class="frame twig-frame content-panel build-analysis">
+      <aside class="frame twig-frame content-panel build-analysis" aria-label="Build analysis">
         {{ card_title('emblem', 'Build Analysis', 2) }}
         <p class="muted">From your saved attributes and equipment, without buffs or two-handing.</p>
         <section class="fact-box">{{ card_title('load', 'Equipment load') }}
           {% if load.band is defined %}
-          <p><strong class="load-band">{{ load.band }}</strong> <span>{{ load.weight }} / {{ load.capacity }} &middot; {{ load.ratio }}%</span></p>
+          <p><strong class="load-band">{{ load.band }}</strong> <span>{{ load.weight }} / {{ load.capacity }} &middot; {{ '%.1f'|format(load.ratio) }}%</span></p>
           <meter class="equipment-load-meter" min="0" max="100" value="{{ [load.ratio, 100]|min }}" low="30" high="70" optimum="0" aria-label="Equipment load percentage"></meter>
           {% else %}
           <p>Unavailable. {{ load.reason }}</p>
@@ -78,8 +80,8 @@
           {% endif %}
         </section>
         {% if analysis_available %}
-        {{ findings('Strengths', 'strength', 'good', assessment.strengths[:3], 'No recorded strength established.') }}
-        {{ findings('Limitations', 'limitation', 'bad', assessment.limitations[:3], 'No recorded limitation established.') }}
+        {{ findings('Strengths', 'strength', 'good', assessment.strengths[:3], 'No clear strength yet.') }}
+        {{ findings('Limitations', 'limitation', 'bad', assessment.limitations[:3], 'No limitation found.') }}
         {{ matchup_boxes(matchups) }}
         {% else %}<p>Build strengths and matchups are coming soon.</p>{% endif %}
       </aside>

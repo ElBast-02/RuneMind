@@ -6,4 +6,8 @@ function openLinkedForm() {
     form.querySelector("input:not([type=hidden])")?.focus();
 }
 window.addEventListener("hashchange", openLinkedForm);
+// The address does not change when the same link is used twice, so a click opens the form too.
+document.addEventListener("click", event => {
+    if (event.target.closest('a[href^="#"]')) setTimeout(openLinkedForm);
+});
 openLinkedForm();

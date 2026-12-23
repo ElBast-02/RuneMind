@@ -1,0 +1,26 @@
+{# Stands alone, because base.html reads the player from the database, which has just failed. #}
+{% set heading = 'Your change was not saved' if saving else 'RuneMind is not available' %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ heading }} · The Elden Companion</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-page">
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('pages.home') }}">
+      <img src="{{ url_for('static', filename='images/logo.webp') }}" width="246" height="86" alt="RuneMind, Elden Ring Companion">
+    </a>
+  </header>
+  <main class="realm-layout" id="main">
+    <section class="frame twig-frame content-panel lost-panel" role="alert">
+      <h1 class="engraved">{{ heading }}</h1>
+      <div class="gold-divider" aria-hidden="true"></div>
+      <p>RuneMind had a problem with its database. {{ 'Use the Back button of your browser to return to your form, then try again.' if saving else 'Please try again in a moment.' }}</p>
+      <p><a class="rm-button" href="{{ url_for('pages.home') }}">Return Home</a></p>
+    </section>
+  </main>
+</body>
+</html>

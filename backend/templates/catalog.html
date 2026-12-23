@@ -43,7 +43,7 @@
         <button class="rm-button" type="submit" aria-label="Equip {{ item.name }}">Equip item</button>
       </form>{% endif %}
     </article>
-    {% else %}<p class="tile">No items match these filters.</p>{% endfor %}
+    {% else %}<p class="tile">No items match these filters. <a href="{{ url_for('equipment.catalog', build=build_id, slot=slot) }}">Show all items</a></p>{% endfor %}
   </div>
   <nav class="section-actions" aria-label="Catalog pages">
     {% if items.has_prev %}<a href="{{ url_for('equipment.catalog', page=items.prev_num, build=build_id, slot=slot, q=search, category=category, reinforcement=reinforcement) }}">Previous</a>{% endif %}

@@ -49,13 +49,17 @@ The weights are fixed by category/context rather than renormalized over availabl
 fields. Therefore omission cannot increase a component's share of the score.
 The score is the sum of component contributions, displayed on a 0–100 scale.
 
-| Component | General hand | Boss hand | Armor | Talisman |
-|---|---:|---:|---:|---:|
-| Load | 25 | 15 | 55 | 100 |
-| Scaling | 25 | 15 | — | — |
-| Damage | 30 | 40 | — | — |
-| Status | 10 | 20 | — | — |
-| Defense | 10 | 10 | 45 | — |
+| Component | Weapon | Weapon, boss | Other hand item | Other hand item, boss | Armor | Talisman |
+|---|---:|---:|---:|---:|---:|---:|
+| Load | 25 | 15 | 25 | 15 | 55 | 100 |
+| Scaling | — | — | 25 | 15 | — | — |
+| Damage | 55 | 55 | 30 | 40 | — | — |
+| Status | 10 | 20 | 10 | 20 | — | — |
+| Defense | 10 | 10 | 10 | 10 | 45 | — |
+
+"Weapon" means a weapon whose upgrade data is in the catalog. Its damage is its attack power, which already
+contains the scaling, so scaling earns no separate points. Shields, spell tools and weapons without that
+data use the "Other hand item" columns.
 
 - Load is `clamp(1 - projected_load_percentage / 100)` using the existing
   capacity curve. Lower projected load receives greater headroom credit.
@@ -64,25 +68,51 @@ The score is the sum of component contributions, displayed on a 0–100 scale.
   bounded; grades S/A/B/C/D/E/- map to 1/.8/.6/.4/.2/.1/0. An explicit single
   attribute focus doubles its weight. These are engineering heuristic conventions,
   with no claim about the in-game attack rating formula.
-- General damage is `clamp(sum(recorded base attack channels) / 300)`. With a boss,
-  each known channel is weighted by `clamp((100 - negation) / 200)` before dividing
-  the sum by 300. The fixed denominator avoids increasing credit when a channel
-  is absent. This is a suitability index on base values.
+- Attack power is `clamp(sum(attack channels) / 1000)`. See [Attack power](#attack-power) below.
+- For the other hand items, general damage is `clamp(sum(recorded base attack channels) / 300)`. With a boss,
+  each known channel, of attack power or base damage, is weighted by `clamp((100 - negation) / 200)` before dividing
+  the sum by 1000 or 300. The fixed denominator avoids increasing credit when a channel
+  is absent.
 - Status is recorded buildup divided by 100, capped at one. For a boss, only
   recorded susceptible channels contribute. Immune and unknown responses earn zero.
 - Defense is the average of the five normalized recorded guard/armor damage
   channels, each divided by 100 and bounded. Missing channels contribute zero.
   Talisman effects are displayed by the catalog and are not numerically scored.
 
-Upgrade metadata affects the limitation and the explicit trade-off narrative.
-The score compares base properties because complete reinforcement curves and
-scaling policies are still unavailable. Alternatives with lower caps disclose them.
+Alternatives with a lower upgrade limit disclose it.
 Ties prefer fewer missing-evidence warnings, then case-insensitive name and stable
 catalog ID. The output is capped at three recommendations per slot limitation group.
 
+### Attack power
+
+`services/attack_power.py` uses the game's own formula. For each damage type:
+
+```text
+base  = base damage x upgrade multiplier
+bonus = base x sum over attributes (scaling x upgrade scaling x attribute curve)
+attack = base + bonus, rounded down
+```
+
+The upgrade multipliers and attribute curves come from the pinned weapon calculator file and are stored
+once with the catalog source (`provenance.weapon_tables`). Each weapon stores which of them it uses
+(`stats.attack_model`). When a requirement is not met, that damage type loses 40% and its bonus, as in the game.
+
+Example: Bloodhound's Fang +9 with Strength 32 and Dexterity 42 gives 325 + 292 = 617. The game shows the same numbers.
+
+**Which upgrade level is compared.** The current weapon counts at the level saved in the build, or +0 when none
+is saved. Some weapons stop at +10 and others at +25, so an alternative counts at the same share of its own limit:
++4 of 10 is compared with +10 of 25, and +9 of 10 with +22 of 25. The page shows the level beside each attack value.
+An empty slot has nothing to compare with, so its options are shown at +0.
+
+If the current weapon has upgrade data, an alternative without it is left out, because the two numbers
+would not mean the same thing. If the current weapon has no upgrade data, both are compared by base values at +0.
+
+Not counted: two-handing, attack speed, skills, buffs and attributes added by talismans. A fast light weapon can
+therefore deal more damage over time than its attack value suggests. An option of another weapon type says so.
+
 ### Worked fictional example
 
-The Task 4 browser fixture's Samurai has a saved +25 Copper Blade and head armor.
+The fictional items have no upgrade data, so they use the older columns. The Task 4 browser fixture's Samurai has a saved +25 Copper Blade and head armor.
 Total weight is 14/50. The proposed Glass Blade reduces it to 8/50 or 16%.
 For the selected fictional boss, the contributions are:
 
@@ -165,6 +195,7 @@ faults of a build. This page also helps when a build has no fault.
 | Weapon, shield or catalyst | Usable items of the same role that score higher than the current item. An item the character cannot use scores zero. |
 | Same, with a boss chosen | The score uses the boss's resistances. The item must also improve damage or a status the boss is open to. |
 | Armor, light or medium load | More average defense at the same load class. |
+| Armor, unknown load | More average defense from a piece that is not heavier. |
 | Armor, heavy load or worse | Pieces that end the heavy load first, then the best defense. A piece that cannot end it must be at least a third lighter. |
 | Empty armor slot | The best defense that fits. The weight left before a heavy load is shared between the empty armor slots. |
 | Empty hands | Usable melee weapons, by score, without a heavy load. |
