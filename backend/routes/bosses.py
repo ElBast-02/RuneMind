@@ -111,6 +111,7 @@ def change_record(encounter_id):
     if action == "delete" and request.form.get("confirm") == "yes":
         db.session.delete(encounter)
         record("boss_record_delete", actor=current_user.id, character=encounter.character_id)
+        db.session.commit()
         flash("Record deleted.")
     elif action == "edit":
         values, error = validated_record(request.form)
@@ -120,10 +121,10 @@ def change_record(encounter_id):
             for name, value in values.items():
                 setattr(encounter, name, value)
             record("boss_record_edit", actor=current_user.id, character=encounter.character_id)
+            db.session.commit()
             flash("Record updated.")
     else:
         abort(400)
-    db.session.commit()
     return redirect(url_for(".detail", boss_id=boss_id, _anchor="records"), 303)
 
 
