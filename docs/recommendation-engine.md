@@ -194,7 +194,7 @@ goals, and each goal takes only the points it needs:
 1. Meet the attribute requirements of the held items.
 2. Raise Vigor to the value expected for the chosen boss, or for the character's level. The values come from [Boss readiness](boss-readiness.md).
 3. If the load is heavy or overloaded, raise Endurance when the planned levels are enough to reach a medium load. Otherwise say that lighter equipment is the better fix.
-4. Raise the attribute the main weapon scales with. The build's focus goes first when the weapon uses it, then the highest scaling value. Each attribute stops where its growth slows: 60 for Strength and Dexterity, 50 for Intelligence and Faith, 45 for Arcane. These points come from the damage curves in the weapon calculator's game data.
+4. Raise the attribute the main weapon scales with. The build's focus goes first when the weapon uses it, then the highest scaling value. Each attribute stops where its growth slows: 60 for Strength and Dexterity, 50 for Intelligence and Faith, 45 for Arcane. These points come from the damage curves in the weapon calculator's game data. A staff or seal uses its own curve and only the attributes that raise its spell power. It stops at the first value from 20 on where one more level adds less than 0.7% (`SLOW_GAIN`): 80 for most of them, such as Finger Seal, and 43 for most that share their scaling between attributes, such as Clawmark Seal.
 5. Put what is left into Vigor up to 60, then the other attributes.
 
 The plan is calculated on request and never saved. No attribute passes 99. If a character has no
