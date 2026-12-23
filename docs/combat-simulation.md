@@ -14,6 +14,21 @@ The supplied combat prototype was unavailable. This independently implemented sy
 
 The pinned 1.17 calculator source already inspected during Task 5 relates base attack, reinforcement multipliers, attribute coefficients, attack-element correction and correction graphs. Weapons use those tables through their attack power. The model never converts letter grades to damage. The boss extractor distinguishes encounter variants, defenses, percentage negation and status responses; placement, phase and exact game-cycle evidence remain pending in the real catalog.
 
+## What the player sees
+
+The page uses plain words and keeps this document for the technical ones. The first view asks for the weapon, boss,
+alternatives, fight length and number of fights. Timing, stamina, damage and status inputs are under "Advanced settings".
+"How this is calculated" names the settings of the current run and what is left out. An estimate from partial data says so beside its numbers.
+
+| Page | This document |
+|---|---|
+| Number of fights | Trials |
+| Luck number | Random seed |
+| Seconds you can attack, seconds you must wait | Opening, recovery |
+| The big number in a result | Median of all trials |
+| Status triggers | Procs |
+| Multiply damage by | Damage multiplier U |
+
 ## Declared mathematical model
 
 Let B_c be the damage of the item in channel c (physical, magic, fire, lightning or holy).

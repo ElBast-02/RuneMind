@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Combat Simulation{% endblock %}
-{% from "equipment-components.html" import build_tabs %}
+{% from "equipment-components.html" import build_tabs, stat_values %}
 {% from "recommendation-components.html" import attack_line %}
 {% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/equipment.css') }}">{% endblock %}
 {% block body_class %}realm-page character-realm equipment-realm{% endblock %}
@@ -12,71 +12,78 @@
   </header>
   {{ build_tabs(build, 'simulation') }}
   <section class="frame content-panel simulation-notice">
-    <h2>Synthetic scenario</h2>
-    <p>Compares your weapon with up to three better options, or one you pick, using their damage and the boss's resistances. You choose the timing, stamina and status effects below. It is a rough comparison, not a prediction of real Elden Ring damage or wins.</p>
+    <h2>Same fight, different weapons</h2>
+    <p>Your weapon and up to three alternatives fight the same boss under the same conditions. Use it to see which weapon does better, and by how much.</p>
   </section>
   {% if not hands or not bosses %}
-    <p class="frame content-panel">Equip a hand item and select a matching reviewed boss profile before running a simulation.</p>
+    <p class="frame content-panel">Equip a weapon, shield or spell tool from the catalog to start. The simulator then offers the bosses of the same catalog.</p>
   {% endif %}
   {% if hands %}
+  {% macro number(name, label, min, max, step, value) %}
+  <label>{{ label }}<input type="number" name="{{ name }}" value="{{ value }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" required></label>
+  {% endmacro %}
   <div class="simulation-workspace">
     <section class="frame content-panel">
-      <h2>Scenario controls</h2>
+      <h2>Set up the fight</h2>
       <form method="get" class="simulation-form">
-        <label for="sim-slot">Saved hand slot</label>
+        <label for="sim-slot">Your weapon</label>
         <select id="sim-slot" name="slot">{% for key,item in hands.items() %}<option value="{{ key }}"{% if slot == key %} selected{% endif %}>{{ slot_labels[key] }} &middot; {{ item.name }}</option>{% endfor %}</select>
-        <button class="rm-button secondary-button" type="submit" name="choose" value="1" formnovalidate>Change slot</button>
+        <button class="rm-button secondary-button" type="submit" name="choose" value="1" formnovalidate>Change weapon</button>
         {% if bosses %}
-        <label for="sim-boss">Target encounter</label><select id="sim-boss" name="boss" required>{% for item in bosses %}<option value="{{ item.id }}"{% if boss == item %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
+        <label for="sim-boss">Boss</label><select id="sim-boss" name="boss" required>{% for item in bosses %}<option value="{{ item.id }}"{% if boss == item %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
         {% endif %}
-        <button type="submit" class="rm-button secondary-button" name="refresh" value="1" formnovalidate>Refresh alternatives</button>
-        {% if not options %}<p>No compatible alternative improves the recorded damage or status fit for this encounter.</p>{% endif %}
-        <label for="sim-alt">Recommended alternative</label><select id="sim-alt" name="alternative"><option value="all"{% if compare_all %} selected{% endif %}>Compare shortlist ({{ [options|length, 3]|min }})</option><option value=""{% if not compare_all and not alternative %} selected{% endif %}>Current only</option>{% for item in options %}<option value="{{ item.id }}"{% if alternative == item %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
-        {% if options|length > 3 %}<p class="equipment-note">{{ options|length }} eligible options. The default shortlist is a heuristic, not a global combat optimum.</p>{% endif %}
-        {% if current %}<p class="equipment-note">{% if attack %}Your weapon hits with its attack at +{{ attack.level }} and your attributes. Alternatives count at the same share of their own upgrade limit.{% else %}Compared by base damage at +0, the same for every item.{% endif %}</p>
-        {% if current_requirements is none %}<p class="equipment-note">Current item requirements are unavailable.</p>{% elif current_requirements %}<p class="status-error">Saved base attributes do not meet all recorded requirements. A hypothetical scenario does not establish usable damage.</p>{% endif %}{% endif %}
+        <button type="submit" class="rm-button secondary-button" name="refresh" value="1" formnovalidate>Find alternatives</button>
+        <label for="sim-alt">Compare with</label><select id="sim-alt" name="alternative">{% if options %}<option value="all"{% if compare_all %} selected{% endif %}>{{ 'Best alternative' if options|length == 1 else 'Best ' ~ [options|length, 3]|min ~ ' alternatives' }}</option>{% endif %}<option value=""{% if not options or not (compare_all or alternative) %} selected{% endif %}>Only my weapon</option>{% for item in options %}<option value="{{ item.id }}"{% if alternative == item %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
+        {% if boss and not options %}<p class="equipment-note">No other item that fits your build has a better damage or status match for this boss.</p>
+        {% elif options|length > 3 %}<p class="equipment-note">{{ options|length }} alternatives fit this fight. The best 3 by score are compared. You can also pick one from the list.</p>{% endif %}
+        {% if current_requirements is none %}<p class="equipment-note">Check in the game that you meet the requirements of {{ current.name }}. The catalog does not list them.</p>
+        {% elif current_requirements %}<p class="status-error">You don't meet the requirements of {{ current.name }}. {% if attack %}Its attack below already includes the penalty.{% else %}It would do less damage in the game than shown here.{% endif %}</p>{% endif %}
         <fieldset class="simulation-fields">
-          <legend>Timing and stamina (synthetic inputs)</legend>
-          {% for key,label,min,max,step in (
-            ('duration','Duration (seconds)',1,180,1), ('trials','Trials',1,40,1), ('seed','Random seed',0,2147483647,1),
-            ('interval','Attack interval (s)',0.1,10,0.1), ('opening','Attack opening (s)',0.1,60,0.1),
-            ('recovery','Recovery (s)',0,60,0.1), ('stamina','Stamina capacity',1,1000,1),
-            ('stamina_cost','Cost per attack',0,1000,1), ('regeneration','Regeneration / s',0,1000,0.1),
-            ('hit_chance','Hit probability',0,1,0.01)) %}
-          <label>{{ label }}<input type="number" name="{{ key }}" value="{{ scenario|attr(key) }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" required></label>
-          {% endfor %}
+          <legend>Fight</legend>
+          {{ number('duration', 'Length (seconds)', 1, 180, 1, scenario.duration) }}{{ number('trials', 'Number of fights', 1, 40, 1, scenario.trials) }}
         </fieldset>
-        <fieldset class="simulation-fields">
-          <legend>Damage adjustments (synthetic inputs)</legend>
-          {% if not attack %}<label>Current scaling bonus fraction<input type="number" name="scaling_bonus" min="0" max="10" step="0.01" value="{{ scenario.scaling_bonus }}" required></label>{% endif %}
-          <label>Current damage multiplier<input type="number" name="upgrade_multiplier" min="0.1" max="10" step="0.01" value="{{ scenario.upgrade_multiplier }}" required></label>
-          {% if not attack %}<label>Alternative scaling bonus fraction<input type="number" name="alternative_scaling_bonus" min="0" max="10" step="0.01" value="{{ alternative_scenario.scaling_bonus }}" required></label>{% endif %}
-          <label>Alternative damage multiplier<input type="number" name="alternative_upgrade_multiplier" min="0.1" max="10" step="0.01" value="{{ alternative_scenario.upgrade_multiplier }}" required></label>
-          {% if not attack %}
-          <label class="check-label"><input type="checkbox" name="coefficient_mode" value="1"{% if scenario.coefficient_mode %} checked{% endif %}> Use recorded coefficients and explicit correction fractions instead of manual scaling bonuses</label>
-          {% for attribute in ('strength','dexterity','intelligence','faith','arcane') %}
-          <label>{{ attribute|title }} correction<input type="number" name="{{ attribute }}_correction" min="0" max="1" step="0.01" value="{{ scenario|attr(attribute ~ '_correction') }}" required></label>
-          {% endfor %}
-          {% endif %}
-          <label class="check-label"><input type="checkbox" name="flat_defense" value="1"{% if scenario.flat_defense %} checked{% endif %}> Illustrative flat subtraction model</label>
-        </fieldset>
-        <fieldset class="simulation-fields">
-          <legend>Status proc (synthetic threshold and damage)</legend>
-          <label>Status<select name="status"><option value="">Disabled</option>{% for kind in status_types %}<option value="{{ kind }}"{% if scenario.status == kind %} selected{% endif %}>{{ kind|replace('_',' ')|title }}</option>{% endfor %}</select></label>
-          <label>Threshold<input type="number" name="threshold" min="0" max="100000" step="1" value="{{ scenario.threshold }}" required></label>
-          <label>Damage per proc<input type="number" name="proc_damage" min="0" max="100000" step="1" value="{{ scenario.proc_damage }}" required></label>
-        </fieldset>
+        <details{% if error %} open{% endif %}>
+          <summary>Advanced settings</summary>
+          <fieldset class="simulation-fields">
+            <legend>Timing and stamina</legend>
+            {% for key,label,min,max,step in (
+              ('interval','Seconds between attacks',0.1,10,0.1), ('opening','Seconds you can attack',0.1,60,0.1),
+              ('recovery','Seconds you must wait',0,60,0.1), ('hit_chance','Chance to hit (0 to 1)',0,1,0.01),
+              ('stamina','Your stamina',1,1000,1), ('stamina_cost','Stamina per attack',0,1000,1),
+              ('regeneration','Stamina regained per second',0,1000,0.1), ('seed','Luck number (same number, same fights)',0,2147483647,1)) %}
+            {{ number(key, label, min, max, step, scenario|attr(key)) }}
+            {% endfor %}
+          </fieldset>
+          <fieldset class="simulation-fields">
+            <legend>Damage</legend>
+            {{ number('upgrade_multiplier', 'Your weapon: multiply damage by', 0.1, 10, 0.01, scenario.upgrade_multiplier) }}
+            {{ number('alternative_upgrade_multiplier', 'Alternatives: multiply damage by', 0.1, 10, 0.01, alternative_scenario.upgrade_multiplier) }}
+            {% if not attack %}
+            {{ number('scaling_bonus', 'Your weapon: bonus from attributes (0.5 adds 50%)', 0, 10, 0.01, scenario.scaling_bonus) }}
+            {{ number('alternative_scaling_bonus', 'Alternatives: bonus from attributes', 0, 10, 0.01, alternative_scenario.scaling_bonus) }}
+            <label class="check-label"><input type="checkbox" name="coefficient_mode" value="1"{% if scenario.coefficient_mode %} checked{% endif %}> Use each item's own scaling, with the share you set for each attribute, instead of the two bonuses above</label>
+            {% for attribute in ('strength','dexterity','intelligence','faith','arcane') %}
+            {{ number(attribute ~ '_correction', attribute|title ~ ' share (0 to 1)', 0, 1, 0.01, scenario|attr(attribute ~ '_correction')) }}
+            {% endfor %}
+            {% endif %}
+            <label class="check-label"><input type="checkbox" name="flat_defense" value="1"{% if scenario.flat_defense %} checked{% endif %}> Also subtract the boss's flat defense (a simple version of the game's rule)</label>
+          </fieldset>
+          <fieldset class="simulation-fields">
+            <legend>Status effect</legend>
+            <label>Effect<select name="status"><option value="">None</option>{% for kind in status_types %}<option value="{{ kind }}"{% if scenario.status == kind %} selected{% endif %}>{{ kind|replace('_',' ')|title }}</option>{% endfor %}</select></label>
+            {{ number('threshold', 'Buildup needed', 0, 100000, 1, scenario.threshold) }}{{ number('proc_damage', 'Damage when it triggers', 0, 100000, 1, scenario.proc_damage) }}
+          </fieldset>
+        </details>
         <button class="rm-button" type="submit" name="run" value="1"{% if not bosses %} disabled{% endif %}>Run simulation</button>
       </form>
     </section>
     <section class="frame content-panel simulation-results" aria-labelledby="sim-results">
-      <h2 id="sim-results">Comparative results</h2>
+      <h2 id="sim-results">Results</h2>
       {% if error %}<p class="status status-error" role="alert">{{ error }}</p>{% endif %}
-      {% if not results %}<p>Set the explicit conditions and run the scenario to view results.</p>{% endif %}
       {% if results %}
       <p class="encounter-title">{{ boss.name }}</p>
-      <p>Alternatives with complete damage channels and required status data rank by defeats within the time limit, then median DPS. Ties keep suitability order. All alternatives share the same adjustments.</p>
-      {% endif %}
+      <p>Every weapon had the same openings and stamina, so look at the differences between them more than at the exact numbers.</p>
+      {% else %}<p>Choose a boss and run the simulation to see the results.</p>{% endif %}
       <div class="duel-grid">
       {% for result in results %}
       <article class="simulation-result">
@@ -85,44 +92,53 @@
         {% if result.attack %}{{ attack_line(result.attack) }}{% endif %}
         {% if result.error %}<p class="status status-error">{{ result.error }}</p>{% else %}
         {% set data = result.outcome %}
-        {% if not result.complete %}<p class="equipment-note">Partial evidence · unranked estimate. Percentage comparisons require complete evidence on both sides.</p>{% endif %}
-        {% if result.dps_delta is defined %}
-          <p class="duel-delta">DPS vs current
-          {% if result.dps_delta is none %}unavailable (zero baseline){% else %}
-            <strong class="{{ 'loss' if result.dps_delta < 0 else 'gain' }}">{{ '%+.1f'|format(result.dps_delta) }}%</strong>{% endif %}
-          {% if result.damage_delta is not none %}<br>Damage dealt <strong>{{ '%+.1f'|format(result.damage_delta) }}%</strong>{% endif %}
-          {% if result.time_delta is defined %}<br>Defeat time <strong class="{{ 'loss' if result.time_delta > 0 else 'gain' }}">{{ '%+.1f'|format(result.time_delta) }}%</strong> (lower is faster){% endif %}</p>
+        {% if not result.complete %}<p class="equipment-note">Estimate from partial data, so it has no rank or percentages.</p>{% endif %}
+        {% if result.dps_delta is defined and result.dps_delta is not none %}
+          <p class="duel-delta">Damage per second <strong class="{{ 'loss' if result.dps_delta < 0 else 'gain' }}">{{ '%+.1f'|format(result.dps_delta) }}%</strong>
+          {% if result.damage_delta is not none %}<br>Total damage <strong>{{ '%+.1f'|format(result.damage_delta) }}%</strong>{% endif %}
+          {% if result.time_delta is defined %}<br>Time to win <strong class="{{ 'loss' if result.time_delta > 0 else 'gain' }}">{{ '%+.1f'|format(result.time_delta) }}%</strong> (lower is faster){% endif %}</p>
         {% endif %}
         <dl class="simulation-metrics">
-          <div><dt>Median DPS</dt><dd>{{ data.dps.median }}<small>Range {{ data.dps.minimum }}–{{ data.dps.maximum }}</small></dd></div>
-          <div><dt>Median defeat time</dt><dd>{{ data.defeat.median ~ ' s' if data.defeat else 'Unreached' }}<small>{{ data.completed }} / {{ data.trials }} trials completed within duration</small></dd></div>
-          <div><dt>Median damage dealt</dt><dd>{{ data.damage.median }}<small>Range {{ data.damage.minimum }}–{{ data.damage.maximum }}</small></dd></div>
-          <div><dt>Median attacks / procs</dt><dd>{{ data.attacks.median }} / {{ data.procs.median }}</dd></div>
-          <div><dt>Median stamina spent</dt><dd>{{ data.stamina_spent.median }}<small>Remaining {{ data.remaining_stamina.median }}</small></dd></div>
-          {% if result.comparison is defined %}<div><dt>Projected load</dt><dd>{{ result.comparison.projected_load }}</dd></div>{% endif %}
+          <div><dt>Damage per second</dt><dd>{{ '%.1f'|format(data.dps.median) }}<small>From {{ '%.1f'|format(data.dps.minimum) }} to {{ '%.1f'|format(data.dps.maximum) }}</small></dd></div>
+          <div><dt>Time to win</dt><dd>{{ data.defeat.median ~ ' s' if data.defeat else 'Over ' ~ scenario.duration ~ ' s' }}<small>Won {{ data.completed }} of {{ data.trials }} fights</small></dd></div>
+          <div><dt>Total damage</dt><dd>{{ '%.0f'|format(data.damage.median) }}<small>From {{ '%.0f'|format(data.damage.minimum) }} to {{ '%.0f'|format(data.damage.maximum) }}</small></dd></div>
+          <div><dt>Attacks</dt><dd>{{ '%g'|format(data.attacks.median) }}{% if scenario.status %}<small>{{ '%g'|format(data.procs.median) }} status triggers</small>{% endif %}</dd></div>
+          <div><dt>Stamina used</dt><dd>{{ '%g'|format(data.stamina_spent.median) }}<small>{{ '%g'|format(data.remaining_stamina.median) }} left</small></dd></div>
+          {% if result.comparison is defined %}<div><dt>Equipment load</dt><dd>{{ result.comparison.projected_load }}</dd></div>{% endif %}
         </dl>
-        <p>Modeled damage per hit: {% for key,value in data.channels.items() %}{{ key|title }} {{ value }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+        <p>Damage per hit: {{ stat_values(data.channels) }}</p>
         {% for note in data.notes %}<p class="equipment-note">{{ note }}</p>{% endfor %}
-        {% if result.comparison is defined and result.comparison.benefits %}<details><summary>Suitability rationale and limitations</summary>
-          <h4>Advantages</h4><ul>{% for note in result.comparison.benefits %}<li>{{ note }}</li>{% endfor %}</ul>
+        {% if result.comparison is defined and result.comparison.benefits %}<details><summary>Why this alternative</summary>
+          <h4>Why it helps</h4><ul>{% for note in result.comparison.benefits %}<li>{{ note }}</li>{% endfor %}</ul>
           {% if result.comparison.disadvantages %}<h4>Trade-offs</h4><ul>{% for note in result.comparison.disadvantages %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}
-          {% if result.comparison.missing %}<h4>Missing evidence</h4><ul>{% for note in result.comparison.missing %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}</details>{% endif %}
+          {% if result.comparison.missing %}<h4>What the score is based on</h4><ul>{% for note in result.comparison.missing %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}</details>{% endif %}
         {% endif %}
       </article>
       {% endfor %}
       </div>
       {% if results|selectattr('outcome','defined')|list %}
-      <h3>Remaining target health</h3>
-      <p>Median progression, sampled each second. Shading represents minimum–maximum across trials.</p>
-      <canvas id="combat-chart" width="720" height="360" role="img" aria-label="Remaining target health over time. The numerical results and data table provide an accessible equivalent."></canvas>
+      <h3>Boss health over time</h3>
+      <p>The line is the typical fight. The shaded area runs from the best fight to the worst.</p>
+      <canvas id="combat-chart" width="720" height="360" role="img" aria-label="Boss health over time. The table below holds the same numbers."></canvas>
       <script type="application/json" id="combat-data">{{ results|tojson }}</script>
-      <details><summary>Health progression data</summary>
-        <div class="simulation-table-wrap"><table class="simulation-table"><thead><tr><th scope="col">Seconds</th>{% for result in results if result.outcome is defined %}<th scope="col">{{ result.name }} median (min–max)</th>{% endfor %}</tr></thead><tbody>
-        {% for time in range(scenario.duration + 1) %}<tr><th scope="row">{{ time }}</th>{% for result in results if result.outcome is defined %}{% set point = result.outcome.health[time] %}<td>{{ point.median }} ({{ point.minimum }}–{{ point.maximum }})</td>{% endfor %}</tr>{% endfor %}
+      <details><summary>Boss health as a table</summary>
+        <div class="simulation-table-wrap"><table class="simulation-table"><thead><tr><th scope="col">Seconds</th>{% for result in results if result.outcome is defined %}<th scope="col">{{ result.name }}: typical (lowest to highest)</th>{% endfor %}</tr></thead><tbody>
+        {% for time in range(scenario.duration + 1) %}<tr><th scope="row">{{ time }}</th>{% for result in results if result.outcome is defined %}{% set point = result.outcome.health[time] %}<td>{{ point.median }} ({{ point.minimum }} to {{ point.maximum }})</td>{% endfor %}</tr>{% endfor %}
         </tbody></table></div>
       </details>
-      <p>Empirical trial ranges describe this scenario only. Defeat-time summaries include successful trials; remaining trials are censored at the selected duration.</p>
       {% endif %}
+      <details class="calculation-note"><summary>How this is calculated</summary>
+        <ul>
+          {% if attack %}<li>Attack uses your attributes and the upgrade level you saved (+{{ attack.level }}), held in one hand. Alternatives count at the same share of their own upgrade limit, so +4 of 10 is compared with +10 of 25.</li>
+          {% elif current.category == 'weapon' %}<li>This weapon and its alternatives use their base damage at +0.</li>
+          {% else %}<li>Shields and spell tools use their base damage at +0. That is a hit with the item itself, so spells are not part of the result.</li>{% endif %}
+          <li>Each hit does {{ 'the attack value' if attack else 'that damage' }}, lowered or raised by the boss's resistance to each damage type.</li>
+          <li>You attack every {{ '%g'|format(scenario.interval) }} s for {{ '%g'|format(scenario.opening) }} s, then wait {{ '%g'|format(scenario.recovery) }} s. An attack costs {{ '%g'|format(scenario.stamina_cost) }} of your {{ '%g'|format(scenario.stamina) }} stamina, {{ '%g'|format(scenario.regeneration) }} comes back each second, and {{ '%g'|format(scenario.hit_chance * 100) }}% of attacks hit. These are chosen settings, the same for every weapon.</li>
+          <li>Each big number is the middle result of {{ scenario.trials }} fights. Time to win counts only the fights that were won.</li>
+          <li>Rank goes to the weapon that wins most fights, then to the most damage per second.</li>
+          <li>{% if not scenario.status %}Status effects are off until you choose one under Advanced settings. {% endif %}Move strength, real attack speed, skills, buffs and boss phases are left out, so a real fight will differ.</li>
+        </ul>
+      </details>
     </section>
   </div>
   {% endif %}

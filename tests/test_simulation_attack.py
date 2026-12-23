@@ -37,19 +37,20 @@ class SimulationAttackTests(BossFixture, unittest.TestCase):
         page = self.simulate(self.mine, 4)
         self.assertIn("Attack at +4: 210", page)
         self.assertIn("Attack at +10: 252", page)
-        self.assertIn("Physical 210.0", page)
-        self.assertIn("Physical 252.0", page)
+        self.assertIn("Physical 210", page)
+        self.assertIn("Physical 252", page)
+        self.assertIn("the upgrade level you saved (+4)", page)
 
     def test_manual_scaling_cannot_be_added_to_attack_power(self):
         page = self.simulate(self.mine, 4, "&scaling_bonus=1&alternative_scaling_bonus=1&coefficient_mode=1&dexterity_correction=1")
-        self.assertIn("Physical 210.0", page)
-        self.assertIn("Physical 252.0", page)
+        self.assertIn("Physical 210", page)
+        self.assertIn("Physical 252", page)
         self.assertNotIn('name="scaling_bonus"', page)
 
     def test_a_weapon_without_upgrade_data_keeps_its_base_damage(self):
         page = self.simulate(self.plain, 4)
         self.assertIn("base damage at +0", page)
-        self.assertIn("Physical 100.0", page)
+        self.assertIn("Physical 100", page)
         self.assertIn('name="scaling_bonus"', page)
 
     def test_with_attack_leaves_the_saved_item_alone(self):
