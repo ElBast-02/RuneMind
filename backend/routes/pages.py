@@ -13,9 +13,9 @@ from ..models import (
 from ..models.character import (
     CHARACTER_LIMIT, MAX_LEVEL, MAX_RUNES, STARTING_CLASSES, ActiveCharacter, stat_budget_error,
 )
-from ..models.boss import BossEncounter
+from ..models.boss import BossAssessment, BossEncounter
 from ..models.verification import VerificationChallenge
-from ..models.equipment import SLOTS, Build
+from ..models.equipment import SLOTS, Build, CatalogItem
 from .equipment import active_character, assigned_rows, feature_access, visible_bosses, visible_sources
 from ..security import wants_html
 from ..services import build_insight, readiness
@@ -25,6 +25,7 @@ from ..services.notices import build_problems, character_problems
 from ..services.verification import RESEND_DELAY, now
 
 bp = Blueprint("pages", __name__)
+HOME_RATINGS = 5
 
 
 @bp.get("/")
@@ -105,7 +106,8 @@ def dashboard():
         for build in Build.query.filter(Build.character_id.in_(grouped)).order_by(Build.position).all():
             grouped[build.character_id].append(build)
     return render_template("dashboard.html", build_overview=grouped,
-                           boss_overview=boss_overview(context["characters"]), **context)
+                           boss_overview=boss_overview(context["characters"]),
+                           rating_overview=rating_overview(context["characters"]), **context)
 
 
 def boss_overview(characters):
@@ -117,6 +119,18 @@ def boss_overview(characters):
     for fight in db.session.scalars(select(BossEncounter).where(BossEncounter.character_id.in_(records))):
         records[fight.character_id].append(fight)
     return {character_id: progress_totals(progress_by_boss(boss_ids, rows)) for character_id, rows in records.items()}
+
+
+def rating_overview(characters):
+    """The latest readiness ratings of every character, newest first, each with its boss."""
+    if not characters or not feature_access()["equipment_available"]:
+        return {}
+    boss_ids = [boss.id for boss in visible_bosses()]
+    # A player has at most ten characters, so one small query for each stays simple and fast.
+    return {character.id: db.session.execute(
+        select(BossAssessment, CatalogItem).join(CatalogItem, CatalogItem.id == BossAssessment.boss_id).where(
+            BossAssessment.character_id == character.id, BossAssessment.boss_id.in_(boss_ids),
+        ).order_by(BossAssessment.id.desc()).limit(HOME_RATINGS)).all() for character in characters}
 
 
 def character_context():

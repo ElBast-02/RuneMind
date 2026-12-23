@@ -1,3 +1,4 @@
+import re
 import unittest
 from types import SimpleNamespace
 
@@ -138,6 +139,32 @@ class ReadinessPages(BossFixture, unittest.TestCase):
         page = self.page(f"/bosses/{self.boss}")
         self.assertIn("Method readiness-1", page)
         self.assertIn("Method readiness-2", page)
+
+    def home_ratings(self):
+        return self.page("/dashboard").split("data-rating-preview", 1)[1].split("<template", 1)[0]
+
+    def test_home_shows_the_five_latest_ratings_of_the_active_character(self):
+        self.assertIn("No readiness ratings yet", self.home_ratings())
+        for number in range(1, 7):
+            self.form(f"/equipment/builds/{self.build}", action="rename", name=f"Build {number}")
+            self.rate(self.build)
+        shown = self.home_ratings()
+        self.assertEqual(re.findall(r"Build \d", shown), ["Build 6", "Build 5", "Build 4", "Build 3", "Build 2"])
+        self.assertIn(f'href="/bosses/{self.boss}#readiness">Glass Knight</a>', shown)
+        self.assertIn("/ 100</strong>", shown)
+        self.assertIn("Underprepared", shown)
+        self.activate(self.second)
+        self.assertIn("No readiness ratings yet", self.home_ratings())
+        self.assertIn(f'<template id="rating-preview-{self.character}">', self.page("/dashboard"))
+
+    def test_home_hides_other_players_ratings_and_hidden_bosses(self):
+        self.rate(self.build)
+        self.login("Stranger")
+        self.assertNotIn("First build &middot;", self.page("/dashboard").replace("·", "&middot;"))
+        self.login("Tarnished")
+        self.assertIn("Glass Knight", self.page("/dashboard"))
+        self.app.config["CATALOG_TEST_FIXTURES"] = False
+        self.assertNotIn("Glass Knight", self.page("/dashboard"))
 
     def test_too_little_data_saves_nothing(self):
         self.rate(self.build, self.other_boss)

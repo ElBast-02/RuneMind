@@ -197,6 +197,7 @@ class PlayerJourney(unittest.TestCase):
 
             page.goto(self.root + "/dashboard")
             expect(page.locator("main")).to_contain_text("Defeated")
+            expect(page.locator("[data-rating-preview]")).to_contain_text("Underprepared")
             self.check_layout(page, "dashboard")
             self.assertEqual(errors, [])
 
