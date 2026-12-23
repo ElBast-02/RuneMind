@@ -13,7 +13,7 @@ from ..models.equipment import (
 )
 from ..security import csrf_required
 from ..services.activity import record
-from ..services.combat import Scenario, compare_shortlist, with_attack
+from ..services.combat import Scenario, ScenarioError, compare_shortlist, with_attack
 from ..services.build_advice import slot_advice, talisman_ideas
 from ..services.build_insight import grades, playstyle, strong_and_weak
 from ..services.level_plan import PLAN_LIMIT, plan_levels
@@ -361,11 +361,13 @@ def simulation(build_id):
             alternative_scenario = replace(scenario,
                 scaling_bonus=0 if attack else float(request.args.get("alternative_scaling_bonus", scenario.scaling_bonus)),
                 upgrade_multiplier=float(request.args.get("alternative_upgrade_multiplier", scenario.upgrade_multiplier)))
-        except (ValueError, TypeError, OverflowError) as exc:
-            error = str(exc) if str(exc).startswith(("Invalid scenario", "Duration", "Select")) else "Invalid simulation parameters."
+        except ScenarioError as exc:
+            error = str(exc)
+        except (ValueError, TypeError, OverflowError):
+            error = "Every setting must be a number."
         if running and not error:
             if not current or not boss:
-                error = "Select a saved hand item and a matching catalog encounter."
+                error = "Choose a weapon and a boss first."
             else:
                 evidence = {row["id"]: row for row in ranked}
                 results = compare_shortlist(with_attack(current, attack),

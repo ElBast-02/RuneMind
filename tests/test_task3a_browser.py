@@ -304,7 +304,7 @@ class Task3ABrowserTests(unittest.TestCase):
                         expect(owner.locator("#combat-chart")).to_be_visible()
                         # The original pilot has incomplete damage and requirement evidence.
                         expect(owner.locator(".duel-delta")).to_have_count(0)
-                        expect(owner.locator(".simulation-result").first).to_contain_text("Partial evidence")
+                        expect(owner.locator(".simulation-result").first).to_contain_text("Estimate from partial data")
                         if screenshots:
                             owner.locator(".simulation-results").screenshot(path=destination / f"combat-{width}.png")
                     dashboard = browser.new_page(storage_state=owner.context.storage_state())

@@ -13,6 +13,10 @@ from types import SimpleNamespace
 from ..models.equipment import DAMAGE_TYPES, STAT_KEYS, STATUS_TYPES
 
 
+class ScenarioError(ValueError):
+    """A setting the player can correct. The message is shown on the page."""
+
+
 @dataclass(frozen=True)
 class Scenario:
     duration: int = 60
@@ -50,11 +54,11 @@ class Scenario:
         for key, (low, high) in ranges.items():
             value = getattr(self, key)
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not low <= value <= high:
-                raise ValueError(f"Invalid scenario parameter: {key}.")
+                raise ScenarioError(f"{key.replace('_', ' ').capitalize()} must be a number from {low} to {high}.")
         if any(type(getattr(self, key)) is not int for key in ("duration", "trials", "seed")):
-            raise ValueError("Duration, trial count and seed must be integers.")
+            raise ScenarioError("Fight length, number of fights and luck number must be whole numbers.")
         if self.status not in ("", *STATUS_TYPES) or (self.status and self.threshold <= 0):
-            raise ValueError("Select a supported status and an explicit positive threshold.")
+            raise ScenarioError("Choose a status effect and set the buildup it needs.")
 
 
 def with_attack(item, attack):
@@ -76,7 +80,7 @@ def _scaling_bonus(weapon, scenario):
     corrections = {key: getattr(scenario, key + "_correction") for key in STAT_KEYS}
     missing = [key for key, value in corrections.items() if value > 0 and key not in coefficients]
     if missing:
-        raise ValueError("Recorded numerical scaling is unavailable for " + ", ".join(missing) + ".")
+        raise ValueError("This item has no recorded scaling for " + ", ".join(missing) + ". Set that share to 0.")
     return sum((decimal(coefficients[key]) * decimal(correction)
                 for key, correction in corrections.items() if correction > 0), Decimal(0))
 
@@ -90,13 +94,13 @@ def _per_hit_decimal(weapon, boss, scenario):
     negation = boss.get("damage_negation", {})
     flat = boss.get("flat_defense", {})
     if not damage or not any(key in damage for key in DAMAGE_TYPES):
-        raise ValueError("Recorded base damage is unavailable.")
+        raise ValueError("The catalog lists no base damage for this item, so it cannot be simulated.")
     missing = [key for key in DAMAGE_TYPES if key not in damage]
-    notes = ["Unrecorded damage channels are omitted: " + ", ".join(missing)] if missing else []
+    notes = ["Counts the recorded damage types only. Not recorded: " + ", ".join(missing) + "."] if missing else []
     effective = {}
     bonus = _scaling_bonus(weapon, scenario)
     if scenario.coefficient_mode:
-        notes.append("Uses recorded coefficients with explicitly supplied synthetic correction fractions; channel-specific scaling is unverified.")
+        notes.append("Uses the item's scaling with the attribute shares you set, the same for every damage type.")
     for key in DAMAGE_TYPES:
         if key not in damage:
             continue
@@ -104,9 +108,9 @@ def _per_hit_decimal(weapon, boss, scenario):
             effective[key] = Decimal(0)
             continue
         if key not in negation:
-            raise ValueError(f"Target {key} negation is unavailable.")
+            raise ValueError(f"The boss has no recorded {key} resistance, so this item cannot be simulated.")
         if scenario.flat_defense and key not in flat:
-            raise ValueError(f"Target {key} flat defense is unavailable.")
+            raise ValueError(f"The boss has no recorded {key} flat defense. Turn that setting off.")
         power = decimal(damage[key]) * decimal(scenario.upgrade_multiplier) * (1 + bonus)
         if scenario.flat_defense:
             power = max(Decimal(0), power - decimal(flat[key]))
@@ -124,11 +128,11 @@ def status_input(weapon, boss, scenario):
         return 0, []
     response = boss.get("status_response", {}).get(scenario.status)
     if response == "immune":
-        return 0, ["The target is recorded immune to the selected status."]
+        return 0, ["This boss is immune to the status effect you chose."]
     buildup = weapon.get("status_buildup", {}).get(scenario.status)
     if response != "susceptible" or buildup is None:
-        return 0, ["Selected status response or buildup is unavailable; status damage is omitted."]
-    return buildup, ["Status threshold and proc damage are explicit synthetic assumptions."]
+        return 0, ["Counts no status damage, because the buildup or the boss's response is not recorded."]
+    return buildup, ["Status damage uses the buildup and damage you set."]
 
 
 def simulate_trial(damage, health, buildup, scenario, seed):
@@ -188,7 +192,7 @@ def simulate(weapon, boss, scenario):
     """Return empirical ranges and a pointwise median trajectory for finite trials."""
     health = boss.get("health")
     if health is None or health <= 0:
-        raise ValueError("Recorded target health is unavailable.")
+        raise ValueError("The boss has no recorded health, so this fight cannot be simulated.")
     channels, notes = _per_hit_decimal(weapon, boss, scenario)
     buildup, warnings = status_input(weapon, boss, scenario)
     total = sum(channels.values(), Decimal(0))
@@ -237,7 +241,7 @@ def compare_shortlist(current, choices, boss, scenario, adjusted, *, require_com
             key in item.stats.get("base_damage", {}) for key in DAMAGE_TYPES)
         if require_complete_requirements and set(item.stats.get("requirements", {})) != set(STAT_KEYS):
             row["complete"] = False
-            outcome["notes"].append("Full attribute requirement evidence is unavailable.")
+            outcome["notes"].append("Some attribute requirements are not recorded, so this result has no rank.")
         if index and row["complete"] and rows[0].get("complete"):
             base = rows[0]["outcome"]
             row["dps_delta"] = percent_change(base["raw_median_dps"], outcome["raw_median_dps"])

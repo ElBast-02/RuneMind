@@ -277,10 +277,13 @@ class EquipmentTests(AuthFixture, unittest.TestCase):
         path = f"/equipment/builds/1/simulation?boss={boss_id}"
         response = self.client.get(path + "&run=1&trials=2&duration=5&hit_chance=1&regeneration=15.5")
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Median DPS", response.data)
+        self.assertIn(b"Damage per second", response.data)
         self.assertIn(b"combat-chart", response.data)
-        self.assertIn(b"Synthetic scenario", response.data)
-        self.assertIn(b"Invalid simulation parameters", self.client.get(path + "&run=1&interval=abc").data)
+        self.assertIn(b"How this is calculated", response.data)
+        self.assertIn(b"Every setting must be a number", self.client.get(path + "&run=1&interval=abc").data)
+        wrong = self.client.get(path + "&run=1&interval=99").data
+        self.assertIn(b"Interval must be a number from 0.1 to 10", wrong)
+        self.assertIn(b"<details open>", wrong)
         self.assertEqual(self.client.get(path + "&alternative=999999").status_code, 404)
         with self.app.app_context():
             assignment = db.session.get(EquipmentAssignment, (1, "right_1"))
@@ -331,7 +334,7 @@ class EquipmentTests(AuthFixture, unittest.TestCase):
             self.assertIn(f"Trial {channel}".encode(), page.data)
             self.assertNotIn(b"Trial magic" if idx else b"Trial fire", page.data)
             self.assertIn(b"Rank 1", page.data)
-            self.assertIn(b"DPS vs current", page.data)
+            self.assertIn(b"Total damage <strong>", page.data)
         stale = f"{path}?boss={encounters[1]}&alternative={weapons[0]}"
         self.assertEqual(self.client.get(stale).status_code, 404)
         self.assertEqual(self.client.get(stale + "&refresh=1").status_code, 200)

@@ -33,7 +33,7 @@ These images record design intent. The file history determines when each referen
 | [Save error](27_RuneMind_Save_Error.jpg) | #17 | Shown when the database fails |
 | [Self-reported records](28_RuneMind_Self_Reported_Records.jpg) | #130 | Label and data notice for fight records |
 | [Readiness history on Home](29_RuneMind_Home_Readiness_History.jpg) | #135 | Latest ratings of the active character |
-| [Combat simulator](30_RuneMind_Combat_Simulator.jpg) | #131 | Attack at the saved upgrade level, plain wording and advanced settings |
+| [Combat simulator](30_RuneMind_Combat_Simulator.jpg) | #131, #134 | Attack at the saved upgrade level, plain wording and advanced settings |
 
 Designs 08 to 19, 21 to 23 and 25 to 30 were drawn before their screens were coded. Images 12 to 19 were then replaced with pictures of the finished pages, and images 20 and 24 show the finished About page and loading state. Their names and numbers are examples, not game data. Designs 12 to 15 and 18 follow references 01 to 07 and leave out ratings and guides, which designs 21 to 23 add, and spells. Each one shows the desktop and phone layout.
 
