@@ -79,7 +79,7 @@ There is one deliberate exception. \texttt{equipment\_assignments} repeats the \
 
 \paragraph{Different kinds of items.} A weapon has damage, armor has defense and a boss has resistances. These facts are stored in one JSON column named \texttt{stats}. Separate tables for each kind would allow stricter types, but every kind of item would then need its own tables and queries. The cost of the chosen solution is that the import code, not the database, must check the content of this column.
 
-\paragraph{Calculated values.} Boss progress is calculated from the recorded fights and is not stored, so it cannot disagree with them. A readiness assessment, however, is stored with its parts and reasons. It describes the character on that day, which can no longer be calculated after the character changes.
+\paragraph{Calculated values.} Every fight is stored for its character. The status of a boss and the totals are calculated from these fights, so they cannot disagree with them. A readiness assessment, however, is stored with its parts and reasons. It describes the character on that day, which can no longer be calculated after the character changes.
 
 \section{Security}
 \label{sec:security}

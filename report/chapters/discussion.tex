@@ -24,7 +24,7 @@ The price is that the knowledge has to be written by hand, as Burke describes fo
 
 \paragraph{Pages from the server instead of a browser framework.} Most pages show saved data and a few forms. Building them on the server keeps the access checks and the rules in one place and needs no build step for JavaScript. The disadvantage is that many actions load a new page. For an application that is used between fights, this is acceptable.
 
-\paragraph{Own style sheet instead of Bootstrap.} The visual identity uses its own frames, buttons and background pictures. With Bootstrap, most of the default style would have to be replaced. The cost is that the project must build and test phone layouts itself. The fault with long usernames shows that this cost is real.
+\paragraph{Own style sheet instead of Bootstrap.} The design was made with ChatGPT from the author's requirements. It uses its own frames, buttons and background pictures, which Bootstrap does not provide, so most of its default style would have to be replaced. The cost is that the project must build and test phone layouts itself. The fault with long usernames shows that this cost is real.
 
 \paragraph{One deliberate repetition in the database.} The repeated category described in \cref{sec:database} departs from strict third normal form. The alternative was to check the slot only in Python. The project preferred a small repetition that the database keeps correct over a rule that an import script could bypass.
 
@@ -40,14 +40,14 @@ The price is that the knowledge has to be written by hand, as Burke describes fo
     \toprule
     Proposal & Application & Reason \\
     \midrule
-    Elden Ring AI Coach & RuneMind & The advice comes from rules, so ``AI Coach'' would promise too much. The new name also avoids using the game's name as a product name. \\
+    Elden Ring AI Coach & RuneMind & The new name fits this game, in which runes are the currency for levels, and ``Mind'' stands for the intelligent advice of the application. \\
     SQLite & PostgreSQL & Row locks and strict constraints. SQLite remains for unit tests. \\
-    Bootstrap & Own CSS & Own visual identity. \\
+    Bootstrap & Own CSS & The design needs its own frames and buttons. \\
     pytest & unittest & Part of Python, so one dependency fewer. \\
     Tables for weapons and character weapons & Catalog, builds and equipment slots & A character can have several builds, and slots also hold armor, talismans and spells. \\
-    Table for boss progress & Calculated from fights & Two records of the same fact could disagree. \\
+    Table for boss progress & Table of fights for each character & Every fight is saved. The status and the totals are calculated from the fights, so they are never out of date. \\
     Table for recommendations & Calculated on request & Saved advice would be outdated after each change of the build. \\
-    Machine-learning model saved with Pickle & \mldeparture{} & No suitable labels for readiness, \cref{sec:ml}. \\
+    Machine-learning model saved with Pickle & \mldeparture{} & \mldeparturereason{} \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -55,8 +55,6 @@ The price is that the knowledge has to be written by hand, as Burke describes fo
 Some features were added to the plan: email confirmation, password reset, an administrator role, the simulation, spells, short guides and notices. The first two belong together: a reset link can only be sent safely to an address that the user has confirmed.
 
 Boss progress was part of the proposal but was lost when the user stories were written. A comparison of the application with the proposal found the gap on 21 December, and the feature was then built. This is a weakness of the process: the user stories were not checked against the proposal at the start.
-
-\todo{confirm that the reasons in this section match why you made each choice}
 
 \subsection{Objectives}
 \label{sec:objectivestate}
@@ -105,7 +103,7 @@ Boss progress was part of the proposal but was lost when the user stories were w
 
 \paragraph{Process.}
 \begin{itemize}
-  \item About 80\% of the commits were made in the last five days before the measurement. This left less time for feedback between the steps than a steady pace would have.
+  \item About 80\% of the commits were made in the last five days before the measurement. The author works on weekdays and had limited time, so later tasks were often done together. This left less time for feedback between the steps than small tasks at a steady pace would have.
   \item The unit and evaluation tests were written with knowledge of the code. No systematic study with players was done.
 \end{itemize}
 
