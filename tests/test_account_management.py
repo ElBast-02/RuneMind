@@ -108,6 +108,39 @@ class AccountManagementTests(AuthFixture, unittest.TestCase):
         self.assertEqual(self.sign_in("Renamed", self.new_password).status_code, 200)
         self.assertIn("Username updated", self.client.get("/activity").get_data(as_text=True))
 
+    def test_settings_refuse_a_bad_new_password(self):
+        self.register()
+        self.sign_in()
+        cases = [
+            ("weak", "weak", "password"),
+            ("nouppercase1!", "nouppercase1!", "password"),
+            (self.new_password, "Different456!", "confirm_password"),
+            (None, None, "confirm_password"),
+        ]
+        for password, confirmation, field in cases:
+            with self.subTest(password=password):
+                response = self.client.post("/api/settings/password", json={
+                    "current_password": self.old_password,
+                    "password": password, "confirm_password": confirmation,
+                })
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json["field"], field)
+        # Nothing changed: the player is still signed in and the old password still works.
+        self.assertEqual(self.client.get("/api/profile").status_code, 200)
+        self.assertEqual(self.sign_in().status_code, 200)
+
+    def test_settings_refuse_a_bad_new_username(self):
+        self.register("Other")
+        self.register()
+        self.sign_in()
+        cases = [("", 400), ("   ", 400), ("a" * 51, 400), (123, 400), ("Other", 409)]
+        for name, status in cases:
+            with self.subTest(name=name):
+                response = self.client.post("/api/settings/username", json={"username": name})
+                self.assertEqual(response.status_code, status)
+                self.assertEqual(response.json["field"], "username")
+                self.assertEqual(self.client.get("/api/profile").json["username"], "Player")
+
     def test_admin_promotion_and_scoped_activity(self):
         admin_id, _ = self.register("Elbast")
         user_id, _ = self.register()
