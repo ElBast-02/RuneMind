@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "ui.html" import icon %}
 {% from "character-components.html" import card, active_picker %}
-{% from "boss-components.html" import totals_panel %}
+{% from "boss-components.html" import totals_panel, rating_badge, day %}
 {% macro boss_totals(totals) %}
   {% if not totals %}<p>Choose an active character to see their boss progress.</p>
   {% elif not totals.bosses %}<p>The boss list has not been imported yet.</p>
@@ -10,6 +10,15 @@
   <progress class="progress-meter" max="{{ totals.bosses }}" value="{{ totals.Defeated }}" aria-label="Bosses defeated"></progress>
   <p>{% if totals.attempts %}{{ totals.Defeated }} of {{ totals.bosses }} bosses defeated.{% else %}No fights recorded yet. Open a boss to add the first one.{% endif %}</p>
   {% endif %}
+{% endmacro %}
+{% macro rating_rows(ratings, character) %}
+  {% if ratings %}<ul class="record-list">{% for rating, boss in ratings %}
+    <li class="rating-row">
+      <span><a href="{{ url_for('bosses.detail', boss_id=boss.id, _anchor='readiness') }}">{{ boss.name }}</a>
+        <small>{{ rating.build_name }}{% if rating.character_level is not none %} &middot; Level {{ rating.character_level }}{% endif %} &middot; {{ day(rating.created_at) }}</small></span>
+      <strong>{{ rating.score }} / 100</strong>{{ rating_badge(rating.rating) }}
+    </li>{% endfor %}</ul>
+  {% else %}<p>{{ 'No readiness ratings yet. Open a boss and press Rate my readiness.' if character else 'Choose an active character to see their ratings.' }}</p>{% endif %}
 {% endmacro %}
 {% macro build_cards(items, character) %}
   {% if items %}<div class="dashboard-builds">{% for build in items[:3] %}
@@ -87,6 +96,11 @@
     <div class="section-heading"><h2>Boss Progress</h2><a href="{{ url_for('bosses.landing') }}">View All Bosses &rarr;</a></div>
     <div data-boss-preview aria-live="polite">{{ boss_totals(boss_overview[active.id] if active else none) }}</div>
     {% for character in characters %}<template id="boss-preview-{{ character.id }}">{{ boss_totals(boss_overview[character.id]) }}</template>{% endfor %}
+  </section>
+  <section class="frame content-panel">
+    <div class="section-heading"><h2>Readiness History</h2></div>
+    <div data-rating-preview aria-live="polite">{{ rating_rows(rating_overview[active.id] if active else [], active) }}</div>
+    {% for character in characters %}<template id="rating-preview-{{ character.id }}">{{ rating_rows(rating_overview[character.id], character) }}</template>{% endfor %}
   </section>
   {% endif %}
   <p class="dashboard-about"><a href="{{ url_for('pages.about') }}">About RuneMind</a></p>
