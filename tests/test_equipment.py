@@ -157,6 +157,13 @@ class EquipmentTests(AuthFixture, unittest.TestCase):
             page = self.client.get("/dashboard").get_data(as_text=True)
             self.assertIn("<strong>Gameplay Analysis</strong><small>Planned. Not available yet.</small>", page)
 
+    def test_add_card_is_shown_until_the_build_limit(self):
+        self.login()
+        for number in range(5):
+            self.assertIn("add-build-card", self.client.get("/equipment").get_data(as_text=True))
+            self.form("/equipment/builds", name=f"Build {number}")
+        self.assertNotIn("add-build-card", self.client.get("/equipment").get_data(as_text=True))
+
     def test_empty_pages_link_to_the_next_step(self):
         self.login()
         self.assertIn('href="#create-build"', self.client.get("/equipment").get_data(as_text=True))

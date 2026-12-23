@@ -153,7 +153,13 @@ class PlayerJourney(unittest.TestCase):
             expect(page.locator("#activation-message")).to_contain_text("updated")
 
             page.goto(self.root + "/equipment")
+            add_card = page.locator(".add-build-card")
+            add_card.click()
+            expect(page.locator("#build-name")).to_be_focused()
+            # Closing the form and using the same card again must open it again.
             page.locator("[data-open-build]").click()
+            expect(page.locator("#build-name")).to_be_hidden()
+            add_card.click()
             page.locator("#build-name").fill("Paper build")
             page.get_by_role("button", name="Create build").click()
             expect(page.get_by_role("heading", name="Paper build")).to_be_visible()

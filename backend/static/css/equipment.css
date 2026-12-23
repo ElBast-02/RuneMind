@@ -62,6 +62,9 @@
 .note-bad :is(.icon, h3) { color: var(--bad); }
 .build-card-actions { display: flex; align-items: center; gap: .55rem; margin-block: .9rem; padding: 0 1rem 0 1.1rem; border-left: 1px solid var(--line); grid-column: -2; }
 .build-card-name { grid-column: 2; }
+.add-build-card { display: flex; align-items: center; justify-content: center; gap: .8rem; min-height: 6rem; background: radial-gradient(circle, #24110c, #0b0808 70%) padding-box; color: var(--muted); font-size: 1.25rem; text-decoration: none; }
+.add-build-card .icon { width: 2.2rem; height: 2.2rem; opacity: .75; }
+.add-build-card:hover { border-image-source: url("../images/tile-hot.svg"); color: var(--text); }
 .equipment-count { display: grid; grid-template-columns: minmax(1rem, 9rem) auto minmax(1rem, 9rem); justify-content: center; align-items: center; gap: 1rem; font-size: 1.15rem; text-shadow: 0 1px 4px #000; }
 .equipment-count::before, .equipment-count::after { content: ""; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
 .equipment-count::after { transform: scaleX(-1); }
