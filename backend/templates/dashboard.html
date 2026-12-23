@@ -21,8 +21,8 @@
 {% macro quick_tile(address, icon_name, name, text) %}
 <a class="tile quick-tile" href="{{ address }}">{{ icon(icon_name) }}<span><strong>{{ name }}</strong><small>{{ text }}</small></span></a>
 {% endmacro %}
-{% macro planned_tile(icon_name, name) %}
-<div class="tile quick-tile planned">{{ icon(icon_name) }}<span><strong>{{ name }}</strong><small>Coming soon</small></span></div>
+{% macro planned_tile(icon_name, name, text='Coming soon') %}
+<div class="tile quick-tile planned">{{ icon(icon_name) }}<span><strong>{{ name }}</strong><small>{{ text }}</small></span></div>
 {% endmacro %}
 {% block title %}Home{% endblock %}
 {% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/characters.css') }}">
@@ -79,6 +79,7 @@
       {{ quick_tile(url_for('equipment.analysis'), 'analysis', 'Build Analysis', 'View strengths, limits and advice') }}
       {{ quick_tile(url_for('equipment.analysis') ~ '#boss-comparison', 'bosses', 'Boss Recommendations', 'Compare a build with a specific boss') }}
       {% else %}{{ planned_tile('analysis', 'Build Analysis') }}{% endif %}
+      {{ planned_tile('target', 'Gameplay Analysis', 'Planned. Not available yet.') }}
     </div>
   </section>
   {% if equipment_available %}

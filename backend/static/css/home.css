@@ -39,6 +39,8 @@
 
 .quick-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
 .quick-tile { display: flex; align-items: center; gap: 1rem; padding: .6rem .5rem; border-image-source: url("../images/tile-open.svg"); background: radial-gradient(ellipse at 100% 100%, #7a3a1355, transparent 60%), radial-gradient(circle at 2.2rem 50%, #a8742e40, transparent 4rem), #0f0b0a; background-clip: border-box; background-origin: border-box; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); color: var(--text); text-decoration: none; }
+/* The fifth tile takes a row of its own, so no empty space is left beside it. */
+.quick-tile:nth-child(5) { grid-column: 1 / -1; }
 .quick-tile .icon { width: 2.9rem; height: 2.9rem; }
 .quick-tile strong { display: block; font-size: 1.22rem; }
 .quick-tile small { display: block; color: #d3c0a0; line-height: 1.22; }
