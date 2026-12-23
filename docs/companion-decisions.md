@@ -29,7 +29,7 @@ Linked pages hold the detail.
 | Feature | Rule in one line | Code | Detail |
 |---|---|---|---|
 | Boss progress | A win gives Defeated, a fight without a win gives In Progress, no fight gives Not Attempted | `services/boss_progress.py` | |
-| Readiness | Six parts add up to 100. From 80 is Well Prepared and from 55 is Reasonably Prepared | `services/readiness.py` | [Boss readiness](boss-readiness.md) |
+| Readiness | Six parts add up to 100. From 85 is Well Prepared and from 55 is Reasonably Prepared | `services/readiness.py` | [Boss readiness](boss-readiness.md) |
 | Level plan | Requirements first, then Vigor, then load, then the main damage attribute | `services/level_plan.py` | [Level plan](recommendation-engine.md#level-plan) |
 | Equipment advice | Drop items that do not fit, score the rest, keep those better than the current one | `services/build_advice.py`, `services/recommendations.py` | [Equipment advice](recommendation-engine.md#equipment-advice) |
 
