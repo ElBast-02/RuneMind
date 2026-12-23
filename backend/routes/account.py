@@ -270,5 +270,5 @@ def admin_dashboard():
 @bp.app_template_filter("utc_time")
 def utc_time(value):
     if not isinstance(value, datetime):
-        return "Unavailable"
+        return "Not recorded"
     return value.replace(tzinfo=value.tzinfo or timezone.utc).astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
