@@ -44,7 +44,7 @@ def analyzed_build(character, assigned, sources, alternatives=(), *, levels=None
         if invalid_upgrade:
             limits.append(f"{item.name}: +{level} is higher than this item can be upgraded.")
         elif level is not None:
-            if item.category != "weapon" or "attack_model" not in item.stats:
+            if item.category == "shield" or "attack_model" not in item.stats:
                 missing.append(f"{item.name}: compared at +0. Your saved level is +{level}.")
 
         damage = [kind.title() for kind in DAMAGE_TYPES if item.stats.get("base_damage", {}).get(kind, 0) > 0]
@@ -139,7 +139,8 @@ def boss_comparison(character, assigned, boss, sources, alternatives=(), *, leve
                 advantages.append(f"{item.name}: {boss.name} is open to {label}.")
             else:
                 missing.append(f"{boss.name}: its response to {label} is not recorded, so it is left out.")
-        if boss_problem(item, boss):
+        # A staff or seal is there to cast, so a boss that resists a hit with it is no reason to replace it.
+        if item.category != "catalyst" and boss_problem(item, boss):
             tips.append({"slot": slot, "item": item.name,
                          "reasons": ["Look at options this boss does not resist."],
                          "recommendations": rank_replacements(character, assigned, sources, alternatives, slot,
