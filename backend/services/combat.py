@@ -8,6 +8,7 @@ from decimal import Decimal
 import math
 import random
 from statistics import median
+from types import SimpleNamespace
 
 from ..models.equipment import DAMAGE_TYPES, STAT_KEYS, STATUS_TYPES
 
@@ -54,6 +55,14 @@ class Scenario:
             raise ValueError("Duration, trial count and seed must be integers.")
         if self.status not in ("", *STATUS_TYPES) or (self.status and self.threshold <= 0):
             raise ValueError("Select a supported status and an explicit positive threshold.")
+
+
+def with_attack(item, attack):
+    """The same item, hitting with its attack power. Without attack power it keeps its base damage at +0."""
+    if attack is None:
+        return item
+    damage = item.stats["base_damage"] | attack["damage"]
+    return SimpleNamespace(id=item.id, name=item.name, stats=item.stats | {"base_damage": damage}, attack=attack)
 
 
 def decimal(value):
@@ -212,6 +221,7 @@ def compare_shortlist(current, choices, boss, scenario, adjusted, *, require_com
     for index, item in enumerate([current, *choices]):
         settings = adjusted if index else scenario
         row = {"name": item.name, "item_id": getattr(item, "id", None),
+               "attack": getattr(item, "attack", None),
                "kind": f"Alt {index}" if index else "Current"}
         rows.append(row)
         try:

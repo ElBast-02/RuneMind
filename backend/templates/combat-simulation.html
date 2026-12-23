@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Combat Simulation{% endblock %}
 {% from "equipment-components.html" import build_tabs %}
+{% from "recommendation-components.html" import attack_line %}
 {% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/equipment.css') }}">{% endblock %}
 {% block body_class %}realm-page character-realm equipment-realm{% endblock %}
 {% block content %}
@@ -12,7 +13,7 @@
   {{ build_tabs(build, 'simulation') }}
   <section class="frame content-panel simulation-notice">
     <h2>Synthetic scenario</h2>
-    <p>Compares your weapon with up to three better options, or one you pick, using their base damage and the boss's resistances. You choose the timing, stamina, upgrades and status effects below. It is a rough comparison, not a prediction of real Elden Ring damage or wins.</p>
+    <p>Compares your weapon with up to three better options, or one you pick, using their damage and the boss's resistances. You choose the timing, stamina and status effects below. It is a rough comparison, not a prediction of real Elden Ring damage or wins.</p>
   </section>
   {% if not hands or not bosses %}
     <p class="frame content-panel">Equip a hand item and select a matching reviewed boss profile before running a simulation.</p>
@@ -32,7 +33,7 @@
         {% if not options %}<p>No compatible alternative improves the recorded damage or status fit for this encounter.</p>{% endif %}
         <label for="sim-alt">Recommended alternative</label><select id="sim-alt" name="alternative"><option value="all"{% if compare_all %} selected{% endif %}>Compare shortlist ({{ [options|length, 3]|min }})</option><option value=""{% if not compare_all and not alternative %} selected{% endif %}>Current only</option>{% for item in options %}<option value="{{ item.id }}"{% if alternative == item %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
         {% if options|length > 3 %}<p class="equipment-note">{{ options|length }} eligible options. The default shortlist is a heuristic, not a global combat optimum.</p>{% endif %}
-        {% if current %}<p class="equipment-note">Saved upgrade level and letter grades are not converted to attack power automatically.</p>
+        {% if current %}<p class="equipment-note">{% if attack %}Your weapon hits with its attack at +{{ attack.level }} and your attributes. Alternatives count at the same share of their own upgrade limit.{% else %}Compared by base damage at +0, the same for every item.{% endif %}</p>
         {% if current_requirements is none %}<p class="equipment-note">Current item requirements are unavailable.</p>{% elif current_requirements %}<p class="status-error">Saved base attributes do not meet all recorded requirements. A hypothetical scenario does not establish usable damage.</p>{% endif %}{% endif %}
         <fieldset class="simulation-fields">
           <legend>Timing and stamina (synthetic inputs)</legend>
@@ -47,14 +48,16 @@
         </fieldset>
         <fieldset class="simulation-fields">
           <legend>Damage adjustments (synthetic inputs)</legend>
-          <label>Current scaling bonus fraction<input type="number" name="scaling_bonus" min="0" max="10" step="0.01" value="{{ scenario.scaling_bonus }}" required></label>
-          <label>Current upgrade multiplier<input type="number" name="upgrade_multiplier" min="0.1" max="10" step="0.01" value="{{ scenario.upgrade_multiplier }}" required></label>
-          <label>Alternative scaling bonus fraction<input type="number" name="alternative_scaling_bonus" min="0" max="10" step="0.01" value="{{ alternative_scenario.scaling_bonus }}" required></label>
-          <label>Alternative upgrade multiplier<input type="number" name="alternative_upgrade_multiplier" min="0.1" max="10" step="0.01" value="{{ alternative_scenario.upgrade_multiplier }}" required></label>
+          {% if not attack %}<label>Current scaling bonus fraction<input type="number" name="scaling_bonus" min="0" max="10" step="0.01" value="{{ scenario.scaling_bonus }}" required></label>{% endif %}
+          <label>Current damage multiplier<input type="number" name="upgrade_multiplier" min="0.1" max="10" step="0.01" value="{{ scenario.upgrade_multiplier }}" required></label>
+          {% if not attack %}<label>Alternative scaling bonus fraction<input type="number" name="alternative_scaling_bonus" min="0" max="10" step="0.01" value="{{ alternative_scenario.scaling_bonus }}" required></label>{% endif %}
+          <label>Alternative damage multiplier<input type="number" name="alternative_upgrade_multiplier" min="0.1" max="10" step="0.01" value="{{ alternative_scenario.upgrade_multiplier }}" required></label>
+          {% if not attack %}
           <label class="check-label"><input type="checkbox" name="coefficient_mode" value="1"{% if scenario.coefficient_mode %} checked{% endif %}> Use recorded coefficients and explicit correction fractions instead of manual scaling bonuses</label>
           {% for attribute in ('strength','dexterity','intelligence','faith','arcane') %}
           <label>{{ attribute|title }} correction<input type="number" name="{{ attribute }}_correction" min="0" max="1" step="0.01" value="{{ scenario|attr(attribute ~ '_correction') }}" required></label>
           {% endfor %}
+          {% endif %}
           <label class="check-label"><input type="checkbox" name="flat_defense" value="1"{% if scenario.flat_defense %} checked{% endif %}> Illustrative flat subtraction model</label>
         </fieldset>
         <fieldset class="simulation-fields">
@@ -79,6 +82,7 @@
       <article class="simulation-result">
         <span class="duel-label">{{ result.kind }}</span>
         <h3>{{ result.name }}</h3>
+        {% if result.attack %}{{ attack_line(result.attack) }}{% endif %}
         {% if result.error %}<p class="status status-error">{{ result.error }}</p>{% else %}
         {% set data = result.outcome %}
         {% if not result.complete %}<p class="equipment-note">Partial evidence · unranked estimate. Percentage comparisons require complete evidence on both sides.</p>{% endif %}
