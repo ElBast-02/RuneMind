@@ -44,18 +44,18 @@ def equipment_load(character, assigned, visible_sources):
     # Spells weigh nothing.
     items = [item for item in assigned.values() if item.category not in SPELLS]
     if any(item.source_revision not in visible_sources or item.stats.get("weight") is None for item in items):
-        return {"reason": "Weight is unavailable for at least one equipped item."}
+        return {"reason": "The weight of an equipped item is not recorded, so the load is left out."}
     weight = sum((Decimal(str(item.stats["weight"])) for item in items), Decimal(0))
     if any(item.category == "talisman" and item.stats.get("load_neutral") is not True
            and not item.stats.get("load_effect") for item in items):
         return {"weight": weight, "reason": "The effect of a talisman on the load limit is not recorded."}
     revisions = {item.source_revision for item in items} or set(visible_sources)
     if len(revisions) != 1:
-        return {"weight": weight, "reason": "A single matching equipment-load curve is unavailable."}
+        return {"weight": weight, "reason": "Your items come from different catalogs. Choose them again to see the load."}
     source = visible_sources[next(iter(revisions))]
     capacity = load_limit(assigned, source.provenance.get("endurance_capacity", {}), character.endurance)
     if capacity is None:
-        return {"weight": weight, "reason": "No verified capacity for this Endurance value."}
+        return {"weight": weight, "reason": "The load limit for your Endurance is not recorded."}
     ratio = weight / capacity * 100
     band = next((name for cutoff, name in ((30, "Light"), (70, "Medium"), (100, "Heavy"))
                  if weight * 100 < capacity * cutoff), "Overloaded")

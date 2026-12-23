@@ -28,12 +28,12 @@ def analyzed_build(character, assigned, sources, alternatives=(), *, levels=None
         if item is None:
             continue
         if item.source_revision not in sources:
-            missing.append(f"{name}: item statistics are unavailable.")
+            missing.append(f"{name}: this item is from an older catalog. Choose it again to include it.")
             continue
         hand = item.category in {"weapon", "shield", "catalyst"}
         requirements = requirements_for(item, character) if hand or item.category in SPELLS else []
         if requirements is None:
-            missing.append(f"{item.name}: attribute requirements are unavailable.")
+            missing.append(f"{item.name}: its requirements are not recorded, so check them in the game.")
         elif requirements:
             details = ", ".join(f"{stat} {actual}/{required}" for stat, actual, required in requirements)
             limits.append(f"{item.name}: you don't meet its requirements ({details}).")
@@ -45,7 +45,7 @@ def analyzed_build(character, assigned, sources, alternatives=(), *, levels=None
             limits.append(f"{item.name}: +{level} is higher than this item can be upgraded.")
         elif level is not None:
             if item.category != "weapon" or "attack_model" not in item.stats:
-                missing.append(f"{item.name}: saved at +{level}, but options are compared at +0.")
+                missing.append(f"{item.name}: compared at +0. Your saved level is +{level}.")
 
         damage = [kind.title() for kind in DAMAGE_TYPES if item.stats.get("base_damage", {}).get(kind, 0) > 0]
         if damage:
@@ -61,7 +61,7 @@ def analyzed_build(character, assigned, sources, alternatives=(), *, levels=None
                 positives.append(f"{item.name}: builds up {', '.join(statuses)}.")
             if damage or item.category == "weapon":
                 if "status_buildup" not in item.stats:
-                    missing.append(f"{item.name}: status buildup data is unavailable.")
+                    missing.append(f"{item.name}: compared without status buildup, because it is not recorded.")
         if item.stats.get("defenses"):
             defenses = item.stats["defenses"]
             recorded = [f"{kind.title()} {defenses[kind]}" for kind in DAMAGE_TYPES if kind in defenses]
@@ -78,11 +78,11 @@ def analyzed_build(character, assigned, sources, alternatives=(), *, levels=None
             if requirements:
                 reasons.append("Look at items of the same kind that you can already use.")
             if load_problem:
-                reasons.append(f"This slot contributes {weight} to the load. Compare lighter options to reduce it.")
+                reasons.append(f"This item adds {weight} to your load. Look at lighter items.")
             if invalid_upgrade:
-                reasons.append("Review the saved upgrade before equipping or replacing this item.")
+                reasons.append("Correct the saved upgrade level first.")
             if mismatch:
-                reasons.append(f"Review alternatives with better scaling alignment for your {mismatch.title()} preference or attributes.")
+                reasons.append(f"Look at items that scale better with {mismatch.title()} and your other attributes.")
             options = rank_replacements(character, assigned, sources, alternatives, slot,
                                         load_problem=load_problem, scaling_problem=bool(mismatch), focus=focus, level=level)
             tips.append({"slot": slot, "item": item.name, "reasons": reasons, "recommendations": options})
@@ -93,41 +93,41 @@ def analyzed_build(character, assigned, sources, alternatives=(), *, levels=None
 def boss_comparison(character, assigned, boss, sources, alternatives=(), *, levels=None, focus=None):
     """Compare reviewable properties only within the boss's catalog revision."""
     if boss.source_revision not in sources:
-        return {"advantages": [], "risks": [], "missing": ["The boss profile is unavailable."], "tips": []}
+        return {"advantages": [], "risks": [], "missing": ["This boss is from an older catalog. Choose it again."], "tips": []}
     damage_negation = boss.stats.get("damage_negation", {})
     status_response = boss.stats.get("status_response", {})
     advantages, risks, missing, tips = [], [], [], []
     levels = levels or {}
     if not any(slot.startswith(("right_", "left_")) for slot in assigned):
-        missing.append("Equip an armament to compare damage types and status buildup. Armor alone cannot establish an offensive matchup.")
+        missing.append("Equip a weapon to compare its damage types and status effects.")
     for slot, name in SLOT_LABELS.items():
         item = assigned.get(slot)
         if item is None or not slot.startswith(("right_", "left_")):
             continue
         if item.source_revision != boss.source_revision:
-            missing.append(f"{name}: matching catalog data is unavailable.")
+            missing.append(f"{name}: this item is from another catalog than the boss, so it is left out.")
             continue
         requirements = requirements_for(item, character)
         if requirements is None:
-            missing.append(f"{item.name}: attribute requirements are unavailable.")
+            missing.append(f"{item.name}: its requirements are not recorded, so check them in the game.")
         elif requirements:
             risks.append(f"{item.name}: you don't meet its requirements.")
         damage = item.stats.get("base_damage", {})
         buildup = item.stats.get("status_buildup")
         if not damage:
-            missing.append(f"{item.name}: damage types are unavailable.")
+            missing.append(f"{item.name}: left out, because its damage types are not recorded.")
         for kind in DAMAGE_TYPES:
             if damage.get(kind, 0) <= 0:
                 continue
             value = damage_negation.get(kind)
             if value is None:
-                missing.append(f"{boss.name}: {kind} damage negation is unavailable.")
+                missing.append(f"{boss.name}: {kind} resistance is not recorded, so it is left out.")
             elif value > 0:
                 risks.append(f"{item.name}: {boss.name} has {value}% resistance to {kind} damage.")
             elif value < 0:
                 advantages.append(f"{item.name}: {boss.name} has {value}% resistance to {kind} damage.")
         if buildup is None:
-            missing.append(f"{item.name}: status buildup data is unavailable.")
+            missing.append(f"{item.name}: compared without status buildup, because it is not recorded.")
         for kind in STATUS_TYPES:
             if not buildup or buildup.get(kind, 0) <= 0:
                 continue
@@ -138,7 +138,7 @@ def boss_comparison(character, assigned, boss, sources, alternatives=(), *, leve
             elif mode == "susceptible":
                 advantages.append(f"{item.name}: {boss.name} is open to {label}.")
             else:
-                missing.append(f"{boss.name}: response to {label} is unavailable.")
+                missing.append(f"{boss.name}: its response to {label} is not recorded, so it is left out.")
         if boss_problem(item, boss):
             tips.append({"slot": slot, "item": item.name,
                          "reasons": ["Look at options this boss does not resist."],

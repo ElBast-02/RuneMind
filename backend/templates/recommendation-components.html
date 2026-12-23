@@ -22,8 +22,10 @@
 {% endmacro %}
 
 {% macro score_breakdown(option) %}
-{% if option.components %}<details><summary>How the score adds up</summary><ul>{% for key, points in option.components.items() %}<li>{{ key|title }}: {{ '%.1f'|format(points) }} points</li>{% endfor %}</ul></details>{% endif %}
-{% if option.missing %}<details><summary>What RuneMind could not check</summary><ul>{% for reason in option.missing %}<li>{{ reason }}</li>{% endfor %}</ul></details>{% endif %}
+{% if option.components or option.missing %}<details><summary>How the score adds up</summary><ul>
+  {% for key, points in (option.components or {}).items() %}<li>{{ key|title }}: {{ '%.1f'|format(points) }} points</li>{% endfor %}
+  {% for note in option.missing %}<li>{{ note }}</li>{% endfor %}
+</ul></details>{% endif %}
 {% endmacro %}
 
 {% macro option_list(options, current_name, build, slot, target=none) %}
@@ -49,17 +51,25 @@
 </ol>
 {% endmacro %}
 
-{% macro score_note() %}<p class="equipment-note">Weapons are compared by their attack with your attributes, held in one hand. Your weapon counts at the upgrade level you saved, or +0 if you saved none. Every alternative counts at the same share of its own limit, so +4 of 10 is compared with +10 of 25. Shields, spell tools and weapons without upgrade data are compared by their base values at +0, and the option says so. Attack speed, skills and buffs are not included.</p>{% endmacro %}
+{# The assumptions behind every comparison on the page, then the notes about this build. #}
+{% macro how_calculated(notes=()) %}
+<details class="calculation-note"><summary>How this is calculated</summary><ul>
+  <li>Weapons count by their attack with your attributes, held in one hand, at the upgrade level you saved. Without a saved level they count at +0.</li>
+  <li>Every alternative counts at the same share of its own upgrade limit, so +4 of 10 is compared with +10 of 25.</li>
+  <li>Shields, spell tools and weapons without upgrade data count by their base values at +0. For a seal or staff, damage means a hit with the item itself, not its spells.</li>
+  <li>Attack speed, skills and buffs are left out, so weigh those yourself.</li>
+  {% for note in notes %}<li>{{ note }}</li>{% endfor %}
+</ul></details>
+{% endmacro %}
 
 {% macro ranked_options(tips, build, slot_labels, target=none) %}
 {% if tips %}
-{{ score_note() }}
 {% for tip in tips %}
 <section class="recommendation-group">
   <h3>{{ slot_labels[tip.slot] }} &middot; {{ tip.item }}</h3>
   {% for reason in tip.reasons %}<p>{{ reason }}</p>{% endfor %}
   {% if tip.recommendations %}{{ option_list(tip.recommendations, tip.item, build, tip.slot, target) }}
-  {% else %}<p>No suitable alternative with the available catalog evidence.</p>{% endif %}
+  {% else %}<p>No item you can use fits this slot better.</p>{% endif %}
   <a href="{{ url_for('equipment.catalog', build=build.id, slot=tip.slot) }}">Review compatible items</a>
 </section>
 {% endfor %}
