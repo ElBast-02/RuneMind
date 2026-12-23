@@ -6,6 +6,8 @@ then repeat the marked ones (📱) at phone width.
 **Account**
 - [ ] Register. The code arrives in the Mailpit inbox and the account opens.
 - [ ] Sign out, use "Forgot password", open the link in Mailpit and sign in with the new password.
+- [ ] Change the email in Account Settings with the code from Mailpit. My Profile shows the new address and the old one gets a notice.
+- [ ] Sign in on two browsers, press "Sign out of all devices" in Account Settings on one, and check that both ask you to sign in.
 
 **Character and build**
 - [ ] Create a character, set it active, and create a build.
