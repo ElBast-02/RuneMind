@@ -35,11 +35,12 @@ These images record design intent. The file history determines when each referen
 | [Readiness history on Home](29_RuneMind_Home_Readiness_History.jpg) | #135 | Latest ratings of the active character |
 | [Combat simulator](30_RuneMind_Combat_Simulator.jpg) | #131, #134 | Attack at the saved upgrade level, plain wording and advanced settings |
 | [Build advice wording](31_RuneMind_Build_Advice_Wording.jpg) | #137 | Plain notes and one section on how it is calculated |
+| [My Profile](32_RuneMind_My_Profile.jpg) | #144 | Plain words for an older account |
 
-Designs 08 to 19, 21 to 23 and 25 to 31 were drawn before their screens were coded. Images 12 to 19 were then replaced with pictures of the finished pages, and images 20 and 24 show the finished About page and loading state. Their names and numbers are examples, not game data. Designs 12 to 15 and 18 follow references 01 to 07 and leave out ratings and guides, which designs 21 to 23 add, and spells. Each one shows the desktop and phone layout.
+Designs 08 to 19, 21 to 23 and 25 to 32 were drawn before their screens were coded. Images 12 to 19 were then replaced with pictures of the finished pages, and images 20 and 24 show the finished About page and loading state. Their names and numbers are examples, not game data. Designs 12 to 15 and 18 follow references 01 to 07 and leave out ratings and guides, which designs 21 to 23 add, and spells. Each one shows the desktop and phone layout.
 
 Earlier references include [login](login-design.png), [dashboard](dashboard-design.png) and [attributes](character-design.png). AI tools assisted design. The current application persists records in PostgreSQL.
 
 ## Evidence still needed
 
-Review each image against its issue and link it from GitHub. Compare final desktop and mobile screenshots with these references after checking them for private data. Dedicated profile and creation mockups are still missing.
+Review each image against its issue and link it from GitHub. Compare final desktop and mobile screenshots with these references after checking them for private data. A dedicated character creation mockup is still missing.
