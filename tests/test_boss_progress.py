@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from boss_fixture import BossFixture
 
 from backend.extensions import db
+from backend.models import User
 from backend.models.account import Activity
 from backend.models.boss import BossEncounter
 from backend.services.boss_progress import boss_progress, progress_by_boss, progress_totals, validated_record
@@ -70,6 +71,21 @@ class BossPages(BossFixture, unittest.TestCase):
         with self.app.app_context():
             events = [row.event_type for row in Activity.query.filter(Activity.event_type.startswith("boss"))]
         self.assertEqual(events, ["boss_record_create", "boss_record_edit", "boss_record_delete"])
+
+    def test_records_are_labelled_and_the_data_notice_is_true(self):
+        page = self.page(f"/bosses/{self.boss}")
+        self.assertIn("About your fight records.", page)
+        self.assertNotIn(">Self-reported</span>", page)
+        self.record(note="private note")
+        self.assertIn(">Self-reported</span> 3 attempts in total", self.page(f"/bosses/{self.boss}"))
+        # The notice promises that administrators see the event but not its content.
+        with self.app.app_context():
+            User.query.filter_by(username="Stranger").one().role = "admin"
+            db.session.commit()
+        self.login("Stranger")
+        history = self.page("/admin?event=boss_record_create")
+        self.assertIn("Tarnished", history)
+        self.assertNotIn("private note", history)
 
     def test_bad_input_saves_nothing(self):
         self.record(attempts=0)

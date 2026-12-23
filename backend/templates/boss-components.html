@@ -35,6 +35,13 @@
 <textarea id="{{ prefix }}-note" name="note" maxlength="{{ note_limit }}">{{ record.note or '' if record else '' }}</textarea>
 {% endmacro %}
 
+{# Keep this in step with the code: only boss progress reads the records, and the activity history stores no content. #}
+{% macro data_notice() %}
+<p class="equipment-note"><strong>About your fight records.</strong> They are self-reported: you enter them, and RuneMind can&rsquo;t check them.
+  The attempts, date, result and note are used only to show your boss progress. Other players can&rsquo;t see them.
+  Administrators can see that you saved a record, but not what it says.
+  You can edit or delete a record at any time. Deleting a character deletes its records.</p>
+{% endmacro %}
 
 {% macro rating_badge(rating) %}{{ status_badge(rating, {'Well Prepared': 'well', 'Reasonably Prepared': 'reasonable'}.get(rating, 'underprepared')) }}{% endmacro %}
 
