@@ -41,6 +41,7 @@ These images record design intent. The file history determines when each referen
 | [Verified email](35_RuneMind_Verified_Email.jpg) | #150 | Icon next to the email on My Profile and in Account Settings |
 | [Sign out of all devices](36_RuneMind_Sign_Out_Everywhere.jpg) | #152 | Panel at the end of Account Settings |
 | [Change email](37_RuneMind_Change_Email.jpg) | #154 | New address, current password and the code sent to it |
+| [Levels for spell builds](38_RuneMind_Caster_Levels.jpg) | #155 | Level plan and guide for staffs and seals |
 
 Designs 08 to 19, 21 to 23 and all from 25 on were drawn before their screens were coded. Images 12 to 19 were then replaced with pictures of the finished pages, and images 20 and 24 show the finished About page and loading state. Their names and numbers are examples, not game data. Designs 12 to 15 and 18 follow references 01 to 07 and leave out ratings and guides, which designs 21 to 23 add, and spells. Each one shows the desktop and phone layout.
 
