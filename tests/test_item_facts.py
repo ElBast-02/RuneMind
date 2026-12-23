@@ -44,6 +44,17 @@ class ItemFacts(BossFixture, unittest.TestCase):
             self.assertIn("Private research data for game version 9.9", page)
             self.assertIn("Test guide", page)
 
+    def test_item_cards_link_to_the_sources_box_only(self):
+        with self.app.app_context():
+            item = db.session.get(CatalogItem, self.sword)
+            item.stats = item.stats | {"evidence": "https://example.invalid/item", "stat_evidence": "https://example.invalid/stat"}
+            db.session.commit()
+        cards, sources = self.page("/equipment/catalog?category=weapon").split('<div id="sources">')
+        self.assertIn('<a href="#sources">See data sources</a>', cards)
+        self.assertNotIn("https://example.invalid", cards)
+        self.assertIn("These links open other websites.", sources)
+        self.assertIn('href="https://example.invalid/guide"', sources)
+
     def test_boss_facts_are_grouped_by_what_they_mean(self):
         page = self.page(f"/bosses/{self.boss}")
         for text in ("9,572", "<dt>Weak to</dt><dd>Fire 20%", "<dt>No resistance to</dt><dd>Physical", "<dt>Resists</dt><dd>Holy 40%",

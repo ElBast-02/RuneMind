@@ -32,8 +32,7 @@
       <details><summary>All facts and source</summary>
         <dl class="item-stats">{{ other_facts(item) }}</dl>
         {{ item_notes(item) }}
-        {% if item.stats.evidence %}<p><a href="{{ item.stats.evidence }}">Item provenance</a></p>{% endif %}
-        {% if item.stats.stat_evidence and item.stats.stat_evidence != item.stats.evidence %}<p><a href="{{ item.stats.stat_evidence }}">Stat provenance</a></p>{% endif %}
+        <p><a href="#sources">See data sources</a></p>
       </details>
       {% if build %}<form method="post" action="{{ url_for('equipment.update_slot', build_id=build.id, slot=slot) }}">
         {{ csrf() }}<input type="hidden" name="item_id" value="{{ item.id }}">
@@ -50,6 +49,6 @@
     {% if items.pages %}<span>Page {{ items.page }} of {{ items.pages }}</span>{% endif %}
     {% if items.has_next %}<a href="{{ url_for('equipment.catalog', page=items.next_num, build=build_id, slot=slot, q=search, category=category, reinforcement=reinforcement) }}">Next</a>{% endif %}
   </nav>
-  {{ catalog_sources(sources) }}
+  <div id="sources">{{ catalog_sources(sources) }}</div>
 </main>
 {% endblock %}

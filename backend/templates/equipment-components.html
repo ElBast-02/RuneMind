@@ -137,6 +137,7 @@
 <p class="equipment-note">Synthetic test catalog. These items and numbers are not Elden Ring data.</p>
 {% elif source.availability == 'research' %}
 <details class="equipment-note"><summary>Private research data for game version {{ source.provenance.patch }}. Not for publication. See the sources.</summary>
+  <p>These links open other websites.</p>
   <ul>{% for fact in source.provenance.facts or [] %}<li>{{ fact.facts }}: <a href="{{ fact.url }}">{{ fact.from }}</a>. {{ fact.terms }}.</li>{% endfor %}</ul>
 </details>
 {% else %}
