@@ -71,6 +71,19 @@ The versioned fixtures are hand-authored, deterministic fictional JSON. Equipmen
 
 The seven owner-supplied Crimson mockups and bundled design brief were verified against the original Windows-fixed archive during Task 5G and reviewed again at Task 5J. Existing local cinematic art and isolated crops from references 04 and 06 support the character portraits and generic slot imagery. Their original production prompts, model versions and exact generation dates were not retained. The mockups establish project design intent. They do not provide game statistics, item identities or third-party game-art reuse permissions. See [UI reconstruction](ui-reconstruction.md). The user supplied the design direction and independent ChatGPT review packages. Codex inspected, integrated, corrected and tested the implementation locally. Both tools may contribute text, code and original fictional values. Cite them as tools used with human supervision and reproducible verification. No AI-generated statement is itself an independently verified game-data observation. Exact model versions and historical session transcripts are unavailable in this register.
 
+### Background scenery
+
+ChatGPT (OpenAI) [25] made the pictures behind the pages, as part of the reference designs the owner requested. Each one is cropped from a design in `docs/screens/`.
+
+| Picture in `backend/static/images/` | Cropped from |
+|---|---|
+| `scene-login.webp` | `01_RuneMind_Crimson_Erdtree_Login.png` |
+| `scene-home.webp` | `03_RuneMind_Crimson_Dashboard.png` |
+| `scene-characters.webp` | `04_RuneMind_Crimson_Characters.png` |
+| `scene-builds.webp` | `07_RuneMind_Equipment_Builds.png` |
+
+This was confirmed on 23 December 2026 in two ways. The design files carry OpenAI's content label (C2PA), which names ChatGPT and gpt-image. Comparing each scenery picture with the designs matched it to the one listed.
+
 ## Item and boss pictures
 
 | Picture | Source | Terms | Where it is kept |

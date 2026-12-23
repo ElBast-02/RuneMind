@@ -126,7 +126,7 @@ backend/
   templates/                       Jinja pages
   static/css/                      Shared styles
   static/js/                       Browser scripts for the existing APIs
-  static/images/                   Scenic artwork cropped from approved mockups, and free item icons
+  static/images/                   Scenery made with ChatGPT, cropped from the designs, and free item icons
   item_pictures.py                 Downloads real game pictures to this computer for a private demo
   migrate_character_attributes.py  Explicit SQLite-to-PostgreSQL import utility
 docs/
@@ -209,6 +209,9 @@ python -m backend.item_pictures "%USERPROFILE%\RuneMind-Research"
 They are copyrighted game art. They are saved in the ignored `instance/item-pictures` folder and appear only
 with the private data above. Keep them out of GitHub, public servers and shared screenshots.
 The icons come from game-icons.net under CC BY 3.0. See the [credits](backend/static/images/icons/CREDITS.md).
+
+The background scenery was made with ChatGPT (OpenAI) for this project. It is cropped from designs 01, 03, 04 and 07
+in [docs/screens](docs/screens/README.md).
 
 ### Start the existing fictional Task 3A website and Mailpit
 
