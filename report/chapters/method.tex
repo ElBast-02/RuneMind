@@ -5,7 +5,7 @@ RuneMind stores facts about the game and records of the player, and compares the
 
 \section{Development process}
 
-The work was organized in GitHub issues with checkbox acceptance criteria and followed on a Kanban board. Larger pieces of work were developed on a branch and merged through a pull request. A commit message contains the number of its issue, so that every change can be traced back to its reason. On every push, GitHub Actions \cite{github} runs the three jobs in \cref{fig:pipeline}. The first job rejects new commits without an issue number, so this rule does not depend on memory.
+The work was organized in GitHub issues with checkbox acceptance criteria and followed on a Kanban board. The plan started from 28 user stories. On 2 December they were opened together as 28 issues, one for each story, to set the goals of the project. Later issues were added when a gap or a fault was found. Larger pieces of work were developed on a branch and merged through a pull request. A commit message contains the number of its issue, so that every change can be traced back to its reason. On every push, GitHub Actions \cite{github} runs the three jobs in \cref{fig:pipeline}. The first job rejects new commits without an issue number, so this rule does not depend on memory.
 
 \begin{figure}[htbp]
   \centering
@@ -266,7 +266,7 @@ The proposal made the classifier depend on the data: it would be built only if e
     RuneMind's readiness ratings & Labels made by the project's own rules & Not suitable: a model would only learn to copy the rules \\
     RuneMind's simulation & Fights generated from formulas & Not suitable: it is no evidence about players \\
     Deaths to Malenia \cite{malenia} & 50 fights recorded by hand and more rows generated from them & Not suitable: mostly generated, and only defeats \\
-    Incantation \cite{incantation} & 1\,069 real fights as timed actions, 340 of them against the Crucible Knight & Usable for a different, narrow question \\
+    Incantation \cite{incantation} & 1\,069 real fights as timed actions, against two bosses: 340 with the Crucible Knight and 729 with Margit & Usable for a different, narrow question \\
     \bottomrule
   \end{tabularx}
 \end{table}
