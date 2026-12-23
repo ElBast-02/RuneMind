@@ -86,6 +86,27 @@ class AccountManagementTests(AuthFixture, unittest.TestCase):
         with self.app.app_context():
             self.assertEqual(PasswordReset.query.count(), 0)
 
+    def test_profile_wording_for_older_and_verified_accounts(self):
+        user_id, _ = self.register()
+        self.assertEqual(self.sign_in().status_code, 200)
+        verified = self.client.get("/profile").get_data(as_text=True)
+        self.assertIn("<dd>Verified</dd>", verified)
+        self.assertRegex(verified, r"<dt>Account created</dt><dd>\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC</dd>")
+
+        # Older accounts have the "legacy" status and no creation date.
+        with self.app.app_context():
+            user = db.session.get(User, user_id)
+            user.verification_status = "legacy"
+            user.created_at = None
+            db.session.commit()
+        older_client = self.app.test_client()
+        self.assertEqual(self.sign_in(client=older_client).status_code, 200)
+        older = older_client.get("/profile").get_data(as_text=True)
+        self.assertIn("<dt>Email verification</dt><dd>Not verified</dd>", older)
+        self.assertIn("<dt>Account created</dt><dd>Not recorded</dd>", older)
+        with self.app.app_context():
+            self.assertEqual(db.session.get(User, user_id).verification_status, "legacy")
+
     def test_settings_password_change_and_username(self):
         _, email = self.register()
         _, token = self.issue_token(email)
