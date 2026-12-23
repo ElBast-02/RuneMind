@@ -90,7 +90,9 @@ class AccountManagementTests(AuthFixture, unittest.TestCase):
         user_id, _ = self.register()
         self.assertEqual(self.sign_in().status_code, 200)
         verified = self.client.get("/profile").get_data(as_text=True)
-        self.assertIn("<dd>Verified</dd>", verified)
+        for page in (verified, self.client.get("/settings").get_data(as_text=True)):
+            self.assertRegex(page, r'class="email-status"><svg [^>]*><use href="[^"]*#verified"></use></svg> Verified</span>')
+            self.assertNotIn("Not verified", page)
         self.assertRegex(verified, r"<dt>Account created</dt><dd>\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC</dd>")
 
         # Older accounts have the "legacy" status and no creation date.
@@ -102,7 +104,9 @@ class AccountManagementTests(AuthFixture, unittest.TestCase):
         older_client = self.app.test_client()
         self.assertEqual(self.sign_in(client=older_client).status_code, 200)
         older = older_client.get("/profile").get_data(as_text=True)
-        self.assertIn("<dt>Email verification</dt><dd>Not verified</dd>", older)
+        for page in (older, older_client.get("/settings").get_data(as_text=True)):
+            self.assertIn('<span class="email-status">Not verified</span>', page)
+            self.assertNotIn("#verified", page)
         self.assertIn("<dt>Account created</dt><dd>Not recorded</dd>", older)
         with self.app.app_context():
             self.assertEqual(db.session.get(User, user_id).verification_status, "legacy")
