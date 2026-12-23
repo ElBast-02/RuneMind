@@ -293,9 +293,8 @@ def safe_database_url(name, configured=None):
     return configured.set(database=name)
 
 
-def prepare_database(url: URL, folder):
-    """Create the test database if needed, bring its tables up to date and load the catalog. Safe to repeat."""
-    snapshot = build_catalog(folder)
+def create_database(url: URL):
+    """Create the local database if needed and bring its tables up to date. Safe to repeat."""
     server = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT", hide_parameters=True)
     try:
         with server.connect() as connection:
@@ -310,6 +309,16 @@ def prepare_database(url: URL, folder):
         with engine.connect() as connection:
             config.attributes["connection"] = connection
             command.upgrade(config, "head")
+    finally:
+        engine.dispose()
+
+
+def prepare_database(url: URL, folder):
+    """Create the test database if needed, bring its tables up to date and load the catalog. Safe to repeat."""
+    snapshot = build_catalog(folder)
+    create_database(url)
+    engine = create_engine(url, hide_parameters=True)
+    try:
         with engine.begin() as connection:
             return write_catalog(connection, snapshot, mode="research")
     finally:
