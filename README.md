@@ -36,6 +36,7 @@ Maintain the reference and provenance registers when introducing new data, resea
 - Record fights for each character: attempts, date, result and note.
 - See each boss as Not Attempted, In Progress or Defeated, with totals on the dashboard.
 - Rate a build against a boss as Underprepared, Reasonably Prepared or Well Prepared, with a reason for every point.
+- See the active character's five latest ratings on the dashboard.
 
 ### Build Advisor (Implemented)
 - Attribute plan for the next levels.
