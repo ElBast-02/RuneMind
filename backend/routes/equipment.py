@@ -17,7 +17,7 @@ from ..services.combat import Scenario, ScenarioError, compare_shortlist, with_a
 from ..services.build_advice import slot_advice, talisman_ideas
 from ..services.build_insight import grades, playstyle, strong_and_weak
 from ..services.level_plan import PLAN_LIMIT, plan_levels
-from ..services.recommendations import load_description, rank_replacements, weapon_attack
+from ..services.recommendations import hand_power, load_description, rank_replacements, weapon_attack
 from ..services.equipment import SLOT_LABELS, analyzed_build, boss_comparison, requirements_for, upgrade_valid
 from ..services.equipment_facts import equipment_load
 
@@ -198,7 +198,7 @@ def detail(build_id):
     visible = {slot: item for slot, item in assigned.items() if item.source_revision in sources}
     upgrades = {assignment.slot: assignment.upgrade_level for assignment, item in rows if assignment.slot in visible}
     requirements = {slot: requirements_for(item, character) for slot, item in visible.items()}
-    attacks = {slot: weapon_attack(character, item, sources, upgrades[slot]) for slot, item in visible.items()}
+    attacks = {slot: hand_power(character, item, sources, upgrades[slot]) for slot, item in visible.items()}
     upgrade_issues = {slot for slot, item in visible.items() if not upgrade_valid(item, upgrades[slot])}
     assessment = analyzed_build(character, assigned, sources)
     bosses = visible_bosses()

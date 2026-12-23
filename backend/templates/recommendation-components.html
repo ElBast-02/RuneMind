@@ -1,5 +1,5 @@
 {% from "equipment-components.html" import picture, stat_values %}
-{% macro attack_line(attack) %}<p><strong>Attack at +{{ attack.level }}: {{ attack.total }}</strong> from {{ stat_values(attack.damage) }}</p>{% endmacro %}
+{% macro attack_line(attack) %}{% if 'spell' in attack %}<p><strong>Spell power at +{{ attack.level }}: {{ attack.spell }}</strong></p>{% else %}<p><strong>Attack at +{{ attack.level }}: {{ attack.total }}</strong> from {{ stat_values(attack.damage) }}</p>{% endif %}{% endmacro %}
 
 {# One side of a comparison. "side" is the prefix used by the ranking result: "current_" or "". #}
 {% macro facts(option, side, load) %}
@@ -56,8 +56,9 @@
 <details class="calculation-note"><summary>How this is calculated</summary><ul>
   <li>Weapons count by their attack with your attributes, held in one hand, at the upgrade level you saved. Without a saved level they count at +0.</li>
   <li>Every alternative counts at the same share of its own upgrade limit, so +4 of 10 is compared with +10 of 25.</li>
-  <li>Shields, spell tools and weapons without upgrade data count by their base values at +0. For a seal or staff, damage means a hit with the item itself, not its spells.</li>
-  <li>Attack speed, skills and buffs are left out, so weigh those yourself.</li>
+  <li>Staffs and seals count by spell power with your attributes, at the same upgrade levels. The game shows it as Sorc Scaling or Incant Scaling. Higher means stronger spells.</li>
+  <li>Shields, and items without upgrade data, count by their base values at +0.</li>
+  <li>Attack speed, skills, buffs and an item's own effects are left out, so weigh those yourself.</li>
   {% for note in notes %}<li>{{ note }}</li>{% endfor %}
 </ul></details>
 {% endmacro %}

@@ -62,8 +62,8 @@ class Scenario:
 
 
 def with_attack(item, attack):
-    """The same item, hitting with its attack power. Without attack power it keeps its base damage at +0."""
-    if attack is None:
+    """The same item, hitting with its attack power. Without it, or with spell power, it keeps its base damage at +0."""
+    if attack is None or "spell" in attack:
         return item
     damage = item.stats["base_damage"] | attack["damage"]
     return SimpleNamespace(id=item.id, name=item.name, stats=item.stats | {"base_damage": damage}, attack=attack)

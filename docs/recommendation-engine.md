@@ -49,17 +49,18 @@ The weights are fixed by category/context rather than renormalized over availabl
 fields. Therefore omission cannot increase a component's share of the score.
 The score is the sum of component contributions, displayed on a 0–100 scale.
 
-| Component | Weapon | Weapon, boss | Other hand item | Other hand item, boss | Armor | Talisman |
-|---|---:|---:|---:|---:|---:|---:|
-| Load | 25 | 15 | 25 | 15 | 55 | 100 |
-| Scaling | — | — | 25 | 15 | — | — |
-| Damage | 55 | 55 | 30 | 40 | — | — |
-| Status | 10 | 20 | 10 | 20 | — | — |
-| Defense | 10 | 10 | 10 | 10 | 45 | — |
+| Component | Weapon | Weapon, boss | Staff or seal | Other hand item | Other hand item, boss | Armor | Talisman |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Load | 25 | 15 | 15 | 25 | 15 | 55 | 100 |
+| Scaling | — | — | — | 25 | 15 | — | — |
+| Damage | 55 | 55 | — | 30 | 40 | — | — |
+| Spell power | — | — | 85 | — | — | — | — |
+| Status | 10 | 20 | — | 10 | 20 | — | — |
+| Defense | 10 | 10 | — | 10 | 10 | 45 | — |
 
 "Weapon" means a weapon whose upgrade data is in the catalog. Its damage is its attack power, which already
-contains the scaling, so scaling earns no separate points. Shields, spell tools and weapons without that
-data use the "Other hand item" columns.
+contains the scaling, so scaling earns no separate points. A staff or seal with that data
+counts by its [spell power](#spell-power). Shields, and items without that data, use the "Other hand item" columns.
 
 - Load is `clamp(1 - projected_load_percentage / 100)` using the existing
   capacity curve. Lower projected load receives greater headroom credit.
@@ -69,6 +70,7 @@ data use the "Other hand item" columns.
   attribute focus doubles its weight. These are engineering heuristic conventions,
   with no claim about the in-game attack rating formula.
 - Attack power is `clamp(sum(attack channels) / 1000)`. See [Attack power](#attack-power) below.
+- Spell power is `clamp(spell power / 500)`. The spell decides the damage type, so a boss changes nothing here.
 - For the other hand items, general damage is `clamp(sum(recorded base attack channels) / 300)`. With a boss,
   each known channel, of attack power or base damage, is weighted by `clamp((100 - negation) / 200)` before dividing
   the sum by 1000 or 300. The fixed denominator avoids increasing credit when a channel
@@ -109,6 +111,23 @@ would not mean the same thing. If the current weapon has no upgrade data, both a
 
 Not counted: two-handing, attack speed, skills, buffs and attributes added by talismans. A fast light weapon can
 therefore deal more damage over time than its attack value suggests. An option of another weapon type says so.
+
+### Spell power
+
+A staff or seal is a tool for casting, so `spell_power` in the same file uses the number that the game shows as
+Sorc Scaling or Incant Scaling. Higher means that every spell cast with it is stronger.
+
+```text
+spell power = 100 + 100 x sum over attributes (scaling x upgrade scaling x attribute curve), rounded down
+```
+
+It uses the same tables as attack power, and the same rule for comparing upgrade levels. When a requirement is
+not met, spell power is 60. The formula is the one in the pinned weapon calculator.
+
+Example: Finger Seal +14 with Faith 17 gives 133. The game shows the same number.
+
+Not counted: effects of a single staff or seal, such as stronger spells of one school or a higher FP cost, and the
+damage of the spells themselves. The catalog does not record these. The simulator still uses a hit with the item.
 
 ### Worked fictional example
 
