@@ -95,6 +95,7 @@
 .empty-slot { display: grid; place-items: center; }
 .empty-slot .icon { width: 1.6rem; height: 1.6rem; color: #8d7046; }
 .slot-stat-details summary { min-height: 1.6rem; margin-top: .15rem; color: var(--gold); font-size: .97rem; list-style: none; white-space: nowrap; }
+.slot-stat-details summary:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .2em; }
 .slot-stat-details[open] { text-align: left; }
 .slot-stat-details[open] summary { text-align: center; }
 .slot-stat-details form { max-width: 18rem; margin-top: .6rem; justify-items: start; }
