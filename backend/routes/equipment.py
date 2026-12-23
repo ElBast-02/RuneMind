@@ -13,7 +13,7 @@ from ..models.equipment import (
 )
 from ..security import csrf_required
 from ..services.activity import record
-from ..services.combat import Scenario, compare_shortlist
+from ..services.combat import Scenario, compare_shortlist, with_attack
 from ..services.build_advice import slot_advice, talisman_ideas
 from ..services.build_insight import grades, playstyle, strong_and_weak
 from ..services.level_plan import PLAN_LIMIT, plan_levels
@@ -337,6 +337,7 @@ def simulation(build_id):
     if raw_choice not in ("", "all") and alternative is None:
         abort(404)
     choices = options[:3] if raw_choice == "all" else ([alternative] if alternative else [])
+    attack = weapon_attack(character, current, sources, levels.get(slot)) if current else None
 
     scenario = Scenario()
     alternative_scenario = scenario
@@ -353,9 +354,12 @@ def simulation(build_id):
                 else:
                     converter = int if key in {"duration", "trials", "seed"} else float
                     submitted[key] = converter(request.args.get(key, default))
+            if attack:
+                # Attack power already contains the scaling, so the manual scaling inputs must not add it again.
+                submitted |= {"scaling_bonus": 0, "coefficient_mode": False}
             scenario = Scenario(**submitted)
             alternative_scenario = replace(scenario,
-                scaling_bonus=float(request.args.get("alternative_scaling_bonus", scenario.scaling_bonus)),
+                scaling_bonus=0 if attack else float(request.args.get("alternative_scaling_bonus", scenario.scaling_bonus)),
                 upgrade_multiplier=float(request.args.get("alternative_upgrade_multiplier", scenario.upgrade_multiplier)))
         except (ValueError, TypeError, OverflowError) as exc:
             error = str(exc) if str(exc).startswith(("Invalid scenario", "Duration", "Select")) else "Invalid simulation parameters."
@@ -363,9 +367,10 @@ def simulation(build_id):
             if not current or not boss:
                 error = "Select a saved hand item and a matching catalog encounter."
             else:
-                results = compare_shortlist(current, choices, boss, scenario, alternative_scenario,
-                                            require_complete_requirements=True)
                 evidence = {row["id"]: row for row in ranked}
+                results = compare_shortlist(with_attack(current, attack),
+                                            [with_attack(item, evidence[item.id]["attack"]) for item in choices],
+                                            boss, scenario, alternative_scenario, require_complete_requirements=True)
                 for result in results[1:]:
                     result["comparison"] = evidence[result["item_id"]]
                 if results:
@@ -375,7 +380,7 @@ def simulation(build_id):
                         "benefits": [], "disadvantages": [], "missing": [],
                     }
     return render_template("combat-simulation.html", build=build, character=character, hands=hands,
-                           slot=slot, slot_labels=SLOT_LABELS, current=current, options=options,
+                           slot=slot, slot_labels=SLOT_LABELS, current=current, attack=attack, options=options,
                            compare_all=raw_choice == "all", alternative=alternative, bosses=bosses, boss=boss, scenario=scenario,
                            status_types=STATUS_TYPES, results=results, error=error, alternative_scenario=alternative_scenario,
                            current_requirements=requirements_for(current, character) if current else None)

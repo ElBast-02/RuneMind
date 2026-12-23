@@ -12,11 +12,16 @@ The supplied combat prototype was unavailable. This independently implemented sy
 - [Weapon calculator source](https://github.com/ThomasJClark/elden-ring-weapon-calculator)
 - [Boss data extractor source](https://github.com/nex3/BossDataExtractor)
 
-The pinned 1.17 calculator source already inspected during Task 5 relates base attack, reinforcement multipliers, attribute coefficients, attack-element correction and correction graphs. This synthetic model does not apply unverified channel-specific correction graphs or convert letter grades to damage. The boss extractor distinguishes encounter variants, defenses, percentage negation and status responses; placement, phase and exact game-cycle evidence remain pending in the real catalog.
+The pinned 1.17 calculator source already inspected during Task 5 relates base attack, reinforcement multipliers, attribute coefficients, attack-element correction and correction graphs. Weapons use those tables through their attack power. The model never converts letter grades to damage. The boss extractor distinguishes encounter variants, defenses, percentage negation and status responses; placement, phase and exact game-cycle evidence remain pending in the real catalog.
 
 ## Declared mathematical model
 
-Let B_c be the recorded base damage in channel c (physical, magic, fire, lightning or holy). Let U be an explicitly selected synthetic upgrade multiplier, S an explicit scaling bonus fraction, N_c the recorded percentage negation, and F_c the recorded flat defense. For the optional illustrative flat-subtraction assumption, use F_c; otherwise omit flat defense entirely.
+Let B_c be the damage of the item in channel c (physical, magic, fire, lightning or holy).
+
+- For a weapon with upgrade data, B_c is its attack power from `services/attack_power.py`: the damage at the saved upgrade level with the character's attributes, held in one hand. An alternative counts at the same share of its own upgrade limit. [Recommendation engine](recommendation-engine.md#attack-power) explains the formula. Attack power already contains the scaling, so the page hides the manual scaling inputs and the route sets S to 0.
+- For shields, spell tools and weapons without upgrade data, B_c is the recorded base damage at +0.
+
+Let U be a damage multiplier the user can set, S an explicit scaling bonus fraction, N_c the recorded percentage negation, and F_c the recorded flat defense. For the optional illustrative flat-subtraction assumption, use F_c; otherwise omit flat defense entirely.
 
     A_c = B_c * U * (1 + S)
     P_c = A_c                         (flat model disabled)
@@ -26,7 +31,7 @@ Let B_c be the recorded base damage in channel c (physical, magic, fire, lightni
 
 Percentage negation is direct arithmetic, including recorded negative negation. The flat-subtraction switch is a scenario assumption, without a validated Elden Ring defense formula. Unknown damage channels are disclosed and omitted; an unavailable negation/required flat-defense value for a positive damage channel blocks that result. Known zeros remain legitimate.
 
-For optional coefficient mode, S = sum(a_i * q_i), where a_i is a recorded numerical attribute coefficient and q_i is a user-entered synthetic correction fraction in [0,1]. A nonzero correction with no corresponding recorded coefficient blocks the result. A zero correction is an explicit decision to omit that attribute contribution. This is a single shared bonus across modeled channels, with no assertion that real Elden Ring applies identical scaling to all channels. Current and alternative manual bonuses and upgrade multipliers can be supplied independently.
+For optional coefficient mode, offered only without attack power, S = sum(a_i * q_i), where a_i is a recorded numerical attribute coefficient and q_i is a user-entered synthetic correction fraction in [0,1]. A nonzero correction with no corresponding recorded coefficient blocks the result. A zero correction is an explicit decision to omit that attribute contribution. This is a single shared bonus across modeled channels, with no assertion that real Elden Ring applies identical scaling to all channels. Current and alternative manual bonuses and upgrade multipliers can be supplied independently.
 
 Worked fictional example: physical 100, magic 50, physical negation 20%, magic negation -20%, U=1 and S=0. The modeled per-hit values are 80 and 60, total 140. With U=2, S=0.5 and optional fictional flat defenses of 10 and 5, the post-subtraction per-hit components are 232 and 174, total 406. These numbers describe the declared assumptions.
 
