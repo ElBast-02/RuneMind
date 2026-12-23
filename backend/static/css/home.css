@@ -11,6 +11,8 @@
 .active-panel [data-active-preview] { flex: 1; display: grid; margin: -.8rem calc(-1 * clamp(1rem, 1.9vw, 1.6rem)) calc(-1 * clamp(.9rem, 1.7vw, 1.4rem)); }
 .active-panel [data-active-preview] > p { margin: 1rem 1.6rem; }
 .active-panel .character-card { display: grid; align-content: start; min-height: 12rem; height: 100%; padding: 1.6rem 1.4rem 1rem calc(43% + 1.4rem); border: 0; border-image: none; background: linear-gradient(100deg, transparent 43%, #4a0d0d66); }
+/* This card fills its panel, so it stays in place under the mouse. */
+.active-panel .character-card:hover { transform: none; }
 .active-panel .character-card::after { content: none; }
 .active-panel .character-card::before { inset: 0 57% 0 0; background: var(--art) 12% 20% / cover; clip-path: none; }
 .active-panel .character-card.art-samurai::before { background: url("../images/active-samurai.webp") 45% 12% / cover; }

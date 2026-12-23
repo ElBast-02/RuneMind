@@ -24,6 +24,11 @@
     clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
 }
 .character-card:hover { filter: brightness(1.18); }
+/* A small lift under the mouse. The chosen card keeps its red glow, so the two cannot be confused. */
+@media (prefers-reduced-motion: no-preference) {
+    .character-card { transition: transform .15s ease, filter .15s ease; }
+    .character-card:hover { transform: translateY(-5px); }
+}
 .character-card[aria-current="true"]::after { border-image-source: url("../images/tile-hot.svg"); }
 .character-card[aria-current="true"] { box-shadow: 0 0 20px #ff3b1d99; }
 .card-copy { position: absolute; inset: auto 0 .2rem 49%; display: grid; gap: .15rem; text-shadow: 0 1px 5px #000; }
