@@ -1,0 +1,74 @@
+\chapter{Background}
+\label{sec:background}
+
+\section{Game concepts}
+
+Elden Ring is an action role-playing game in which the player explores an open world and fights strong enemies called bosses. \Cref{tab:terms} explains the terms that the rest of this thesis uses.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Game terms used in this thesis}
+  \label{tab:terms}
+  \begin{tabularx}{\textwidth}{P{3.2cm}L}
+    \toprule
+    Term & Meaning \\
+    \midrule
+    Attribute & One of eight values of a character, such as Strength, Dexterity or Vigor. Each level adds one point. \\
+    Vigor & The attribute that gives health. \\
+    Requirement & The lowest attribute values with which a weapon can be used properly. \\
+    Scaling & How strongly an attribute raises the damage of a weapon. \\
+    Upgrade level & How far a weapon has been improved. The highest level is +10 or +25, depending on the weapon. \\
+    Equipment load & Total weight of the equipment compared with what the character can carry. A heavy load makes dodging slower. \\
+    Resistance & The share of a damage type that a boss ignores. \\
+    Status effect & An effect such as bleeding that builds up with hits. Some bosses are immune to it. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Existing tools}
+
+Two articles that collect Elden Ring planning tools give an overview of what players already have \cite{twinfinite_tools,spieltimes_tools}. Going by the features that they list, these tools mostly answer the question ``what would this build look like?''. The player enters attributes and equipment, and the tool calculates the resulting values. \Cref{tab:related} compares that approach with RuneMind. The table describes kinds of tools, not a test of each product.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Kinds of help available to a player and the gap that RuneMind addresses}
+  \label{tab:related}
+  \begin{tabularx}{\textwidth}{P{3.2cm}LL}
+    \toprule
+    Kind of help & What it does well & What is left to the player \\
+    \midrule
+    Written guides and wikis & Explain mechanics, bosses and well-known builds & Working out what applies to their own character \\
+    Build planners and calculators & Calculate damage and totals for a planned build & Judging whether the build fits the next boss \\
+    RuneMind & Keeps the player's real characters and fights, and explains what to improve for one boss & Playing, and deciding whether to follow the advice \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Recommendations that explain themselves}
+\label{sec:explain}
+
+Research on recommender systems separates several approaches. Many systems learn from the ratings of many users. A \emph{knowledge-based} system instead uses facts about the items and the needs of the user. Burke notes that such a system does not need a large set of ratings before it is useful, but that its knowledge has to be collected first \cite{burke2002}. RuneMind started without any users, so this approach fits its situation.
+
+Tintarev and Masthoff surveyed explanations in recommender systems and describe aims such as transparency, trust and helping users make good decisions \cite{tintarev2007}. This matters for RuneMind because a player can only judge advice whose reason is visible. ``Use this sword'' is a claim. ``Your current sword needs 15 Strength and you have 12'' is something that the player can check.
+
+
+\section{Machine learning on fights}
+
+Predicting success needs examples with a known result. Game facts alone cannot provide them, because they do not say who won. Public data with real fights is rare. The project Incantation published a preview set of Elden Ring fights in which each fight is a list of timed actions of the player and the boss \cite{incantation}. Its purpose is video generation, not coaching. \Cref{sec:ml} examines whether it can be used here.
+
+A common trap in such data is an imbalance between the classes. If only one moment in ten ends in a hit, a model that always answers ``no hit'' is right nine times in ten and still useless. Precision, recall and the F1 score show this, and accuracy alone does not.
+
+\section{Technologies}
+
+RuneMind is built with widely used open-source software. Flask \cite{flask} is a small Python framework for web applications. Jinja \cite{jinja} creates HTML pages from templates. SQLAlchemy \cite{sqlalchemy} connects Python objects with database tables. PostgreSQL \cite{postgres} is a relational database server, and SQLite \cite{sqlite} is a database in a single file. \Cref{sec:decisions} explains why each was chosen.
+
+Two older ideas matter for the design. Codd's normal forms describe how to divide data into tables so that each fact is stored once \cite{codd1971}. Password hashing functions such as scrypt are slow and need much memory on purpose, so that a stolen password table is expensive to attack \cite{rfc7914}.
+
+\section{Assumptions and constraints}
+
+\begin{itemize}
+  \item Players enter their own characters and fights. The application cannot check whether these entries are true.
+  \item Game values belong to one version of the game and may change with an update.
+  \item The rights to publish the real game values are not clear, so they stay outside the public repository.
+  \item One person had to design, build and test the project within one term.
+\end{itemize}

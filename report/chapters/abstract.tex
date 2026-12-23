@@ -1,0 +1,7 @@
+\begin{abstract}
+	Players of the action role-playing game Elden Ring choose from hundreds of items and spend a limited number of attribute points before every difficult fight. Guides and calculators exist, but the player must still work out what general advice means for one particular character. This project presents RuneMind, a web application that stores a player's characters, builds and boss fights, and gives advice based on them. It is written in Python with Flask and PostgreSQL. Fixed rules rate how ready a character is for a boss, suggest equipment changes and plan the next levels. Each result shows the facts and points behind it, and the application gives no rating when too much data is missing.
+
+	The project has \unittests{} automated tests, which run on every push. The database and browser tests use a real PostgreSQL server. In an evaluation on \recscenarios{} written scenarios with made-up items, the rules put a relevant item first in every scenario where one existed, against 14\% for an alphabetical list. A check with a real character showed that the first readiness rules were too generous, and they were made stricter. In a separate trial on 340 recorded fights from a public research dataset, a logistic regression recognized risky moments better than a simple baseline, but no suitable data was found to predict readiness or victory.
+
+	The results show that the rules do what they were designed to do. They do not show that the advice helps players win, because the ratings have not been compared with real fights.
+\end{abstract}

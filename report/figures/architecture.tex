@@ -1,0 +1,30 @@
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw=black!65,fill=white,rounded corners=1.5pt,align=center,minimum height=1.05cm,text width=#1},
+  layer/.style={draw=black!35,fill=sand,rounded corners=3pt,inner sep=9pt},
+  lab/.style={font=\footnotesize\bfseries,anchor=south west,text=crimson},
+  flow/.style={-{Stealth[length=2.2mm]},thick,black!75},
+  note/.style={font=\footnotesize,fill=white,inner sep=1.5pt}]
+  \node[box=5.2cm] (html) {HTML pages and CSS\\\footnotesize layout for desktop and phone};
+  \node[box=5.2cm,right=1.2cm of html] (js) {JavaScript\\\footnotesize sends forms, shows errors};
+  \node[box=2.9cm,below=2.3cm of html.south west,anchor=north west] (sec) {Security\\\footnotesize CSRF, headers,\\[-2pt]\footnotesize limits};
+  \node[box=3.9cm,right=0.35cm of sec] (routes) {Routes\\\footnotesize check input, session\\[-2pt]\footnotesize and ownership};
+  \node[box=3.9cm,right=0.35cm of routes] (tpl) {Jinja templates\\\footnotesize build the pages};
+  \node[box=6.2cm,below=0.9cm of routes.south west,xshift=-1.2cm,anchor=north west] (svc) {Services\\\footnotesize readiness, recommendations, level plan,\\[-2pt]\footnotesize insight, notices, email};
+  \node[box=3.9cm,right=0.75cm of svc] (models) {SQLAlchemy models\\\footnotesize tables and constraints};
+  \node[box=3.9cm,below=1.75cm of models] (pg) {PostgreSQL\\\footnotesize schema managed\\[-2pt]\footnotesize by Alembic};
+  \node[box=3.9cm] (mail) at (pg -| svc) {SMTP server\\\footnotesize Mailpit during development};
+  \begin{scope}[on background layer]
+    \node[layer,fit=(html)(js)] (L1) {};
+    \node[layer,fit=(sec)(routes)(tpl)(svc)(models)] (L2) {};
+  \end{scope}
+  \node[lab] at (L1.north west) {Browser};
+  \node[lab] at (L2.north west) {Flask application};
+  \draw[flow,<->] (L1.south) -- node[note] {HTTP: pages and JSON} (L1.south |- L2.north);
+  \draw[flow] (sec) -- (routes);
+  \draw[flow] (routes) -- (tpl);
+  \draw[flow] (routes.south) -- (routes.south |- svc.north);
+  \draw[flow] ([xshift=1.4cm]routes.south) |- ([yshift=0.42cm]models.north) -- (models.north);
+  \draw[flow,<->] (models) -- node[note] {SQL} (pg);
+  \draw[flow] (svc) -- node[note] {codes and reset links} (mail);
+\end{tikzpicture}

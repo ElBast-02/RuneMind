@@ -10,4 +10,18 @@ __pycache__/
 .ruff_cache/
 ml/datasets/
 ml/models/
+# LaTeX build files
+/report/*.aux
+/report/*.bbl
+/report/*.blg
+/report/*.fdb_latexmk
+/report/*.fls
+/report/*.log
+/report/*.out
+/report/*.toc
+/report/*.lof
+/report/*.lot
+/report/thesis.pdf
+# Student number for the title page
+/report/private.tex
 mailpit.exe

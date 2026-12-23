@@ -1,0 +1,227 @@
+\chapter{Results and Evaluation}
+\label{sec:results}
+
+This chapter shows what was built and how well it works. It relates the results to the question of \cref{sec:introduction}: can the application give advice for one player's own character whose reasons can be checked?
+
+All numbers in this section were measured on \measureddate{} at commit \texttt{\measuredcommit}. The pictures use the made-up demonstration catalog and free icons, even where the page footer names a game version.
+
+\section{Designs and final application}
+\label{sec:finalstate}
+
+\Cref{fig:signin,fig:home,fig:characters,fig:build,fig:boss,fig:advice} show the committed design on the left and the finished page on the right. The final pages follow the designs in layout, colors and main content. They differ where the design showed something that the application cannot know, or where a later feature was added. \Cref{tab:designdiff} lists the main differences.
+
+\newcommand{\designpair}[4]{%
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering\includegraphics[width=\linewidth]{#1-design}
+    \caption{Design}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering\includegraphics[width=\linewidth]{#1-final}
+    \caption{Finished page}
+  \end{subfigure}
+  \caption[#2]{#2#3}
+  \label{fig:#4}
+\end{figure}}
+
+\designpair{signin}{Sign-in page}{}{signin}
+\designpair{home}{Home page with the active character}{. The finished page adds the boss progress and the readiness history.}{home}
+\designpair{characters}{Characters page}{}{characters}
+\designpair{build}{Build page}{. The upper part of each page is shown.}{build}
+\designpair{boss}{Boss page with the readiness rating and fight records}{. The finished page shows the worked example of \cref{sec:readiness}. The upper part of each page is shown.}{boss}
+\designpair{advice}{Recommendations for one boss}{. The upper part of each page is shown.}{advice}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Main differences between the designs and the finished pages}
+  \label{tab:designdiff}
+  \begin{tabularx}{\textwidth}{P{3.2cm}LL}
+    \toprule
+    Page & Difference & Reason \\
+    \midrule
+    Sign-in & Accepts the username as well as the email address & Convenience for the player \\
+    Home & Adds the boss progress and the five latest readiness ratings & Both are objectives of the proposal \\
+    Build & Six weapon slots instead of four. The analysis names no fast attacks or poise, and it can explain its grades & The game has six slots. Speed and poise are not in the recorded data, and each result should show its reason \\
+    Recommendations & Shows more recorded facts for both items and links to the catalog & The player can check the comparison \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The pages also work on a phone. \Cref{fig:phone} shows two pages at a width of 390 pixels, where the columns become a single column and the navigation becomes a menu.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.32\textwidth}
+    \centering\includegraphics[width=\linewidth]{home-phone}
+    \caption{Home}
+  \end{subfigure}\hspace{1.2cm}
+  \begin{subfigure}[t]{0.32\textwidth}
+    \centering\includegraphics[width=\linewidth]{boss-phone}
+    \caption{Boss page}
+  \end{subfigure}
+  \caption{Finished pages on a phone (upper part)}
+  \label{fig:phone}
+\end{figure}
+
+\FloatBarrier
+\section{Tests}
+
+\Cref{tab:tests} groups the automated tests. The test runner finds \unittests{} tests, and none failed. It skips \unitskipped{} of them because they need PostgreSQL or a browser. The PostgreSQL job covers that part: it ran \integrationsuites{} suites with \integrationtests{} tests, and none failed or was skipped. Of these suites, \browsersuites{} control a real browser.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Automated tests found by the test runner, by area}
+  \label{tab:tests}
+  \begin{tabularx}{\textwidth}{P{4.6cm}rL}
+    \toprule
+    Area & Tests & Examples \\
+    \midrule
+    Accounts and sessions & \testsaccount{} & Registration, codes, sign-in, reset, session end \\
+    Characters, builds and fights & \testsplay{} & Attribute totals, limits, access to another user's records \\
+    Readiness, advice and simulation & \testsrules{} & Points of each part, missing data, blocked ratings, order of results \\
+    Pages, errors and item facts & \testspages{} & Guides, notices, pictures, allowed values \\
+    Catalog import, migration, upgrade and integration & \testsother{} & Checksums, rejected files, rollback, browser journeys \\
+    \midrule
+    Total & \unittests{} & \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The browser tests found a fault that the unit tests could not see. With a long username, the navigation became wider than the window. The layout was corrected, and the test now protects it.
+
+\section{Evaluation of the recommendations}
+\label{sec:evaluation}
+
+\Cref{tab:evaluation} compares the recommendation rules with the alphabetical baseline on the \recscenarios{} scenarios.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption[Recommendation rules compared with the alphabetical baseline]{Recommendation rules and alphabetical baseline on \recscenarios{} written scenarios. For all rows except coverage and time, higher is better.}
+  \label{tab:evaluation}
+  \begin{tabularx}{\textwidth}{LP{5.6cm}rr}
+    \toprule
+    Measure & Meaning & Rules & Baseline \\
+    \midrule
+    Validity & Suggested items that are allowed & 1.00 & 0.88 \\
+    Top-1 relevance & First suggestion is relevant & 1.00 & 0.14 \\
+    Precision at 3 & Relevant items among the suggestions (highest possible: 0.62) & 0.62 & 0.40 \\
+    Recall at 3 & Relevant items that were found & 1.00 & 0.68 \\
+    Correct abstention & Gives nothing when no item is suitable & 1.00 & 0.33 \\
+    Coverage & Scenarios with at least one suggestion & 0.82 & 0.94 \\
+    Mean time & Milliseconds for one scenario & 0.37 & 0.012 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Precision cannot reach 1.00 because most scenarios contain fewer than three relevant items. The rules reach the highest possible value of 0.62. Their coverage is lower than that of the baseline, and this is intended: the rules stay silent in the three scenarios without a suitable item, while the baseline offers an unsuitable one in two of them.
+
+The items of these scenarios have no upgrade data. The evaluation therefore covers the filters and the general score, but not the attack power of \cref{eq:attack}. That part was checked with unit tests and with the real character below.
+
+\section{Check of the simulation}
+
+A second evaluation checks the recommendation and the simulation together. It has \combatcases{} made-up cases: five damage types, four levels of resistance, three Strength values and two attack speeds. The attacks always hit in these cases, so the correct damage and the time of defeat can be calculated by a formula. All \combatcases{} cases gave the expected order of weapons, damage and time. In 60 of them the correct answer was to suggest no change. This confirms the arithmetic for these cases, not that the simulation resembles the game.
+
+\section{Check with a real character}
+\label{sec:realcheck}
+
+The made-up data can only show that the rules follow their definition. The author's own level 119 character was therefore compared with the game. The check found both agreement and faults:
+
+\begin{itemize}
+  \item \textbf{Item values:} 84 values of the weapon, seal, armor and talismans were compared, and 83 were the same. The one that differed belongs to the upgraded item in the game, while the catalog stores the value before upgrades.
+  \item \textbf{Equipment load:} without talismans, the application showed the same load as the game. With a talisman that raises the limit, it showed none.
+  \item \textbf{Missing items:} two talismans and two incantations were not in the catalog.
+  \item \textbf{Weapon advice:} it suggested a weapon that would have been weaker after upgrades.
+  \item \textbf{Readiness:} the character was ``Well Prepared'' for all 59 bosses. A rating that never changes helps nobody.
+\end{itemize}
+
+Each fault got its own issue and was corrected. \Cref{tab:realcheck} compares the results before and after.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Results for one real character before and after the corrections}
+  \label{tab:realcheck}
+  \begin{tabularx}{\textwidth}{P{3.6cm}LL}
+    \toprule
+    Check & Before & After \\
+    \midrule
+    Equipment load with a load talisman & Unknown & Same value and class as in the game \\
+    Attack value of the weapon & Not calculated & Same value as in the game \\
+    Readiness for 59 bosses & 59 Well Prepared & 41 Well Prepared, 18 Reasonably Prepared (all in the final areas) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The new readiness limits were chosen with this one character. The table therefore shows that the fault is gone, not that the limits are right for everyone. \todo{add one or two sentences on what you noticed yourself when you used the application}
+
+\section{Machine-learning trial}
+\label{sec:mlresults}
+
+\Cref{tab:mltrial} shows the results of the trial from \cref{sec:ml}. AUC is the chance that the model ranks a random hit above a random safe moment: 0.5 is guessing and 1.0 is perfect.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption[Results of the machine-learning trial]{Prediction of hits in 4\,620 moments, tested on unseen recording sessions. AUC is the average over the four sessions. Precision, recall and F1 refer to the hits.}
+  \label{tab:mltrial}
+  \begin{tabularx}{\textwidth}{Lrrrrrr}
+    \toprule
+    Model & AUC & Accuracy & Precision & Recall & F1 & Macro-F1 \\
+    \midrule
+    Always ``no hit'' & 0.50 & 0.90 & 0.00 & 0.00 & 0.00 & 0.47 \\
+    Only the kind of attack & 0.80 & 0.63 & 0.19 & 0.80 & 0.31 & 0.53 \\
+    Decision Tree & 0.81 & 0.77 & 0.27 & 0.74 & 0.40 & 0.63 \\
+    Random Forest & 0.87 & 0.84 & 0.36 & 0.72 & 0.48 & 0.70 \\
+    Logistic Regression & 0.88 & 0.82 & 0.34 & 0.77 & 0.47 & 0.68 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The first row has the highest accuracy and finds no hit at all, so accuracy is the wrong measure here. Logistic Regression and Random Forest are about equally good. \Cref{tab:confusion} shows the Logistic Regression in detail. It finds 366 of 474 hits, but only about one in three of its warnings is right.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Confusion matrix of the Logistic Regression}
+  \label{tab:confusion}
+  \begin{tabular}{lrr}
+    \toprule
+    & Predicted safe & Predicted hit \\
+    \midrule
+    Safe moment & 3\,420 & 726 \\
+    Hit & 108 & 366 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+One pattern is easy to understand. When the player was drinking a potion half a second into an attack, 50\% of the moments ended in a hit, against 10\% overall. This comes from 186 moments and shows a link, not a cause.
+
+The trial has clear limits. It covers one type of boss and mostly one type of weapon. It is not known how many people played, and the authors mark the rows as not manually verified. The result answers when a player is at risk during a fight. It does not answer the proposal's question of how ready a player is before it.
+
+\section{Database}
+
+The column names of all \dbtables{} tables in the documented ER diagram were compared with a freshly migrated PostgreSQL database, and there was no difference. The diagram in \cref{fig:er} was generated directly from that database. The integration job also writes a backup, restores it into an empty database and compares checksums of the account, character and activity tables. They were equal.
+
+\section{Process}
+\label{sec:process}
+
+\Cref{tab:process} summarizes the development record on GitHub.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Development record on \measureddate}
+  \label{tab:process}
+  \begin{tabular}{lr}
+    \toprule
+    Measure & Value \\
+    \midrule
+    Commits & \commits{} \\
+    Commits linked to an issue & \commitslinkedpercent\,\% \\
+    Issues, all with acceptance criteria & \issues{} (\issuesclosed{} closed, \issuesopen{} open) \\
+    Merged pull requests & \pullsmerged{} \\
+    CI runs on the main branch & \cimainruns{} (\cimainfailed{} failed) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Of the \commitsunlinked{} commits without an issue number, four are automatic merge commits. The one failed run on the main branch was corrected by the next commit.
+
+\input{chapters/discussion}
