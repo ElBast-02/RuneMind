@@ -26,7 +26,7 @@ The price is that the knowledge has to be written by hand, as Burke describes fo
 
 \paragraph{Pages from the server instead of a browser framework.} Most pages show saved data and a few forms. Building them on the server keeps the access checks and the rules in one place and needs no build step for JavaScript. The disadvantage is that many actions load a new page. For an application that is used between fights, this is acceptable.
 
-\paragraph{Own style sheet instead of Bootstrap.} The author described how the pages should look, and ChatGPT drew the reference designs from these requirements. They use its own frames, buttons and background pictures, which Bootstrap does not provide, so most of its default style would have to be replaced. The cost is that the project must build and test phone layouts itself. The fault with long usernames shows that this cost is real.
+\paragraph{Own style sheet instead of Bootstrap.} The author described how the pages should look, and ChatGPT helped to turn these requirements into reference designs. They use its own frames, buttons and background pictures, which Bootstrap does not provide, so most of its default style would have to be replaced. The cost is that the project must build and test phone layouts itself. The fault with long usernames shows that this cost is real.
 
 \paragraph{One deliberate repetition in the database.} The repeated category described in \cref{sec:database} departs from strict third normal form. The alternative was to check the slot only in Python. The project preferred a small repetition that the database keeps correct over a rule that an import script could bypass.
 
@@ -107,7 +107,7 @@ Boss progress was part of the proposal but was lost when the user stories were w
 \paragraph{Process.}
 \begin{itemize}
   \item About 86\% of the commits were made between 20 and 27 December. The author has a job on weekdays, so the project was at first done mainly at weekends. In the last weeks, the author also worked on weekdays to finish in time.
-  \item Many of the later issues were opened by Claude Code in groups of up to nine, and several were done together. This is a weakness. Small tasks at a steady pace would have left more time for feedback between the steps, and would make the history easier to follow.
+  \item Many of the later issues were opened with Claude Code in groups of up to nine, and several were done together. This is a weakness. Small tasks at a steady pace would have left more time for feedback between the steps, and would make the history easier to follow.
   \item The unit and evaluation tests were written with knowledge of the code. No systematic study with players was done.
 \end{itemize}
 

@@ -3,6 +3,11 @@
 % Build with: latexmk -pdf thesis.tex
 \documentclass[12pt]{report}
 \usepackage{arel_thesis}
+\usepackage{etoolbox}
+% Corrects one spelling mistake on the title page. The template file itself is not changed.
+\makeatletter
+\patchcmd{\maketitle}{fullfillment}{fulfillment}{}{\GenericError{}{Title page patch failed}{}{}}
+\makeatother
 
 \usepackage[top= 1cm, bottom= 2.54cm, left= 3.17cm, right= 3.17cm]{geometry}
 
@@ -20,7 +25,6 @@
 \usepackage{pdflscape}
 \usepackage{placeins}
 \usepackage{needspace}
-\usepackage{etoolbox}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
 \usepackage{xurl}

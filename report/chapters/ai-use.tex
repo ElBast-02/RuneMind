@@ -1,15 +1,16 @@
 \chapter*{Use of AI Tools}
 \addcontentsline{toc}{chapter}{Use of AI Tools}
 
-AI tools were used as development aids in this project. The author decided what should be built, and the tools helped to carry it out. They have no part in the running application: the rules in \cref{sec:readiness,sec:recommendations} are ordinary program code.
+AI tools were a source of help in this project. The author decided what should be built, and the tools helped to carry it out. They have no part in the running application: the rules in \cref{sec:readiness,sec:recommendations} are ordinary program code.
 
 \paragraph{The author's part.} The idea of RuneMind, its use cases, its requirements and its constraints come from the author. So does the direction of the design: how the pages should look and what the player should find on them. The author turned these ideas into tasks for the tools. The work started with small tasks that built up to larger ones. Later, several tasks were often given together.
 
-\paragraph{The tools' part.} The tools worked on the tasks that the author gave them:
+\paragraph{Help from the tools.} Three tools helped with the tasks that the author gave them:
 \begin{itemize}
-  \item \textbf{ChatGPT} \cite{chatgpt} drew the reference designs of the pages from the author's requirements. The background scenery of the application is cropped from them. It also helped with review, reasoning and documentation.
-  \item \textbf{Codex} \cite{codex} was used for implementation, testing and debugging on the author's computer.
-  \item \textbf{Claude Code} \cite{claude} was used to adapt and finish the designs, for implementation, which includes the final version of the build recommendations and the boss readiness, and for testing and documentation, including this report. The commit history on GitHub names the commits that it wrote.
+  \item \textbf{ChatGPT} \cite{chatgpt} helped with the reference designs of the pages, including the background scenery, and with review, reasoning and documentation.
+  \item \textbf{Codex} \cite{codex} helped with implementation, testing and debugging.
+  \item \textbf{Claude Code} \cite{claude} helped with the designs, implementation, testing and documentation, including this report.
 \end{itemize}
+The commit history on GitHub names the commits that were made with Claude Code.
 
 \paragraph{Review and learning.} To review and learn the code, the author asked the tools for technical reports that explain each part of the project, and used these reports to understand how the parts work. The code was also checked with the tests of \cref{sec:testmethod} and the author's own character in the game (\cref{sec:realcheck}).
