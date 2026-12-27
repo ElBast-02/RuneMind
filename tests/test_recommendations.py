@@ -9,6 +9,7 @@ from backend.import_equipment import validate_stats
 from backend.services.equipment import analyzed_build, boss_comparison
 from backend.services.recommendations import comparable_scaling, missing_evidence, preferred_scaling_improves, rank_replacements, score_candidate
 from research.recommendation_evaluation import context, evaluate
+from research.shortlist_evaluation import evaluate as evaluate_shortlist
 
 FIXTURE = Path(__file__).parent / "fixtures/recommendation-evaluation.json"
 
@@ -139,6 +140,15 @@ class RecommendationTests(unittest.TestCase):
         self.assertGreater(result["recall_at_3"], 0)
         self.assertLessEqual(result["recall_at_3"], result["recall_at_3_ceiling"])
         self.assertLessEqual(result["precision_at_3"], result["precision_at_3_ceiling"])
+
+    def test_shortlist_is_compared_with_every_usable_weapon(self):
+        """The best weapon can be missing from the three suggestions. The documentation gives these numbers."""
+        result = evaluate_shortlist()
+        self.assertEqual((result["builds"], result["better_exists"], result["best_in_top_3"], result["best_is_first"]),
+                         (600, 346, 334, 194))
+        self.assertEqual(result["unusable_suggestions"], 0)
+        # Six times the best weapon is fourth. Six times it is left out for a status effect the boss is immune to.
+        self.assertEqual(sorted(str(row["position_of_best"]) for row in result["missed"]), ["4"] * 6 + ["None"] * 6)
 
     def test_scaling_weakness_requires_preferred_and_overall_improvement(self):
         character = SimpleNamespace(strength=40, dexterity=30, intelligence=10, faith=10, arcane=10)
