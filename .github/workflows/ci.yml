@@ -65,7 +65,7 @@ jobs:
       - name: Run automated tests
         run: python -m unittest discover -s tests -v
 
-      - name: Validate application factory startup
+      - name: Build check
         env:
           SECRET_KEY: ci-startup-fixture
           DATABASE_URL: "sqlite:///:memory:"
