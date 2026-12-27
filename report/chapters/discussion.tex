@@ -20,6 +20,8 @@ The price is that the knowledge has to be written by hand, as Burke describes fo
 \subsection{Main design decisions}
 \label{sec:decisions}
 
+\paragraph{Flask instead of Django.} The proposal named Flask. It is small, includes Jinja for the pages, and lets one developer see every part of a request. Django brings more ready-made parts, but also more structure to learn within one term. The cost is that sign-in sessions and the protection of forms had to be added separately. SQLAlchemy was chosen because the same models run on SQLite in the unit tests and on PostgreSQL in the application. A relational database fits because users, characters, builds and fights are linked, and foreign keys keep these links correct.
+
 \paragraph{PostgreSQL instead of SQLite.} The proposal chose SQLite because it needs no server. During development, two needs changed this choice. The limits on characters and email codes need a lock on one user's row, and the composite keys and checks should be enforced strictly. SQLite allows one writer at a time for the whole database file, and its authors recommend a client/server database when many clients write at the same time \cite{sqlite_whentouse}. The cost is a more difficult setup. A start script and a separate test configuration reduce it. SQLite is still used for the unit tests.
 
 \paragraph{Pages from the server instead of a browser framework.} Most pages show saved data and a few forms. Building them on the server keeps the access checks and the rules in one place and needs no build step for JavaScript. The disadvantage is that many actions load a new page. For an application that is used between fights, this is acceptable.
@@ -40,7 +42,7 @@ The price is that the knowledge has to be written by hand, as Burke describes fo
     \toprule
     Proposal & Application & Reason \\
     \midrule
-    Elden Ring AI Coach & RuneMind & The new name fits this game, in which runes are the currency for levels, and ``Mind'' stands for the intelligent advice of the application. \\
+    Elden Ring AI Coach & RuneMind & The new name fits this game, in which runes are the currency for levels, and ``Mind'' stands for the intelligent advice of the application. The word AI was dropped because the application uses fixed rules and no trained model. \\
     SQLite & PostgreSQL & Row locks and strict constraints. SQLite remains for unit tests. \\
     Bootstrap & Own CSS & The design needs its own frames and buttons. \\
     pytest & unittest & Part of Python, so one dependency fewer. \\

@@ -8,37 +8,62 @@ The figures about tests, code and GitHub in this chapter were measured on \measu
 \section{Designs and final application}
 \label{sec:finalstate}
 
-\Cref{fig:signin,fig:home,fig:characters,fig:build,fig:boss,fig:advice} show the committed design on the left and the finished page on the right. The final pages follow the designs in layout, colors and main content. They differ where the design showed something that the application cannot know, or where a later feature was added. \Cref{tab:designdiff} lists the main differences.
+\Cref{fig:signin,fig:home,fig:characters,fig:build,fig:boss,fig:advice} show the committed design first and then the finished page. The final pages follow the designs in layout, colors and main content. They differ where the design showed something that the application cannot know, or where a later feature was added. \Cref{tab:designdiff} lists the main differences.
 
+% Design above the finished page. Arguments: width, file, short caption, rest of the caption
 \newcommand{\designpair}[4]{%
 \begin{figure}[htbp]
   \centering
-  \begin{subfigure}[t]{0.49\textwidth}
+  \begin{subfigure}{#1\textwidth}
+    \centering\includegraphics[width=\linewidth]{#2-design}
+    \caption{Design}
+  \end{subfigure}
+
+  \medskip
+  \begin{subfigure}{#1\textwidth}
+    \centering\includegraphics[width=\linewidth]{#2-final}
+    \caption{Finished page}
+  \end{subfigure}
+  \caption[#3]{#3#4}
+  \label{fig:#2}
+\end{figure}}
+
+% The same for tall pages: the design and the finished page each get their own page
+\newcommand{\designpages}[3]{%
+\begin{figure}[p]
+  \centering
+  \begin{subfigure}{\textwidth}
     \centering\includegraphics[width=\linewidth]{#1-design}
     \caption{Design}
-  \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.49\textwidth}
+  \end{subfigure}
+  \caption[#2]{#2#3}
+  \label{fig:#1}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \begin{subfigure}{\textwidth}
     \centering\includegraphics[width=\linewidth]{#1-final}
     \caption{Finished page}
   \end{subfigure}
-  \caption[#2]{#2#3}
-  \label{fig:#4}
+  \caption[]{#2 (continued)}
 \end{figure}}
 
-\designpair{signin}{Sign-in page}{}{signin}
-\designpair{home}{Home page with the active character}{. The finished page adds the boss progress and the readiness history.}{home}
-\designpair{characters}{Characters page}{}{characters}
-\designpair{build}{Build page}{. The upper part of each page is shown.}{build}
-\designpair{boss}{Boss page with the readiness rating and fight records}{. The finished page shows the worked example of \cref{sec:readiness}. The upper part of each page is shown.}{boss}
-\designpair{advice}{Recommendations for one boss}{. The upper part of each page is shown.}{advice}
+\designpair{1}{signin}{Sign-in page}{}
+\designpair{0.88}{home}{Home page with the active character}{. The finished page adds the boss progress and the readiness history.}
+\designpair{1}{characters}{Characters page}{}
+\designpair{0.88}{build}{Build page}{. The upper part of each page is shown.}
+\designpages{boss}{Boss page with the readiness rating and fight records}{. The finished page shows the worked example of \cref{sec:readiness}. The upper part of each page is shown.}
+\designpages{advice}{Recommendations for one boss}{. The upper part of each page is shown.}
 
 \begin{figure}[htbp]
   \centering
-  \begin{subfigure}[t]{0.56\textwidth}
+  \begin{subfigure}{\textwidth}
     \centering\includegraphics[width=\linewidth]{simulator-final}
     \caption{Settings and the first two results}
-  \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.42\textwidth}
+  \end{subfigure}
+
+  \medskip
+  \begin{subfigure}{0.7\textwidth}
     \centering\includegraphics[width=\linewidth]{simulator-chart}
     \caption{Health of the boss over time}
   \end{subfigure}
