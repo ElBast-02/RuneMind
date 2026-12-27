@@ -177,6 +177,32 @@ fraction of scenarios with any result. Abstention checks scenarios with no valid
 alternative. Reversed input tests deterministic ordering. Timings are local
 calculation times, independent of database or browser latency.
 
+### Is the best weapon always among the three suggestions?
+
+No, but nearly always in this test. `python -m research.shortlist_evaluation` simulates every weapon that a character
+can use and checks whether the one with the most damage is among the three suggestions. It uses the 23 made-up
+items and bosses, and builds that are not in the 17 scenarios above: ten starting classes at two attribute levels,
+ten current weapons and three bosses.
+
+| Result, 27 December 2026 | Builds |
+|---|---:|
+| Compared | 600 |
+| A weapon with more damage exists | 346 |
+| The best one is among the three suggestions | 334 (96.5%) |
+| The best one is the first suggestion | 194 (56.1%) |
+| The best one is missing | 12 (3.5%) |
+| A suggested weapon that the character cannot use | 0 |
+
+The 12 misses have two causes:
+
+- **Six times the best weapon is fourth.** The score also counts status buildup, scaling and weight, so a weapon with less damage can score higher.
+- **Six times it is left out on purpose.** The current weapon and the best one both rely on a status effect that the boss is immune to, and the rules ask for a weapon without that fault. They ignore that its plain damage is still the highest.
+
+In the missed builds, the best suggestion deals 9.5% to 40.7% less damage than the best weapon. The simulator lists every weapon that passes the rules, so a player can still find a fourth-placed one there.
+
+**Limits:** the weapons are made up, every attack hits and only base damage counts. The result describes the rules, not the real game.
+Comparing the simulator with measured fights from the game has not been done.
+
 For a future learning-to-rank model, collect independently reviewed pairwise
 preferences, user-chosen alternatives, build goals, and measured performance
 under known game patch and conditions. Encode requirements, weight, attributes,
