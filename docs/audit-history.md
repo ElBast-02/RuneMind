@@ -8,6 +8,17 @@ The code is in `backend/services/activity.py`, and the pages are in `backend/rou
 The action, who did it, whose account it concerns, the affected account, character or build, the time, and whether it worked.
 Passwords, codes, reset links, session values and the text typed into a failed sign-in are never stored.
 
+## What happens if an entry cannot be saved
+
+**The action is not saved either.** An action and its entry are written in the same database transaction, so both are saved or neither is.
+The player sees "Your change was not saved. Please try again." and can repeat the action. A sign-in without an entry does not open the account.
+
+The good side is that no saved change is missing from the history. The price is that players cannot change anything, or sign in, while the
+history table is broken. That suits this project, because the history is in the same database as everything else and would rarely fail alone.
+
+RuneMind also writes one line to the server log, with the page and the kind of error only. The full error text can hold a player's data, so it is left out.
+The test `test_nothing_is_saved_without_its_history_entry` checks five actions and a sign-in.
+
 ## Who can see it
 
 | Person | Can see |
