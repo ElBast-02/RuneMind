@@ -167,6 +167,20 @@ class PlayerJourney(unittest.TestCase):
             page.locator("#right_1").get_by_role("link").click()
             page.get_by_role("button", name="Equip Paper Sword", exact=True).click()
 
+            # "Item details" looks clickable under the mouse and when reached with the Tab key.
+            details = page.locator("#right_1 summary")
+            page.mouse.move(0, 0)
+            expect(details).to_have_css("text-decoration-line", "none")
+            details.hover()
+            expect(details).to_have_css("text-decoration-line", "underline")
+            page.mouse.move(0, 0)
+            expect(details).to_have_css("text-decoration-line", "none")
+            page.locator("#right_1 .slot-pick").focus()
+            page.keyboard.press("Tab")
+            expect(details).to_be_focused()
+            expect(details).to_have_css("text-decoration-line", "underline")
+            expect(details).to_have_css("outline-style", "solid")
+
             page.get_by_role("link", name="Bosses").first.click()
             expect(page.get_by_text("Not Attempted").first).to_be_visible()
             self.check_layout(page, "bosses")

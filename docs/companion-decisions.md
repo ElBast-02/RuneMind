@@ -73,7 +73,7 @@ The data files are private and are not in this repository.
 ## Limits
 
 - Readiness targets, point weights and score limits are design choices. They have not been measured against real fights.
-- Weapon recommendations use attack power at the saved upgrade level. Readiness, grades and the playstyle still use base values at +0. Skills, spells, buffs, summons, attack speed and two-handing are not counted.
+- Weapon recommendations use attack power at the saved upgrade level, and staff and seal recommendations use spell power. The spells themselves have no damage in the catalog. Readiness, grades and the playstyle still use base values at +0. Skills, spells, buffs, summons, attack speed and two-handing are not counted.
 - The catalog does not record which damage a boss deals, so armor advice is the same for every boss.
 - Boss facts come from one source family and describe the first playthrough. DLC bosses and items are left out.
 - Talisman effects are matched by words. Only their effect on the load limit is calculated. RuneMind does not stop a build from holding two versions of one talisman, which the game forbids.
@@ -88,4 +88,5 @@ The data files are private and are not in this repository.
 | Change the points of one readiness part | The part's maximum in `services/readiness.py`. Keep the total at 100 |
 | Allow more attempts in one record | `ATTEMPT_LIMIT` in `models/boss.py`, plus a migration for its check |
 | Suggest five items instead of three | `limit=3` in `services/build_advice.py` and `services/recommendations.py` |
+| Let spell power count for less against weight | `score_weights` in `services/recommendations.py`. Keep the total at 1 |
 | Expect more Vigor before a talisman idea appears | `LOW_VIGOR` in `services/build_advice.py` |

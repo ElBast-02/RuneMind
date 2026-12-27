@@ -17,31 +17,32 @@ def now():
     return int(time.time())
 
 
-def digest(user_id, code):
+def digest(user_id, email, code):
+    # The address is part of the hash, so a code only works for the address it was sent to.
     return hmac.digest(
-        current_app.secret_key.encode(), f"verification:{user_id}:{code}".encode(), "sha256"
+        current_app.secret_key.encode(), f"verification:{user_id}:{email}:{code}".encode(), "sha256"
     ).hex()
 
 
-def issue_code(user, challenge=None):
+def issue_code(user, email, challenge=None):
     code = f"{secrets.randbelow(1_000_000):06d}"
-    while challenge is not None and hmac.compare_digest(challenge.digest, digest(user.id, code)):
+    while challenge is not None and hmac.compare_digest(challenge.digest, digest(user.id, email, code)):
         code = f"{secrets.randbelow(1_000_000):06d}"
     if challenge is None:
         challenge = VerificationChallenge(user_id=user.id)
         db.session.add(challenge)
-    challenge.digest = digest(user.id, code)
+    challenge.digest = digest(user.id, email, code)
     challenge.issued_at = now()
     challenge.attempts = 0
-    send_verification(user.email, code)
+    send_verification(email, code)
 
 
-def check_code(challenge, code):
+def check_code(challenge, email, code):
     if challenge is None or now() >= challenge.issued_at + CODE_TTL:
         return "Code expired. Request a new code.", 400
     if challenge.attempts >= MAX_ATTEMPTS:
         return "Too many incorrect attempts. Request a new code.", 429
-    if not hmac.compare_digest(challenge.digest, digest(challenge.user_id, code)):
+    if not hmac.compare_digest(challenge.digest, digest(challenge.user_id, email, code)):
         challenge.attempts += 1
         if challenge.attempts == MAX_ATTEMPTS:
             return "Too many incorrect attempts. Request a new code.", 429

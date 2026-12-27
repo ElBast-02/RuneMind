@@ -30,6 +30,12 @@ def revoke_all(user_id):
     db.session.execute(delete(LoginSession).where(LoginSession.user_id == user_id))
 
 
+def revoke_others(user_id):
+    db.session.execute(delete(LoginSession).where(
+        LoginSession.user_id == user_id, LoginSession.digest != current_digest(),
+    ))
+
+
 def start(user_id, remember):
     now = int(time.time())
     revoke()

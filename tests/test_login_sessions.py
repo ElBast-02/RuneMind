@@ -40,6 +40,31 @@ class LoginSessionTests(AuthFixture, unittest.TestCase):
             db.session.commit()
         self.assertEqual(regular.get("/api/profile").status_code, 401)
 
+    def test_sign_out_of_all_devices(self):
+        self.verify_latest()
+        route = "/api/settings/sign-out-everywhere"
+        self.assertEqual(self.client.post(route).status_code, 401)
+        self.client.post("/api/register", json={
+            "username": "Other", "email": "other@example.invalid",
+            "password": "Fixture123!", "confirm_password": "Fixture123!",
+        })
+        self.verify_latest()
+        laptop, phone, other = (self.app.test_client() for _ in range(3))
+        laptop.post("/api/login", json=self.credentials)
+        phone.post("/api/login", json={**self.credentials, "remember": True})
+        other.post("/api/login", json={"username": "Other", "password": "Fixture123!"})
+
+        self.assertEqual(laptop.post(route, headers={}).status_code, 400)
+        self.assertEqual(phone.get("/api/profile").status_code, 200)
+
+        self.assertEqual(laptop.post(route).status_code, 200)
+        self.assertEqual(laptop.get("/api/profile").status_code, 401)
+        self.assertEqual(phone.get("/api/profile").status_code, 401)
+        self.assertEqual(other.get("/api/profile").status_code, 200)
+
+        self.assertEqual(laptop.post("/api/login", json=self.credentials).status_code, 200)
+        self.assertIn("<strong>Signed out of all devices</strong>", laptop.get("/activity").get_data(as_text=True))
+
     def test_admin_prerequisites_do_not_disclose_email(self):
         cli = self.app.test_cli_runner()
         result = cli.invoke(args=["check-admin-candidate", "fIXTURE"], input="new@example.invalid\n")

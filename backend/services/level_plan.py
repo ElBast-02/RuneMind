@@ -16,6 +16,7 @@ HEAVY_FROM = 70
 # Scaling grows more slowly after these values, according to the weapon damage curves in the game data.
 SOFT_CAPS = {"strength": 60, "dexterity": 60, "intelligence": 50, "faith": 50, "arcane": 45}
 VIGOR_SOFT_CAP = 60
+SLOW_GAIN = 0.007  # Growth of a staff or seal is slow when one more level adds less than this share
 
 
 def known_level(character):
@@ -45,6 +46,23 @@ def endurance_for_medium_load(load, assigned, curve, current):
         if limit and load["weight"] * 100 < limit * HEAVY_FROM:
             return endurance
     return None
+
+
+def main_scaling(item, source):
+    """Which attributes raise this item's damage, by how much, and where each one slows down.
+
+    Only the attributes that raise spell power count for a staff or seal. Each one has its own curve,
+    so the limit is the first value from 20 on where the next level adds little.
+    """
+    scaling = {name: value for name, value in item.stats["scaling_coefficients"].items() if value}
+    model, tables = item.stats.get("attack_model"), source.provenance.get("weapon_tables")
+    if item.category != "catalyst" or not model or not tables:
+        return scaling, SOFT_CAPS, "damage"
+    curve = tables["curves"][model["curves"]["magic"]]
+    # curve[0] belongs to attribute 1, so curve[value] - curve[value - 1] is the gain of the next level.
+    cap = next((value for value in range(20, HIGHEST) if curve[value] - curve[value - 1] < SLOW_GAIN), HIGHEST)
+    scaling = {name: value for name, value in scaling.items() if name in model["scales_with"]["magic"]}
+    return scaling, dict.fromkeys(scaling, cap), "spell power"
 
 
 def plan_levels(character, assigned, sources, points, *, boss=None, focus=None):
@@ -85,12 +103,12 @@ def plan_levels(character, assigned, sources, points, *, boss=None, focus=None):
 
     weapon = next((item for item in held if any(item.stats.get("scaling_coefficients", {}).values())), None)
     if weapon:
-        scaling = weapon.stats["scaling_coefficients"]
+        scaling, caps, gain = main_scaling(weapon, sources[weapon.source_revision])
         preferred = (focus or "").strip().casefold()
         order = sorted((name for name in STAT_KEYS if scaling.get(name)), key=lambda name: (name != preferred, -scaling[name]))
         for name in order:
-            why = "matches your build focus" if name == preferred else "raises its damage"
-            spend(name, SOFT_CAPS[name], f"{weapon.name} scales with {name.title()}, so this {why}. Growth slows after {SOFT_CAPS[name]}.")
+            why = "matches your build focus" if name == preferred else f"raises its {gain}"
+            spend(name, caps[name], f"{weapon.name} scales with {name.title()}, so this {why}. Growth slows after {caps[name]}.")
     else:
         notes.append("Add a weapon with recorded scaling to get advice on damage attributes.")
 

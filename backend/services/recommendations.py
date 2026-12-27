@@ -1,7 +1,7 @@
 """Deterministic, read-only replacement ranking using recorded catalog facts."""
 
 from ..models.equipment import DAMAGE_TYPES, SLOT_CATEGORIES, STAT_KEYS, STATUS_TYPES
-from .attack_power import attack_power, same_share_level
+from .attack_power import attack_power, same_share_level, spell_power
 from .equipment_facts import equipment_load, requirements_for
 
 HAND = {"weapon", "shield", "catalyst"}
@@ -11,6 +11,7 @@ LOAD_BANDS = {"Light": 0, "Medium": 1, "Heavy": 2, "Overloaded": 3}
 GAINS = {"damage": "Higher base damage", "scaling": "Better scaling for this character's attributes",
          "status": "More status buildup", "defense": "Better guard"}
 ATTACK_FULL_SCORE = 1000  # Attack power that earns every damage point
+SPELL_FULL_SCORE = 500  # Spell power that earns every spell power point
 GRADE = {"S": 1, "A": .8, "B": .6, "C": .4, "D": .2, "E": .1, "-": 0}
 
 
@@ -23,6 +24,8 @@ def score_weights(category, boss, attack=None):
         return {"load": .55, "defense": .45}
     if category == "talisman":
         return {"load": 1.0}
+    if attack is not None and "spell" in attack:
+        return {"load": .15, "spell power": .85}
     if attack is not None:
         # Attack power already contains the scaling.
         return ({"load": .25, "damage": .55, "status": .10, "defense": .10} if boss is None
@@ -98,7 +101,12 @@ def preferred_scaling_improves(character, candidate, current, focus):
 
 
 def offensive_fit(item, boss, *, normalized=True, attack=None):
-    """Fixed-denominator heuristic; missing channels earn no credit. Attack power replaces base damage when it is known."""
+    """Fixed-denominator heuristic; missing channels earn no credit. Attack power replaces base damage when it is known.
+
+    A staff or seal counts by its spell power. The spell decides the damage type, so the boss makes no difference here.
+    """
+    if attack and "spell" in attack:
+        return (bounded(attack["spell"] / SPELL_FULL_SCORE) if normalized else attack["spell"]), 0
     damage = attack["damage"] if attack else item.stats.get("base_damage", {})
     full = ATTACK_FULL_SCORE if attack else 300
     buildup = item.stats.get("status_buildup", {})
@@ -137,6 +145,7 @@ def components(character, item, load, boss=None, focus=None, attack=None):
         "load": bounded(1 - float(load["ratio"]) / 100) if "ratio" in load else 0,
         "scaling": scaling_fit(character, stats, focus),
         "damage": damage,
+        "spell power": damage,  # Only weighted for a staff or seal, see score_weights()
         "status": status,
         "defense": sum(bounded(defense.get(key, 0) / 100) for key in DAMAGE_TYPES) / len(DAMAGE_TYPES),
     }
@@ -150,7 +159,7 @@ def score_candidate(character, item, load, boss=None, focus=None, attack=None):
 
 
 def load_description(load):
-    return f"{load['weight']} / {load['capacity']} ({load['ratio']:.1f}%, {load['band']})" if "band" in load else "Unavailable"
+    return f"{load['weight']} / {load['capacity']} ({load['ratio']:.1f}%, {load['band']})" if "band" in load else "Not recorded"
 
 
 def missing_evidence(item, boss, load):
@@ -159,27 +168,28 @@ def missing_evidence(item, boss, load):
     if "band" not in load:
         missing.append(load.get("reason", "Projected equipment load is unavailable."))
     if item.category in HAND:
-        for key, label in (("base_damage", "Complete base damage"), ("status_buildup", "Complete status buildup")):
+        for key, label in (("base_damage", "Damage counts only the recorded damage types."),
+                           ("status_buildup", "Status buildup counts only the recorded effects.")):
             recorded = stats.get(key, {})
             expected = DAMAGE_TYPES if key == "base_damage" else STATUS_TYPES
             if not set(expected) <= recorded.keys():
-                missing.append(f"{label} is unavailable, so it does not count.")
+                missing.append(label)
         if not set(STAT_KEYS) <= (stats.get("scaling", {}).keys() | stats.get("scaling_coefficients", {}).keys()):
-            missing.append("Some scaling inputs are unavailable.")
+            missing.append("Scaling counts only the recorded attributes.")
         if set(stats.get("requirements", {})) != set(STAT_KEYS):
-            missing.append("Only the known attribute requirements were checked.")
+            missing.append("Requirements were checked for the recorded attributes only.")
         if boss is not None:
             if any(amount > 0 and key not in boss.stats.get("damage_negation", {})
                    for key, amount in stats.get("base_damage", {}).items()):
-                missing.append("Some boss damage negation values are unavailable.")
+                missing.append("Boss resistances count only for the recorded damage types.")
             if any(amount > 0 and key not in boss.stats.get("status_response", {})
                    for key, amount in stats.get("status_buildup", {}).items()):
-                missing.append("Some boss status responses are unavailable.")
+                missing.append("Status effects count only where the boss's response is recorded.")
     if item.category in ARMOR | {"shield"}:
         if not set(DAMAGE_TYPES) <= stats.get("defenses", stats.get("guard", {})).keys():
-            missing.append("Some defensive properties are unavailable.")
+            missing.append("Defense counts only the recorded damage types.")
     if item.category == "talisman":
-        missing.append("Talisman effect strength is not scored.")
+        missing.append("Talismans are scored by weight only. Read the effect before you choose.")
     return missing
 
 
@@ -202,6 +212,13 @@ def weapon_attack(character, item, sources, level):
     return attack_power(item, character, sources[item.source_revision], level) if item.category == "weapon" else None
 
 
+def hand_power(character, item, sources, level):
+    """Attack power for a weapon, spell power for a staff or seal, and None for everything else."""
+    if item.category == "catalyst":
+        return spell_power(item, character, sources[item.source_revision], level)
+    return weapon_attack(character, item, sources, level)
+
+
 def rank_replacements(character, assigned, sources, alternatives, slot, *,
                       load_problem=False, scaling_problem=False, boss=None, focus=None, level=None, limit=3, better_only=False):
     """Only propose compatible replacements for a known saved slot; never write."""
@@ -216,7 +233,8 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
         return []
     focus = (focus or "").strip().casefold()
     original_load = equipment_load(character, assigned, sources)
-    attack_now = weapon_attack(character, current, sources, level)
+    attack_now = hand_power(character, current, sources, level)
+    casts = attack_now is not None and "spell" in attack_now
     score_now = current_score(character, current, original_load, boss, focus, attack_now)
     results = []
     for candidate in alternatives:
@@ -229,7 +247,7 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
         attack = None
         if attack_now:
             shared = same_share_level(level, current.stats.get("upgrade_max"), candidate.stats.get("upgrade_max"))
-            attack = weapon_attack(character, candidate, sources, shared)
+            attack = hand_power(character, candidate, sources, shared)
             if attack is None:
                 continue
         projected = equipment_load(character, assigned | {slot: candidate}, sources)
@@ -258,11 +276,11 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
         score, contributions = score_candidate(character, candidate, projected, boss, focus, attack)
         if better_only and not load_problem and score <= score_now:
             continue
-        benefits = ["Fits the saved slot and matching catalog revision."]
+        benefits = ["Fits this slot."]
         if better_only:
             old_values, new_values = (components(character, item, load, boss, focus, power)
                                       for item, load, power in ((current, original_load, attack_now), (candidate, projected, attack)))
-            gains = GAINS | ({"damage": "More attack power"} if attack else {})
+            gains = {"spell power": "More spell power"} if casts else GAINS | ({"damage": "More attack power"} if attack else {})
             benefits = [f"{text}{' against this boss' if boss is not None and key in ('damage', 'status') else ''}."
                         for key, text in gains.items() if new_values[key] > old_values[key]]
         disadvantages = []
@@ -275,13 +293,16 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
         elif known and projected["weight"] > original_load["weight"]:
             disadvantages.append("Raises your equipment load.")
         if band_change > 0:
-            benefits.append(f"Improves the load classification from {original_load['band']} to {projected['band']}.")
+            benefits.append(f"Improves your load from {original_load['band']} to {projected['band']}.")
         elif band_change < 0:
-            disadvantages.append(f"Worsens the load classification from {original_load['band']} to {projected['band']}.")
+            disadvantages.append(f"Changes your load from {original_load['band']} to {projected['band']}.")
         if projected.get("band") == "Overloaded":
-            disadvantages.append("The projected build remains overloaded.")
+            disadvantages.append("You would still be overloaded.")
         if candidate.category in HAND:
-            if (candidate.stats.get("base_damage") and current.stats.get("base_damage")
+            if casts:
+                if attack["spell"] < attack_now["spell"]:
+                    disadvantages.append("Less spell power.")
+            elif (candidate.stats.get("base_damage") and current.stats.get("base_damage")
                     and offensive_fit(candidate, boss, attack=attack)[0] < offensive_fit(current, boss, attack=attack_now)[0]):
                 disadvantages.append("Lower damage against this boss." if boss is not None
                                      else "Less attack power." if attack else "Lower base damage.")
@@ -291,7 +312,7 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
                 disadvantages.append("Scales less well with your attributes.")
         if boss is not None and not better_only:
             if damage > old_damage:
-                benefits.append("Its damage types suit this boss better.")
+                benefits.append("More spell power." if casts else "Its damage types suit this boss better.")
             if status > old_status:
                 benefits.append("Its status effects suit this boss better.")
         if boss is not None:
@@ -299,7 +320,7 @@ def rank_replacements(character, assigned, sources, alternatives, slot, *,
                 disadvantages.append("This boss is immune to one of its status effects.")
         if level is not None and level > 0:
             if not attack:
-                disadvantages.append(f"The current item is +{level}. Compare base properties; upgrades are selected separately.")
+                disadvantages.append(f"Compared at +0. Your current item is saved at +{level}.")
             maximum = candidate.stats.get("upgrade_max")
             if maximum is not None and maximum < level:
                 disadvantages.append(f"This item can only be upgraded to +{maximum}.")

@@ -49,7 +49,7 @@ class CombatTests(unittest.TestCase):
         self.assertTrue(warnings)
         channels, _ = per_hit(self.weapon, self.boss, Scenario(flat_defense=True, scaling_bonus=.5, upgrade_multiplier=2))
         self.assertEqual(channels, {"physical": 232, "magic": 174})
-        with self.assertRaisesRegex(ValueError, "negation"):
+        with self.assertRaisesRegex(ValueError, "resistance"):
             per_hit(self.weapon, {"damage_negation": {"physical": 20}}, Scenario())
         with self.assertRaisesRegex(ValueError, "base damage"):
             simulate({}, self.boss, Scenario())

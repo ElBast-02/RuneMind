@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from backend.import_equipment import validate_stats
 from backend.services.equipment import analyzed_build, boss_comparison
-from backend.services.recommendations import comparable_scaling, preferred_scaling_improves, rank_replacements, score_candidate
+from backend.services.recommendations import comparable_scaling, missing_evidence, preferred_scaling_improves, rank_replacements, score_candidate
 from research.recommendation_evaluation import context, evaluate
 
 FIXTURE = Path(__file__).parent / "fixtures/recommendation-evaluation.json"
@@ -63,7 +63,7 @@ class RecommendationTests(unittest.TestCase):
         character, assigned, sources, alternatives, boss = context(self.fixture, scenario)
         for items in ({}, {"chest": SimpleNamespace(category="chest", stats={}, source_revision="evaluation")}):
             result = boss_comparison(character, items, boss, sources)
-            self.assertTrue(any("Equip an armament" in reason for reason in result["missing"]))
+            self.assertTrue(any("Equip a weapon" in reason for reason in result["missing"]))
             self.assertEqual(result["tips"], [])
         boss.source_revision = "other"
         self.assertEqual(rank_replacements(character, assigned, sources, alternatives, "right_1", boss=boss), [])
@@ -75,7 +75,7 @@ class RecommendationTests(unittest.TestCase):
         result = analyzed_build(character, assigned, sources, alternatives, levels={"right_1": 26}, focus="strength")
         self.assertTrue(any("+26 is higher than this item can be upgraded" in limit for limit in result["limitations"]))
         self.assertTrue(result["tips"][0]["recommendations"])
-        self.assertTrue(any("current item is +26" in item for item in result["tips"][0]["recommendations"][0]["disadvantages"]))
+        self.assertTrue(any("Your current item is saved at +26" in item for item in result["tips"][0]["recommendations"][0]["disadvantages"]))
 
     def test_known_scaling_mismatch_creates_ranked_tip(self):
         scenario = self.fixture["scenarios"][0]
@@ -99,10 +99,23 @@ class RecommendationTests(unittest.TestCase):
         ranked = rank_replacements(character, assigned, sources, [heavy, medium], "right_1", load_problem=True)
         self.assertEqual([r["id"] for r in ranked], [102, 101])
         self.assertGreater(ranked[1]["score"], ranked[0]["score"])
-        self.assertTrue(any("Improves the load classification" in b for b in ranked[0]["benefits"]))
+        self.assertTrue(any("Improves your load" in b for b in ranked[0]["benefits"]))
         current.stats = current.stats | {"weight": 30}
         ranked = rank_replacements(character, assigned, sources, [heavy], "right_1")
-        self.assertTrue(any("Worsens the load classification" in d for d in ranked[0]["disadvantages"]))
+        self.assertTrue(any("Changes your load" in d for d in ranked[0]["disadvantages"]))
+
+    def test_incomplete_data_is_named_in_plain_words(self):
+        """The score must still say what it is based on when an item has gaps."""
+        shield = SimpleNamespace(category="shield", stats={"base_damage": {"physical": 10}})
+        notes = missing_evidence(shield, None, {"reason": "The weight of an equipped item is not recorded, so the load is left out."})
+        self.assertEqual(notes, [
+            "The weight of an equipped item is not recorded, so the load is left out.",
+            "Damage counts only the recorded damage types.",
+            "Status buildup counts only the recorded effects.",
+            "Scaling counts only the recorded attributes.",
+            "Requirements were checked for the recorded attributes only.",
+            "Defense counts only the recorded damage types.",
+        ])
 
     def test_scaling_improvements_need_comparable_evidence(self):
         character, assigned, sources, alternatives, _ = context(self.fixture, self.fixture["scenarios"][0])

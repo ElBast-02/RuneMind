@@ -51,6 +51,25 @@ class LevelPlanRules(unittest.TestCase):
         capped = plan(character(dexterity=58), 5, weapon)
         self.assertEqual(moves(capped), [("Dexterity", 58, 60), ("Strength", 20, 23)])
 
+    def test_a_staff_or_seal_follows_its_own_growth(self):
+        """This made-up curve adds 1% for each level up to 70 and 0.1% after that."""
+        curve = [min(value, 70) * 0.01 + max(value - 70, 0) * 0.001 for value in range(1, 100)]
+        sources = {"r": SimpleNamespace(provenance=SOURCES["r"].provenance | {"weapon_tables": {"curves": {"9": curve}}})}
+        model = {"curves": {"magic": "9"}, "scales_with": {"magic": ["faith"]}}
+        seal = item("catalyst", scaling_coefficients={"strength": 0.9, "faith": 0.8}, attack_model=model)
+        who = character(vigor=60, faith=65)
+        step = plan_levels(who, {"right_1": seal}, sources, 5)["steps"][0]
+        self.assertEqual((step["attribute"], step["after"]), ("Faith", 70))
+        self.assertIn("raises its spell power. Growth slows after 70.", step["reason"])
+        later = plan_levels(who, {"right_1": seal}, sources, 10)["steps"]
+        self.assertNotIn("Strength", [row["attribute"] for row in later])
+
+    def test_a_seal_without_upgrade_data_and_a_weapon_keep_the_fixed_limits(self):
+        seal, sword = item("catalyst", scaling_coefficients={"faith": 0.8}), item(scaling_coefficients={"faith": 0.8})
+        for held in (seal, sword):
+            step = plan(character(vigor=60, faith=48), 5, held)["steps"][0]
+            self.assertEqual((step["attribute"], step["after"]), ("Faith", 50))
+
     def test_points_always_add_up_and_never_pass_99(self):
         for points in (1, 10, 50):
             result = plan(character(vigor=95, strength=99), points)

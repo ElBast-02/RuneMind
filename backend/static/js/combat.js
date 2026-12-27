@@ -15,6 +15,11 @@ boss?.addEventListener("change", () => {
     boss.form.requestSubmit(boss.form.querySelector('[name="refresh"]'));
 });
 
+// The browser cannot point at a wrong value inside a closed section, so open it first.
+document.querySelector(".simulation-form")?.addEventListener("invalid", event => {
+    event.target.closest("details")?.setAttribute("open", "");
+}, true);
+
 if (chart && data) {
     const series = JSON.parse(data.textContent).filter(row => row.outcome);
     const colors = ["#e3bc75", "#df7373", "#8acfc6", "#b2adef"];

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "equipment-components.html" import build_rail, build_tabs, catalog_sources, context, findings, item_stats %}
 {% from "ui.html" import empty %}
-{% from "recommendation-components.html" import ranked_options %}
+{% from "recommendation-components.html" import how_calculated, ranked_options %}
 {% block title %}Build Analysis{% endblock %}
 {% macro build_address(id) %}{{ url_for('equipment.analysis', build=id) }}{% endmacro %}
 {% block theme_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/equipment.css') }}">{% endblock %}
@@ -20,7 +20,7 @@
     {% else %}
     <section class="frame content-panel analysis-section">
       <h2>{{ build.name }}</h2>
-      <p>Based on your saved attributes and equipment. Upgrades, buffs and two-handing can change how it plays in the game.</p>
+      <p>Based on your saved attributes and equipment. Two-handing and buffs in the game come on top.</p>
       <div class="analysis-findings">
         {{ findings('Strengths', 'strength', 'good', assessment.strengths, 'No clear strength yet.') }}
         {{ findings('Limitations', 'limitation', 'bad', assessment.limitations, 'No limitation found.') }}
@@ -30,9 +30,7 @@
       <h3>Review equipment options</h3>
       {{ ranked_options(assessment.tips, build, slot_labels) }}
       {% endif %}
-      {% if assessment.missing %}
-      <details><summary>Unavailable build data</summary><ul>{% for reason in assessment.missing %}<li>{{ reason }}</li>{% endfor %}</ul></details>
-      {% endif %}
+      {{ how_calculated(assessment.missing) }}
     </section>
     <section class="frame content-panel analysis-section" id="boss-comparison">
       <h2>Boss comparison</h2>
@@ -61,20 +59,20 @@
       </nav>
       {% endif %}
       {% elif search %}
-      <p>No reviewed boss profiles match this search.</p>
+      <p>No boss matches this search.</p>
       {% else %}
-      <p>Boss comparisons need a reviewed base-game boss profile. None are available for this catalog.</p>
+      <p>Bosses appear here once the item catalog is loaded.</p>
       {% endif %}
       {% if comparison %}
       <h3>{{ boss.name }}</h3>
       {{ item_stats(boss) }}
-      <p>This compares recorded damage types and status responses. It does not estimate exact damage or predict a win.</p>
-      {% if boss.stats.stat_evidence %}<p><a href="{{ boss.stats.stat_evidence }}">Boss data evidence</a></p>{% endif %}
+      <p>This compares your damage types and status effects with the resistances of this boss. The combat simulation compares the damage.</p>
+      {% if boss.stats.stat_evidence %}<p><a href="{{ boss.stats.stat_evidence }}">Source of the boss data</a></p>{% endif %}
       <div class="analysis-findings">
-        {{ findings('Favorable observations', 'strength', 'good', comparison.advantages, 'None established by the available data.') }}
-        {{ findings('Unfavorable observations', 'limitation', 'bad', comparison.risks, 'None established by the available data.') }}
+        {{ findings('In your favor', 'strength', 'good', comparison.advantages, 'Nothing stands out.') }}
+        {{ findings('Against you', 'limitation', 'bad', comparison.risks, 'Nothing stands out.') }}
       </div>
-      {% if comparison.missing %}<details><summary>Unavailable matchup data</summary><ul>{% for reason in comparison.missing %}<li>{{ reason }}</li>{% endfor %}</ul></details>{% endif %}
+      {% if comparison.missing %}<details class="calculation-note"><summary>What this matchup is based on</summary><ul>{% for reason in comparison.missing %}<li>{{ reason }}</li>{% endfor %}</ul></details>{% endif %}
       {% if comparison.tips %}
       <h3>Boss-specific alternatives</h3>
       {{ ranked_options(comparison.tips, build, slot_labels, boss) }}

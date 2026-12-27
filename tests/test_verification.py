@@ -58,7 +58,7 @@ class VerificationTests(AuthFixture, unittest.TestCase):
             challenge = db.session.get(VerificationChallenge, user.id)
             self.assertEqual(user.verification_status, "pending")
             self.assertNotEqual(challenge.digest, code)
-            self.assertEqual(challenge.digest, verification.digest(user.id, code))
+            self.assertEqual(challenge.digest, verification.digest(user.id, user.email, code))
         self.assertEqual(self.login().status_code, 403)
         self.assertEqual(self.client.get("/api/profile").status_code, 401)
         self.assertEqual(self.client.get("/verify-email").status_code, 200)

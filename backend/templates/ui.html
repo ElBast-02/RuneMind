@@ -16,3 +16,8 @@
 {% macro card_title(icon_name, text, level=3) -%}
 <div class="card-title">{{ icon(icon_name) }}<h{{ level }}>{{ text }}</h{{ level }}></div>
 {%- endmacro %}
+
+{# The word after an email address. Only a verified email also gets the icon. #}
+{% macro email_status(user) -%}
+<span class="email-status">{% if user.verification_status == 'verified' %}{{ icon('verified') }} Verified{% else %}Not verified{% endif %}</span>
+{%- endmacro %}

@@ -22,6 +22,13 @@ def send_reset(address, link, expires_in):
                  {"email": address, "reset_link": link})
 
 
+def send_email_changed(old_address):
+    send_message(old_address, "Your RuneMind email address was changed",
+                 "Your RuneMind account now uses a different email address, and this one no longer works for it.\n"
+                 "If you did not do this, someone knows your password. Tell the RuneMind administrator.",
+                 {"email": old_address, "notice": "email_changed"})
+
+
 def delivery_ready():
     config = current_app.config
     return config["MAIL_MODE"] == "mock" or (
