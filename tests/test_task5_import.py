@@ -20,17 +20,22 @@ from backend.task3a_import import SCHEMA_REVISION, check_address
 from backend.task3b_import import populate
 
 ROOT = Path(__file__).resolve().parents[1]
-PILOT = ROOT / "tests/fixtures/task5-pilot.json"
-DIGEST = hashlib.sha256(PILOT.read_bytes()).hexdigest()
 DATABASE_URL = os.environ.get("RUNEMIND_TASK5_DATABASE_URL")
 
 
-@unittest.skipUnless(DATABASE_URL, "set isolated Task 5 PostgreSQL URL")
 class Task5TransactionTests(unittest.TestCase):
+    task = "5"
+    database_url = DATABASE_URL
+    records = 16
+
     def test_fictional_import_replay_and_rollback(self):
-        url = make_url(DATABASE_URL)
+        if not self.database_url:
+            self.skipTest(f"set the isolated Task {self.task} PostgreSQL URL")
+        pilot = ROOT / f"tests/fixtures/task{self.task}-pilot.json"
+        digest = hashlib.sha256(pilot.read_bytes()).hexdigest()
+        url = make_url(self.database_url)
         target = url.database
-        check_address(url, target, task="5")
+        check_address(url, target, task=self.task)
         engine = create_engine(url, hide_parameters=True)
         self.addCleanup(engine.dispose)
         with engine.begin() as connection:
@@ -47,25 +52,25 @@ class Task5TransactionTests(unittest.TestCase):
                 ).scalars()) for name in ("catalog_sources", "catalog_items", "item_categories",
                                           "equipment_slot_categories", "builds", "equipment_assignments")}
 
-        self.assertEqual(populate(engine, target, PILOT, DIGEST, task="5")["records_written"], 16)
+        self.assertEqual(populate(engine, target, pilot, digest, task=self.task)["records_written"], self.records)
         verify_catalog(url, target)
         before = state()
-        populate(engine, target, PILOT, DIGEST, task="5")
+        populate(engine, target, pilot, digest, task=self.task)
         self.assertEqual(before, state())
 
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "second.json"
-            data = json.loads(PILOT.read_bytes())
+            data = json.loads(pilot.read_bytes())
             data["items"][0]["stats"]["acquisition"] = {"location": "Incomplete"}
             path.write_text(json.dumps(data), encoding="utf-8")
             with patch.object(engine, "begin", wraps=engine.begin) as begin:
                 with self.assertRaises(ValueError):
-                    populate(engine, target, path, hashlib.sha256(path.read_bytes()).hexdigest(), task="5")
+                    populate(engine, target, path, hashlib.sha256(path.read_bytes()).hexdigest(), task=self.task)
                 begin.assert_not_called()
             self.assertEqual(before, state())
 
-            data = json.loads(PILOT.read_bytes())
-            data["source"]["revision"] = "task5-fictional-v2"
+            data = json.loads(pilot.read_bytes())
+            data["source"]["revision"] = f"task{self.task}-fictional-v2"
             path.write_text(json.dumps(data), encoding="utf-8")
 
             def fail_after_write(connection, snapshot, *, fixture):
@@ -75,5 +80,5 @@ class Task5TransactionTests(unittest.TestCase):
                 )
 
             with patch("backend.task3b_import.write_catalog", side_effect=fail_after_write), self.assertRaises(IntegrityError):
-                populate(engine, target, path, hashlib.sha256(path.read_bytes()).hexdigest(), task="5")
+                populate(engine, target, path, hashlib.sha256(path.read_bytes()).hexdigest(), task=self.task)
             self.assertEqual(before, state())
