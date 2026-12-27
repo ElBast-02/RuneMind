@@ -27,7 +27,7 @@ Elden Ring is an action role-playing game in which the player explores an open w
 
 \section{Existing tools}
 
-Two articles that collect Elden Ring planning tools give an overview of what players already have \cite{twinfinite_tools,spieltimes_tools}. Going by the features that they list, these tools mostly answer the question ``what would this build look like?''. The player enters attributes and equipment, and the tool calculates the resulting values. \Cref{tab:related} compares that approach with RuneMind. The table describes kinds of tools, not a test of each product.
+Two articles that collect Elden Ring planning tools give an overview of what players already have \cite{twinfinite_tools,spieltimes_tools}. Going by the features that they list, these tools mostly answer the question ``what would this build look like?''. The player enters attributes and equipment, and the tool calculates the resulting values. \Cref{tab:related} compares that approach with RuneMind. The table describes kinds of tools. Three single tools are compared after it.
 
 \begin{table}[htbp]
   \centering\small
@@ -43,6 +43,58 @@ Two articles that collect Elden Ring planning tools give an overview of what pla
     \bottomrule
   \end{tabularx}
 \end{table}
+
+\subsection{Comparison with three tools}
+\label{sec:guides}
+
+The author chose three tools that players can use today. \emph{Tarnished.dev} is a website with several calculators \cite{tarnished}. \emph{Elden Ring Build Advisor} is an open-source program that reads the save file of the PC version and shows the character with its equipment \cite{buildadvisor}. The \emph{Elden Ring Infusion Calculator} by kideuler finds the weapon and the infusion that defeat a boss fastest \cite{kideuler}. RuneMind also uses this last project as a source: the boss values of its private catalog come from there.
+
+\Cref{tab:guides} compares the functions. It is based on the pages of Tarnished.dev, and on the published descriptions of the other two projects and parts of the code of Build Advisor. All were read on 27 December 2026, some pages of Tarnished.dev as copies saved earlier in the same month. The tools were not tested in use, so ``not found'' means that the function did not appear in these sources.
+
+\begin{table}[!htb]
+  \centering\footnotesize
+  \caption{Functions of three existing tools and of RuneMind}
+  \label{tab:guides}
+  \begin{tabularx}{\textwidth}{P{2.9cm}LLLL}
+    \toprule
+    Function & Tarnished.dev & Build Advisor & Infusion Calculator & RuneMind \\
+    \midrule
+    Weapon damage for the player's attributes & Yes & Yes & Yes & Yes \\
+    \addlinespace[2pt]
+    Damage against a chosen boss & Enemy defenses, unfinished & Not found & Yes, 84 fights & Yes, 59 bosses \\
+    \addlinespace[2pt]
+    Fight simulation & Not found & Not found & Yes, with the timing of real attacks & Yes, with assumed timing \\
+    \addlinespace[2pt]
+    Help with levels & Starting class calculator & Next useful limit of an attribute, cost in runes & Not found & Ordered plan for the next boss \\
+    \addlinespace[2pt]
+    Rating with reasons & Not found & Match with 30 known builds & Not found & Readiness for one boss \\
+    \addlinespace[2pt]
+    Account with saved characters & Not found & No, reads a save file & No, the browser keeps the last input & Yes \\
+    \addlinespace[2pt]
+    Own fights and boss progress & Not found & Not found & Not found & Yes \\
+    \midrule
+    Weapon infusions & Yes & Yes & Yes & No \\
+    \addlinespace[2pt]
+    Two-handed attacks & Yes & Yes & Yes & No \\
+    \addlinespace[2pt]
+    Talismans in the calculation & Talismans can be chosen & Yes & Yes & No, only suggested \\
+    \addlinespace[2pt]
+    Best armor for a goal such as poise & Yes & Yes, from owned armor & Not found & Only pieces that fit the free weight \\
+    \addlinespace[2pt]
+    Content of the expansion & Yes & Partly & Yes & No \\
+    \addlinespace[2pt]
+    Import of the save file & Not found & Yes & Not found & No \\
+    \midrule
+    Analysis of the player's recorded gameplay & Not found & Not found & Not found & No, future work \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The upper part of the table shows what RuneMind brings together. Each of the three tools is strong in its own area, but in none of them was a readiness rating for one boss found, or a record of the player's own fights. RuneMind connects these with the damage, the level plan and the simulation for one saved character.
+
+The middle part shows what the other tools have and RuneMind does not. They calculate more details of a weapon, and the simulation of the Infusion Calculator is closer to the game because it uses the timing of real attacks. A player who wants the exact damage of an infused weapon held in two hands should use one of them. These functions are possible extensions of RuneMind (\cref{sec:conclusion}).
+
+The last row is the gap that none of the four fills: no function was found that looks at how the player actually fights.
 
 \section{Recommendations that explain themselves}
 \label{sec:explain}
