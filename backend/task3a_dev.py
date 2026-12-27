@@ -33,12 +33,21 @@ def task_for_target(target):
     return "3a"
 
 
+def line_ending_digests(path):
+    """SHA-256 of a made-up file with Linux and with Windows line endings.
+
+    Git used to save these files with either one, so an older database can hold either checksum.
+    """
+    linux = path.read_bytes().replace(b"\r\n", b"\n")
+    return {hashlib.sha256(raw).hexdigest() for raw in (linux, linux.replace(b"\n", b"\r\n"))}
+
+
 def verify_catalog(url, target):
-    """Check the existing pilot using a read-only connection; never migrate it."""
+    """Check the existing pilot using a read-only connection; never migrate it. Return the number of records."""
     task = task_for_target(target)
     check_address(url, target, task=task)
     pilot = PILOT if task == "3a" else PROJECT_ROOT / f"tests/fixtures/task{task}-pilot.json"
-    source, rows, digest = read_pilot(pilot, hashlib.sha256(pilot.read_bytes()).hexdigest(), task=task)
+    source, rows, _ = read_pilot(pilot, hashlib.sha256(pilot.read_bytes()).hexdigest(), task=task)
     engine = create_engine(url, hide_parameters=True)
     try:
         with engine.connect() as connection:
@@ -47,13 +56,14 @@ def verify_catalog(url, target):
             sources = connection.execute(select(CatalogSource.__table__)).mappings().all()
             items = connection.execute(select(CatalogItem.__table__)).mappings().all()
             if len(sources) != 1 or (
-                sources[0]["revision"], sources[0]["availability"], sources[0]["digest"], sources[0]["provenance"]
-            ) != (source["revision"], "fixture", digest, source):
+                sources[0]["revision"], sources[0]["availability"], sources[0]["provenance"]
+            ) != (source["revision"], "fixture", source) or sources[0]["digest"] not in line_ending_digests(pilot):
                 raise ValueError("The existing database must contain only the pinned fictional pilot source.")
             expected = {(row["category"], row["game_id"]): row for row in rows}
             actual = {(row["category"], row["game_id"]): {key: row[key] for key in rows[0]} for row in items}
             if len(items) != len(rows) or actual != expected:
                 raise ValueError("The existing catalog differs from the pinned fictional pilot.")
+            return len(items)
     finally:
         engine.dispose()
 

@@ -105,6 +105,8 @@ jobs:
       RUNEMIND_TASK3B_BROWSER_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task3b_browser
       RUNEMIND_TASK4_BROWSER_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task4_browser
       RUNEMIND_COMPANION_BROWSER_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_companion_browser
+      RUNEMIND_TASK5J_IMPORT_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task5j_import
+      RUNEMIND_TASK5J_BROWSER_DATABASE_URL: postgresql+psycopg://runemind_ci:ci_fixture_password@127.0.0.1:5432/runemind_test_task5j_browser
       RUNEMIND_BROWSER_MAILPIT: http://127.0.0.1:8025
       RUNEMIND_BROWSER_SCREENSHOTS: browser-evidence
     steps:
@@ -130,6 +132,8 @@ jobs:
           python tests/run_required_integration.py test_task3b_import.py
           docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_task5_ci
           python tests/run_required_integration.py test_task5_import.py
+          docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_task5j_import
+          python tests/run_required_integration.py test_task5j_import.py
           docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_research_ci
           python tests/run_required_integration.py test_research_import.py
           docker exec ${{ job.services.postgres.id }} createdb -U runemind_ci runemind_test_upgrade_ci
@@ -165,6 +169,7 @@ jobs:
           python tests/run_required_integration.py test_task3a_browser.py
           python tests/run_required_integration.py test_task3b_browser.py
           python tests/run_required_integration.py test_task4_browser.py
+          python tests/run_required_integration.py test_task5j_browser.py
           python tests/run_required_integration.py test_companion_browser.py
 
       - name: Save browser evidence

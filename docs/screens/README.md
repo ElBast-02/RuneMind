@@ -47,6 +47,52 @@ Designs 08 to 19, 21 to 23 and all from 25 on were drawn before their screens we
 
 Earlier references include [login](login-design.png), [dashboard](dashboard-design.png) and [attributes](character-design.png). AI tools assisted design. The current application persists records in PostgreSQL.
 
-## Evidence still needed
+## Design or picture of the finished page
 
-Review each image against its issue and link it from GitHub. Compare final desktop and mobile screenshots with these references after checking them for private data. A dedicated character creation mockup is still missing.
+| Images | What they show |
+|---|---|
+| 01 to 11, `register-design.png`, `login-design.png`, `dashboard-design.png`, `character-design.png` | Designs. The finished pages look different, see below. |
+| 12 to 20, 24 | Finished pages. They replaced the first design under the same number. The earlier versions of 12 to 19 are in the Git history. |
+| 21 to 23, 25 to 38 | Designs, drawn before the change was coded |
+
+What the Git history shows about the timing:
+
+- The four older designs were added on 15 November 2026, before the first sign-in, registration and character pages.
+- Images 01 and 03 to 07 were added on 15 December 2026 (`2a1eb30`), after the first version of most pages they show (`5fc4504`). They are late evidence.
+- The simulator page is from 20 December 2026. Its design (30) is from 23 December and shows the later rework.
+
+## Screens without their own design
+
+No separate design is recorded for these screens. They were built in the style of the design in the third column.
+
+| Screen | Issue | Style taken from | Designed later |
+|---|---|---|---|
+| Verify email | #10 | Sign in (01) | |
+| Forgot password and new password | #20 | Sign in (01) | |
+| Create and edit character | #15, #24 | Small picture in the overview (05), attributes (`character-design.png`) | |
+| Requirements and load on the build page | #32 | Build (06) | Build page (15) |
+| Compare a build with a boss, combat simulator | #34 | Build (06) | Combat simulator (30), advice wording (31) |
+| My Activity | #36 | Characters (04) | |
+| My Profile and Account Settings | #37 | Characters (04) | 32, 35, 36 and 37 |
+| Admin Dashboard | #38 | Characters (04) | |
+
+Signing out (#12) and deleting a character (#25) are buttons on other screens, so they have no screen of their own.
+
+## Designs compared with the finished pages
+
+Checked on 27 December 2026 with the pictures that the browser tests take at commit `41f33d2`. The comparison of designs 01 to 07 is in
+[UI reconstruction](../ui-reconstruction.md).
+
+| Design | Same in the finished page | Different in the finished page |
+|---|---|---|
+| Boss list (08) | Totals, search, status filter, one row for each boss | Crimson style of 17, totals in one frame, a picture for each boss |
+| Boss page (09, 10) | Score with a reason for every part, fight form, records, boss facts | Boss facts moved under the rating. "Edit" and "Delete" open from one line. A notice says that records are self-reported |
+| Recommendations (11) | Boss and level choice, level plan, current and proposed item side by side | More facts for each item, attack power, a link to the simulator, and a section on how it is calculated |
+| Build insight (21) | Strengths, Strong and Weak Against, grades from the same four parts | Spread over the build cards and the build page |
+| Gameplay tile and add build card (25, 26) | As designed | No visible difference |
+| Self-reported records and readiness history (28, 29) | As designed | No visible difference |
+| Combat simulator (30) | Setup on the left, results side by side, chart below | No visible difference in the layout |
+| Profile and settings (32, 35, 36, 37) | As designed | One image shows a single change, the finished page has all of them |
+
+Guides, notices, the save error page, the item underline and the spell advice (22, 23, 27, 33, 34, 38) are not in the test pictures. They were
+checked with their own issues.
