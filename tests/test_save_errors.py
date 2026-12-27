@@ -4,11 +4,14 @@ import unittest
 from unittest.mock import patch
 
 from boss_fixture import BossFixture
+from sqlalchemy import event
 from sqlalchemy.exc import OperationalError
 
 from backend.extensions import db
-from backend.models.account import Activity
+from backend.models import Character, User
+from backend.models.account import Activity, LoginSession
 from backend.models.boss import BossAssessment, BossEncounter
+from backend.models.character import ActiveCharacter
 from backend.models.equipment import Build, EquipmentAssignment
 
 FIGHT = dict(attempts=3, result="not_defeated", fought_on="2026-12-01", note="")
@@ -22,10 +25,11 @@ class SaveErrors(BossFixture, unittest.TestCase):
         self.form("/equipment/builds/1/slots/right_1", item_id=self.sword)
         self.form(f"/bosses/{self.boss}/records", character_id=self.character, **FIGHT)
 
-    def saved(self):
+    def saved(self, *models):
+        models = models or (Build, EquipmentAssignment, BossEncounter, BossAssessment, Activity)
         with self.app.app_context():
             return [[tuple(row) for row in db.session.execute(db.select(model.__table__))]
-                    for model in (Build, EquipmentAssignment, BossEncounter, BossAssessment, Activity)]
+                    for model in models]
 
     def failing(self, method="commit"):
         # The message stands for private text that a real database error can contain.
@@ -69,6 +73,35 @@ class SaveErrors(BossFixture, unittest.TestCase):
         with self.failing(), self.assertLogs(self.app.logger, "ERROR"):
             response = self.client.post("/api/settings/username", json={"username": "Renamed"})
         self.assertEqual((response.status_code, response.json["error"]), (503, "Your change was not saved. Please try again."))
+
+    def test_nothing_is_saved_without_its_history_entry(self):
+        """docs/audit-history.md promises this: the action and its entry are saved together or not at all."""
+        def broken(*_):
+            raise OperationalError("private text", {}, Exception())
+
+        actions = [
+            ("post", "/api/settings/username", {"username": "Renamed"}),
+            ("post", "/api/settings/password", {"current_password": "Fixture123!", "password": "Updated456!", "confirm_password": "Updated456!"}),
+            ("put", "/api/characters/active", {"character_id": self.character}),
+            ("delete", f"/api/characters/{self.character}", {"confirm": True}),
+            ("post", "/api/logout", {}),
+        ]
+        visitor = self.app.test_client()
+        sign_in = {"username": "Tarnished", "password": "Fixture123!"}
+        before = self.saved(User, Character, ActiveCharacter, LoginSession, Activity)
+        event.listen(Activity, "before_insert", broken)
+        try:
+            with self.assertLogs(self.app.logger, "ERROR") as log:
+                for method, address, data in actions:
+                    with self.subTest(address=address):
+                        self.assertEqual(getattr(self.client, method)(address, json=data).status_code, 503)
+                self.assertEqual(visitor.post("/api/login", json=sign_in).status_code, 503)
+        finally:
+            event.remove(Activity, "before_insert", broken)
+        self.assertNotIn("private text", "".join(log.output))
+        self.assertEqual(self.saved(User, Character, ActiveCharacter, LoginSession, Activity), before)
+        self.assertEqual(self.client.get("/api/profile").status_code, 200)
+        self.assertEqual(visitor.get("/api/profile").status_code, 401)
 
 
 if __name__ == "__main__":
