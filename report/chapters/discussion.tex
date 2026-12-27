@@ -13,7 +13,7 @@ The check with a real character was the most useful test, although it was the sm
 
 \subsection{Why fixed rules}
 
-A learned model needs examples with a known result. For this project, that would mean many fights by many players, each with the build used and the outcome. The data check in \cref{sec:ml} found no such data. The trial shows that learning from fights is possible, but for a different question. Rules work from the first user. They can also be explained and corrected one by one, as recommended for systems that should be transparent \cite{tintarev2007}.
+A learned model needs examples with a known result. For this project, that would mean many fights by many players, each with the build used and the outcome. The data check in \cref{sec:ml} found no such data, and one person could not collect it. The trial shows that learning from fights is possible, but for a different and much narrower question. Even there, only about one in three warnings was right. A model with such results in the application would look intelligent and often mislead the player. Rules work from the first user. They can also be explained and corrected one by one, as recommended for systems that should be transparent \cite{tintarev2007}.
 
 The price is that the knowledge has to be written by hand, as Burke describes for knowledge-based systems \cite{burke2002}. The weights are judgments. Another author could give Vigor 25 points instead of 20 and defend it equally well. RuneMind handles this by showing the points of each part, so a player who disagrees with a weight can still use the facts. The name of the method is saved with every assessment. This proved useful when the rules became stricter: old ratings kept their score and show the version that produced them.
 
@@ -24,7 +24,7 @@ The price is that the knowledge has to be written by hand, as Burke describes fo
 
 \paragraph{Pages from the server instead of a browser framework.} Most pages show saved data and a few forms. Building them on the server keeps the access checks and the rules in one place and needs no build step for JavaScript. The disadvantage is that many actions load a new page. For an application that is used between fights, this is acceptable.
 
-\paragraph{Own style sheet instead of Bootstrap.} The design was made with ChatGPT from the author's requirements. It uses its own frames, buttons and background pictures, which Bootstrap does not provide, so most of its default style would have to be replaced. The cost is that the project must build and test phone layouts itself. The fault with long usernames shows that this cost is real.
+\paragraph{Own style sheet instead of Bootstrap.} The author described how the pages should look, and ChatGPT drew the reference designs from these requirements. They use its own frames, buttons and background pictures, which Bootstrap does not provide, so most of its default style would have to be replaced. The cost is that the project must build and test phone layouts itself. The fault with long usernames shows that this cost is real.
 
 \paragraph{One deliberate repetition in the database.} The repeated category described in \cref{sec:database} departs from strict third normal form. The alternative was to check the slot only in Python. The project preferred a small repetition that the database keeps correct over a rule that an import script could bypass.
 
@@ -32,7 +32,7 @@ The price is that the knowledge has to be written by hand, as Burke describes fo
 
 \Cref{tab:departures} compares the approved proposal with the application.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
   \centering\small
   \caption{Departures from the proposal}
   \label{tab:departures}
@@ -52,7 +52,7 @@ The price is that the knowledge has to be written by hand, as Burke describes fo
   \end{tabularx}
 \end{table}
 
-Some features were added to the plan: email confirmation, password reset, an administrator role, the simulation, spells, short guides and notices. The first two belong together: a reset link can only be sent safely to an address that the user has confirmed.
+Some features were added to the plan: email confirmation, password reset, email change, an administrator role, the simulation, spells, short guides and notices. The first two belong together: a reset link can only be sent safely to an address that the user has confirmed.
 
 Boss progress was part of the proposal but was lost when the user stories were written. A comparison of the application with the proposal found the gap on 21 December, and the feature was then built. This is a weakness of the process: the user stories were not checked against the proposal at the start.
 
@@ -61,7 +61,7 @@ Boss progress was part of the proposal but was lost when the user stories were w
 
 \Cref{tab:objectives} gives the state of each objective from \cref{sec:objectives}.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
   \centering\small
   \caption{State of the objectives}
   \label{tab:objectives}
@@ -87,7 +87,8 @@ Boss progress was part of the proposal but was lost when the user stories were w
 \begin{itemize}
   \item The expected values, weights and limits have not been compared with real fights.
   \item Attack power is for one hand. Attack speed, skills, special attacks and temporary effects are not considered, so a fast weapon may be better than its value suggests.
-  \item Shields, spell tools and the damage matchup of the readiness rating still use values before upgrades.
+  \item Shields and the damage matchup of the readiness rating still use values before upgrades.
+  \item Spell power does not include the damage of the spells or the special effects of a single staff or seal. The catalog does not record them.
   \item The attack types of bosses are not recorded. Armor advice is therefore general and not specific to a boss.
   \item The readiness limits were adjusted with only one real character.
   \item The number of memory slots for spells is not checked.
@@ -103,11 +104,12 @@ Boss progress was part of the proposal but was lost when the user stories were w
 
 \paragraph{Process.}
 \begin{itemize}
-  \item About 80\% of the commits were made in the last five days before the measurement. The author has a job on weekdays, so the project was at first done mainly at weekends. In the last two weeks, the author also worked on weekdays to finish in time.
+  \item About 85\% of the commits were made between 20 and 24 December. The author has a job on weekdays, so the project was at first done mainly at weekends. In the last weeks, the author also worked on weekdays to finish in time.
   \item Many of the later issues were opened by Claude Code in groups of up to nine, and several were done together. This is a weakness. Small tasks at a steady pace would have left more time for feedback between the steps, and would make the history easier to follow.
   \item The unit and evaluation tests were written with knowledge of the code. No systematic study with players was done.
 \end{itemize}
 
 \subsection{What would strengthen the evidence}
+\label{sec:strengthen}
 
 The most useful study would follow several players over many fights. Before each fight, the application would save the rating. After it, the player would record the result. If the ratings carry information, the ``Well Prepared'' fights should need fewer attempts than the ``Underprepared'' ones, for the same boss. Both tables needed for this already exist. Player skill would still influence the result, so the comparison should be made within the fights of the same player.

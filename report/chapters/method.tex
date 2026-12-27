@@ -55,7 +55,9 @@ The Python code has three layers:
   \item[Models] describe the tables, their relationships and their constraints with SQLAlchemy \cite{sqlalchemy}.
 \end{description}
 
-As an example, saving a character goes through all layers. The browser sends the form as JSON to \texttt{POST /api/characters}. The route checks the session, the CSRF token and each value, and locks the user's row. The model adds the new record, PostgreSQL checks its constraints, and the browser shows either the new character or the error message.
+\Cref{fig:architecture} also shows the way of a request. As an example, saving a character goes through all layers. The browser sends the form as JSON to \texttt{POST /api/characters}. The route checks the session, the CSRF token and each value, and locks the user's row. The model adds the new record, PostgreSQL checks its constraints, and the browser shows either the new character or the error message.
+
+\paragraph{Errors and feedback.} The server answers a failed request with the matching HTTP status and a short message in plain words. Examples are 400 for a wrong value, 404 for a missing or private record, 409 for a username that is already taken, 429 after too many attempts and 503 when the database or the email server cannot be reached. The form shows the message beside the field and keeps what the player typed. After a database error, the server undoes the unfinished change, so nothing is half saved. While a request runs, the page shows a loading line, and a second press of the same button has no effect.
 
 \section{Database}
 \label{sec:database}
@@ -86,7 +88,7 @@ There is one deliberate exception. \texttt{equipment\_assignments} repeats the \
 
 \Cref{tab:security} lists the main risks and the measure taken for each.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
   \centering\small
   \caption{Security measures}
   \label{tab:security}
@@ -96,9 +98,9 @@ There is one deliberate exception. \texttt{equipment\_assignments} repeats the \
     \midrule
     Stolen password table & Passwords are hashed with scrypt \cite{rfc7914} and a random salt through Werkzeug \cite{werkzeug}. Scrypt needs much memory by design, which makes guessing expensive. \\
     Password guessing & At most 20 sign-in attempts in five minutes. Wrong names and wrong passwords give the same message. \\
-    False email address & A six-digit code is sent by email. It is stored only as a keyed hash, ends after five minutes and allows five attempts. \\
+    False email address & A six-digit code is sent by email. It is stored only as a keyed hash, ends after five minutes and allows five attempts. A new email address needs the current password and a code sent to that address. \\
     Forgotten password & A reset link works once and ends after 30 minutes. The reply is the same whether or not the account exists. \\
-    Stolen session & Sessions are recorded in the database, end after 12 hours (30 days if the user chooses), and can be ended from the account page. A password change ends the old sessions. \\
+    Stolen session & Sessions are recorded in the database, end after 12 hours (30 days if the user chooses), and the player can sign out of all devices at once. A change of the password or email address ends the sessions on other devices. \\
     Forged requests & Changes require a CSRF token, as OWASP recommends \cite{owasp_csrf}. \\
     Access to other users' data & Every request for a private record is checked against the signed-in user. Another user's record gives the same ``not found'' answer as a missing one. \\
     Injected content & Jinja escapes text, SQLAlchemy sends values as parameters, and a content security policy limits which scripts run. \\
@@ -216,7 +218,7 @@ With a boss selected, the status effect weighs more, because it depends on the b
 
 \begin{table}[htbp]
   \centering\small
-  \caption[Weights of the weapon score]{Weights $w_i$ of the score for weapons with upgrade data. Other hand items share the weight of attack power between base damage and scaling.}
+  \caption[Weights of the weapon score]{Weights $w_i$ of the score for weapons with upgrade data. Shields and items without upgrade data share the weight of attack power between base damage and scaling.}
   \label{tab:weights}
   \begin{tabular}{lrr}
     \toprule
@@ -239,15 +241,26 @@ where $B$ is the base damage, $u$ the multiplier of the upgrade level, $c_k$ the
 
 For the made-up Ashen Katana, \cref{eq:attack} gives $115 \cdot 1.8 \cdot (1 + 0.3 \cdot 0.13 + 0.7 \cdot 0.32) \approx 261$. The Moonlit Katana reaches 314 with the same character. Against Knight of the Ember it gets $5.57$ points for load, $7.34$ for damage and $9.00$ for bleeding, together $21.91$. The Ashen Katana gets $20.89$, so the page suggests the change. It shows both items, the benefits, the disadvantages and any missing data. The score only orders items. It is not a percentage of quality, and low numbers are normal.
 
+\paragraph{Spell power.} A staff or a seal is a tool for casting spells, so the damage of a hit with it says little. RuneMind compares these tools by their spell power, the number that the game shows as the scaling of sorceries or incantations. It uses the same data as \cref{eq:attack}, but starts from 100 instead of a base damage:
+\begin{equation}
+  P = 100 \Bigl( 1 + \sum_{k} c_k\, v_k\, g(a_k) \Bigr) .
+  \label{eq:spell}
+\end{equation}
+In the score, $P$ from \cref{eq:spell} has a weight of 0.85 and the free equipment load 0.15. A boss does not change this score, because the spell, not the tool, decides the type of damage.
+
 \paragraph{Armor.} Pieces are compared by average defense among pieces that keep the same load class. The general score had given load a weight of 0.55, and with the real catalog this put the lightest pieces first, whatever their protection.
 
-\paragraph{Levels.} The level plan spends the next points in a fixed order: requirements of the held weapons, Vigor expected for the boss, Endurance if the load is heavy, the attributes that raise the weapon's damage, and then the rest. For the character above, five of ten points go into Vigor, from 30 to 35, and five into Dexterity, from 33 to 38, because the weapon scales best with it. The order puts first what makes the build usable, then survival, then damage.
+\paragraph{Levels.} The level plan spends the next points in a fixed order: requirements of the held weapons, Vigor expected for the boss, Endurance if the load is heavy, the attributes that raise the weapon's damage, and then the rest. For the character above, five of ten points go into Vigor, from 30 to 35, and five into Dexterity, from 33 to 38, because the weapon scales best with it. The order puts first what makes the build usable, then survival, then damage. Each attribute stops where its growth slows, for example at 60 for Dexterity. A staff or a seal has its own growth curve, so its limit is read from that curve.
 
 \paragraph{Build insight.} The same facts also produce a list of bosses that the build is strong or weak against, a short description of the playstyle and four grades. The text consists of fixed sentences filled with facts. No language model writes it.
 
 \section{Combat simulation}
 
-Administrators can open a simple simulation of a fight. It moves in steps of 0.1 seconds, with at most 40 repetitions of up to 180 seconds, and draws the boss's remaining health. The random numbers start from a fixed seed, so the same input always gives the same output. Its timing values are assumptions, not measurements from the game. For this reason it is not shown to players and does not influence any recommendation.
+A player can let the current weapon and up to three alternatives fight the same boss under the same conditions. The simulation answers a question that a score cannot: how much sooner does the fight end?
+
+Each weapon hits with its attack power from \cref{eq:attack} at the saved upgrade level, reduced by the boss's resistance. The simulation moves in steps of 0.1 seconds. In each step the character attacks if there is an opening, enough stamina and enough time since the last attack. A random number decides whether the attack hits. One run repeats the fight up to 40 times, for at most 180 seconds each, and the page shows the typical, the best and the worst result. The random numbers start from a fixed seed, so the same input always gives the same output.
+
+The first view asks only for the weapon, the boss, the alternatives, the length and the number of fights. The timing, stamina and status values are under ``Advanced settings''. They are assumptions and not measurements from the game. The page therefore asks the player to look at the differences between the weapons more than at the exact numbers, and the simulation does not influence any recommendation.
 
 \section{Machine learning}
 \label{sec:ml}
@@ -299,7 +312,7 @@ For the recommendation evaluation, \recscenarios{} scenarios were written with m
 
 \Cref{tab:difficulties} lists the main difficulties. In several cases the made-up test data had hidden the problem, and only real values showed it.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
   \centering\small
   \caption{Main difficulties and how they were solved}
   \label{tab:difficulties}
@@ -310,6 +323,7 @@ For the recommendation evaluation, \recscenarios{} scenarios were written with m
     The rights to publish the real game values are unclear & Private catalog outside the repository, and a made-up catalog for tests and demonstrations \\
     The general score put the lightest armor first, whatever its protection & Armor is compared by average defense within the same load class \\
     Weapons were compared before upgrades, which put a weaker weapon above the current one & Attack power at the saved upgrade level, \cref{eq:attack} \\
+    Staffs and seals were compared by the damage of a hit, which is not what they are used for & Spell power at the saved upgrade level, \cref{eq:spell} \\
     A real character was ``Well Prepared'' for every boss & Stricter points below the expected values, \cref{eq:share} \\
     Talismans that raise the load limit made the load unknown & Their effect is stored in the catalog and included in the limit \\
     A long username made the navigation wider than the window & Corrected layout and a browser test for this case \\

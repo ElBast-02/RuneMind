@@ -32,6 +32,20 @@ All numbers in this section were measured on \measureddate{} at commit \texttt{\
 \designpair{boss}{Boss page with the readiness rating and fight records}{. The finished page shows the worked example of \cref{sec:readiness}. The upper part of each page is shown.}{boss}
 \designpair{advice}{Recommendations for one boss}{. The upper part of each page is shown.}{advice}
 
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.56\textwidth}
+    \centering\includegraphics[width=\linewidth]{simulator-final}
+    \caption{Settings and the first two results}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.42\textwidth}
+    \centering\includegraphics[width=\linewidth]{simulator-chart}
+    \caption{Health of the boss over time}
+  \end{subfigure}
+  \caption[Combat simulation]{Combat simulation of three made-up weapons against one boss. Two parts of the same page are shown.}
+  \label{fig:simulator}
+\end{figure}
+
 \begin{table}[htbp]
   \centering\small
   \caption{Main differences between the designs and the finished pages}
@@ -47,6 +61,8 @@ All numbers in this section were measured on \measureddate{} at commit \texttt{\
     \bottomrule
   \end{tabularx}
 \end{table}
+
+\Cref{fig:simulator} shows the combat simulation for the character of the worked example. Its design is picture 30 in \texttt{docs/screens/}. The result also explains why attack power alone is not enough. The Ember Sabre has the highest attack power of the three weapons, 319 against 314 for the Moonlit Katana. Much of it is fire damage, which this boss resists. After the resistance, a hit takes 267 health with the Moonlit Katana, 237 with the Ember Sabre and 222 with the Ashen Katana. The boss has 1\,000 health, so four hits are enough with the Moonlit Katana, while the other two weapons need five. The typical fight ends after 5.1 seconds instead of 7.1.
 
 The pages also work on a phone. \Cref{fig:phone} shows two pages at a width of 390 pixels, where the columns become a single column and the navigation becomes a menu.
 
@@ -69,15 +85,14 @@ The pages also work on a phone. \Cref{fig:phone} shows two pages at a width of 3
 
 \Cref{tab:tests} groups the automated tests. The test runner finds \unittests{} tests, and none failed. It skips \unitskipped{} of them because they need PostgreSQL or a browser. The PostgreSQL job covers that part: it ran \integrationsuites{} suites with \integrationtests{} tests, and none failed or was skipped. Of these suites, \browsersuites{} control a real browser.
 
-\begin{table}[htbp]
-  \centering\small
+\begin{table}[!htb]  \centering\small
   \caption{Automated tests found by the test runner, by area}
   \label{tab:tests}
   \begin{tabularx}{\textwidth}{P{4.6cm}rL}
     \toprule
     Area & Tests & Examples \\
     \midrule
-    Accounts and sessions & \testsaccount{} & Registration, codes, sign-in, reset, session end \\
+    Accounts and sessions & \testsaccount{} & Registration, codes, sign-in, reset, email change, session end \\
     Characters, builds and fights & \testsplay{} & Attribute totals, limits, access to another user's records \\
     Readiness, advice and simulation & \testsrules{} & Points of each part, missing data, blocked ratings, order of results \\
     Pages, errors and item facts & \testspages{} & Guides, notices, pictures, allowed values \\
@@ -95,8 +110,7 @@ The browser tests found a fault that the unit tests could not see. With a long u
 
 \Cref{tab:evaluation} compares the recommendation rules with the alphabetical baseline on the \recscenarios{} scenarios.
 
-\begin{table}[htbp]
-  \centering\small
+\begin{table}[!htb]  \centering\small
   \caption[Recommendation rules compared with the alphabetical baseline]{Recommendation rules and alphabetical baseline on \recscenarios{} written scenarios. For all rows except coverage and time, higher is better.}
   \label{tab:evaluation}
   \begin{tabularx}{\textwidth}{LP{5.6cm}rr}
@@ -109,14 +123,14 @@ The browser tests found a fault that the unit tests could not see. With a long u
     Recall at 3 & Relevant items that were found & 1.00 & 0.68 \\
     Correct abstention & Gives nothing when no item is suitable & 1.00 & 0.33 \\
     Coverage & Scenarios with at least one suggestion & 0.82 & 0.94 \\
-    Mean time & Milliseconds for one scenario & 0.37 & 0.012 \\
+    Mean time & Milliseconds for one scenario & 0.15 & 0.005 \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 Precision cannot reach 1.00 because most scenarios contain fewer than three relevant items. The rules reach the highest possible value of 0.62. Their coverage is lower than that of the baseline, and this is intended: the rules stay silent in the three scenarios without a suitable item, while the baseline offers an unsuitable one in two of them.
 
-The items of these scenarios have no upgrade data. The evaluation therefore covers the filters and the general score, but not the attack power of \cref{eq:attack}. That part was checked with unit tests and with the real character below.
+The items of these scenarios have no upgrade data. The evaluation therefore covers the filters and the general score, but not the attack power of \cref{eq:attack} or the spell power of \cref{eq:spell}. These parts were checked with unit tests and with the real character below.
 
 \section{Check of the simulation}
 
@@ -147,12 +161,26 @@ Each fault got its own issue and was corrected. \Cref{tab:realcheck} compares th
     \midrule
     Equipment load with a load talisman & Unknown & Same value and class as in the game \\
     Attack value of the weapon & Not calculated & Same value as in the game \\
+    Spell power of the seal & Not calculated & Same value as in the game \\
     Readiness for 59 bosses & 59 Well Prepared & 41 Well Prepared, 18 Reasonably Prepared (all in the final areas) \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-The new readiness limits were chosen with this one character. The table therefore shows that the fault is gone, not that the limits are right for everyone. \todo{add one or two sentences on what you noticed yourself when you used the application}
+The new readiness limits were chosen with this one character. The table therefore shows that the fault is gone, not that the limits are right for everyone.
+
+\section{Experience of the author}
+\label{sec:experience}
+
+The author has also used RuneMind as a player. Three observations stand out. They are the impressions of one person who knows the application well, not the result of a study.
+
+\begin{itemize}
+  \item \textbf{Design:} the finished pages reached a look that the author finds pleasant to use, and that fits the game.
+  \item \textbf{Help for new players:} the application brings together services that people often miss when they play the game for the first time, such as a readiness rating, a level plan and the weak points of a build.
+  \item \textbf{Time for experienced players:} without RuneMind, one reliable answer can mean many open browser tabs and several video channels. With RuneMind, the player enters the character, the equipment and the next boss once. One website then shows the next upgrade, the next levels and the weaknesses of the build.
+\end{itemize}
+
+The third point answers the problem described in \cref{sec:problem}: the facts are spread over many pages, and the player has to connect them alone. How much time this saves was not measured. A study with other players could show it (\cref{sec:strengthen}).
 
 \section{Machine-learning trial}
 \label{sec:mlresults}

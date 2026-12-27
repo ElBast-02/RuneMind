@@ -1,7 +1,7 @@
 \chapter{Conclusion}
 \label{sec:conclusion}
 
-This project asked whether a web application can turn general game facts into advice for one player's own character, with reasons that the player can check. The answer for the parts that were built is yes. A player can register, record characters and builds, choose a boss, and see a readiness rating whose every point has a reason. The application also suggests equipment and a plan for the next levels, and keeps a record of fights.
+This project asked whether a web application can turn general game facts into advice for one player's own character, with reasons that the player can check. The answer for the parts that were built is yes. A player can register, record characters and builds, choose a boss, and see a readiness rating whose every point has a reason. The application also suggests equipment and a plan for the next levels, compares weapons in a simulated fight, and keeps a record of fights.
 
 The main engineering lesson is that explaining a result also makes the result easier to test. Because the rules are small functions that return their reasons, the tests can check each part, and a wrong rule is easier to notice. A check with one real character revealed four faults that all automated tests had missed, and each could be corrected in a small part of the code.
 
@@ -20,4 +20,5 @@ The main limits are that the rating limits rest on the project's own judgment, t
   \item Record the attack types of each boss, so that armor advice can also be specific to the boss.
   \item \mlfuture{}
   \item Publish the application on a server, so that more players can use it.
+  \item Let players choose a portrait for their profile.
 \end{enumerate}
