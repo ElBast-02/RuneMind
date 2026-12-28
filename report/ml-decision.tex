@@ -1,0 +1,17 @@
+% All text that depends on the machine-learning decision is here,
+% so a different decision needs changes in this file only.
+% Decision: no model in the application, the trial is reported as a result.
+\newcommand{\mldecision}{%
+  The application therefore contains no trained model for gameplay analysis, and the rules remain its main feature. There are three reasons:
+
+  \begin{enumerate}
+    \item \textbf{The data is missing.} A useful model would need fights with many different play styles and builds for every boss. The usable public data covers only two bosses, and it does not record the level or the build. A model trained on it could say nothing about the other bosses or about the player's equipment.
+    \item \textbf{Collecting the data was not possible for one person.} As an illustration, 50 fights for each of the 59 bosses would already be almost 3\,000 fights. Each would have to be played, recorded and labeled. They would still show the style of one player, so the model would learn that player and not the game.
+    \item \textbf{The task is complex.} Each boss has its own attacks and timing, so what is learned from one boss does not simply apply to the next. A model of the gameplay also needs the timed actions of the player and the boss. RuneMind does not read the game and never sees a fight in progress. It would first need a second system that recognizes these actions in a video.
+  \end{enumerate}
+
+  The trial does not contradict this decision. It shows that a narrow question can be answered for one boss when labeled data exists. The distance from there to advice for any player and any boss is mainly a matter of data. The author preferred rules that can be calculated and checked over a weak model that only looks intelligent. The proposal allowed for this case: if the data is too small or biased, the rule-based assessment stays and the limitation is documented.}
+\newcommand{\mldeparture}{Data check and trial, no model in the application}
+\newcommand{\mldeparturereason}{The data found has too little variety in play styles and builds, \cref{sec:ml}.}
+\newcommand{\mlobjective}{Studied, not built}
+\newcommand{\mlfuture}{Build a model for gameplay analysis. Several players would record their fights, and the videos would be labeled and used as training data, as \cref{sec:strengthen} describes. The trial of this project is the starting point, with one boss first. No such analysis was found in the three tools of \cref{tab:guides}, so it could set RuneMind apart.}

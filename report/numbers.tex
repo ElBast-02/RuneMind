@@ -1,0 +1,43 @@
+% Every measured number in the report, with the command that produces it.
+% Measured on 27 December 2026 at commit 827f606. Measure again before submission.
+\newcommand{\measuredcommit}{827f606}
+\newcommand{\measureddate}{27~December 2026}
+
+% python -m unittest discover -s tests   (last lines; see also the CI log)
+\newcommand{\unittests}{295}
+\newcommand{\unitskipped}{18}
+% The same tests by area
+\newcommand{\testsaccount}{41}
+\newcommand{\testsplay}{49}
+\newcommand{\testsrules}{95}
+\newcommand{\testspages}{29}
+\newcommand{\testsother}{81}
+% CI job "postgres": number of suites and tests
+\newcommand{\integrationsuites}{14}
+\newcommand{\integrationtests}{33}
+\newcommand{\browsersuites}{6}
+
+% git rev-list --count HEAD ; count of messages without "#<number>"
+\newcommand{\commits}{265}
+\newcommand{\commitsunlinked}{5}
+\newcommand{\commitslinkedpercent}{98.1}
+% GitHub: issues and merged pull requests
+\newcommand{\issues}{114}
+\newcommand{\issuesopen}{2}
+\newcommand{\issuesclosed}{112}
+\newcommand{\pullsmerged}{49}
+% GitHub Actions: runs on main
+\newcommand{\cimainruns}{62}
+\newcommand{\cimainfailed}{1}
+
+% information_schema of a freshly migrated PostgreSQL 16 database
+\newcommand{\dbtables}{18}
+\newcommand{\dbcolumns}{97}
+\newcommand{\dbforeign}{22}
+\newcommand{\dbchecks}{18}
+\newcommand{\dbuniques}{6}
+\newcommand{\migrations}{13}
+
+% Recommendation and combat evaluations in research/
+\newcommand{\recscenarios}{17}
+\newcommand{\combatcases}{120}

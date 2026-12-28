@@ -1,0 +1,22 @@
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw=black!65,fill=white,rounded corners=1.5pt,align=center,minimum height=0.95cm,text width=#1},
+  dec/.style={draw=crimson,fill=sand,rounded corners=6pt,align=center,minimum height=0.95cm,text width=#1},
+  flow/.style={-{Stealth[length=2.2mm]},thick,black!75},
+  note/.style={font=\footnotesize,fill=white,inner sep=1.5pt}]
+  \node[box=4.3cm] (c) {Character\\\footnotesize level, attributes};
+  \node[box=4.3cm,right=0.6cm of c] (b) {Saved build\\\footnotesize equipment, upgrades};
+  \node[box=4.3cm,right=0.6cm of b] (o) {Boss\\\footnotesize defense, resistances};
+  \node[box=14.2cm,below=0.8cm of b] (s) {Score six parts, each with its reason\\\footnotesize Level 20 \textbullet\ Vigor 20 \textbullet\ Weapon upgrade 20\\[-2pt]\footnotesize Requirements 15 \textbullet\ Matchup 15 \textbullet\ Equipment load 10};
+  \node[dec=6.2cm,below=0.8cm of s] (d) {At least 60 of the 100 points\\have data?};
+  \node[box=3.1cm,right=1.3cm of d] (n) {No rating\\\footnotesize missing parts are named};
+  \node[box=6.2cm,below=0.8cm of d] (p) {Score = points / points with data\\\footnotesize from 85: Well Prepared\\[-2pt]\footnotesize from 55: Reasonably Prepared};
+  \node[dec=6.2cm,below=0.8cm of p] (u) {Unusable weapon or overloaded?\\\footnotesize then at most Reasonably Prepared};
+  \node[box=6.2cm,below=0.8cm of u] (r) {Save the rating, the score\\and the parts with their reasons};
+  \foreach \x in {c,b,o} \draw[flow] (\x) -- (\x |- s.north);
+  \draw[flow] (s) -- (d);
+  \draw[flow] (d) -- node[note,above=1pt,fill=none] {no} (n);
+  \draw[flow] (d) -- node[note] {yes} (p);
+  \draw[flow] (p) -- (u);
+  \draw[flow] (u) -- (r);
+\end{tikzpicture}
